@@ -37,6 +37,10 @@ Developer options, reconnect and accept the prompt again. If installation is blo
 disable *Monitor apps installed via ADB* in Developer options.
 Note: Huawei devices have no Google Play services — the app must not depend on them.
 
+## Testing on the device
+Automated change → reinstall → verify loop: see [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md)
+(`scripts/device.sh smoke` for a quick check).
+
 ## Emulator
 Optional and slower — see [docs/EMULATOR.md](docs/EMULATOR.md).
 

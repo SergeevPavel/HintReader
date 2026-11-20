@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Device test helper for the change -> reinstall -> verify loop on a USB-connected device.
+# See docs/DEVICE_TESTING.md. Coordinates are calibrated for the baseline device
+# (HUAWEI MatePad 10.4, 1200x2000 portrait); override via env vars for other devices.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+ADB="$SDK/platform-tools/adb"
+PKG=com.bookreader.app
+SHOTS="${SHOTS:-$ROOT/build/device-shots}"
+DL=/sdcard/Download
+
+# Calibrated tap points (x y)
+FAB_ADD="${FAB_ADD:-1112 1912}"            # Library "+" button
+PICKER_SEARCH="${PICKER_SEARCH:-1022 112}" # file picker search icon
+PICKER_FIRST="${PICKER_FIRST:-240 462}"    # first search result
+
+usage() {
+  cat <<USAGE
+Usage: scripts/device.sh <command> [args]
+  check              verify exactly one device is connected and awake
+  install            build and install the debug APK
+  start              force-stop, clear logs, launch the app
+  shot <name>        save screenshot to build/device-shots/<name>.png
+  push <file>...     copy test files (name must start with br_) to $DL
+  pick <query>       tap "+", search the picker for <query>, pick the first result
+  tap <x> <y>        tap a screen point
+  swipe <x1> <y1> <x2> <y2>  swipe
+  back               press Back
+  crashes            print crash log; exits 1 if the app crashed
+  log [tag]          print app log lines (optionally for one tag)
+  cleanup            delete br_* test files from the device
+  smoke              install + start + shot smoke + crashes
+USAGE
+}
+
+adb() { "$ADB" "$@"; }
+
+cmd_check() {
+  local n; n=$(adb devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')
+  [[ "$n" == 1 ]] || { echo "Expected 1 connected device, found $n:"; adb devices; exit 1; }
+  adb shell dumpsys power | grep -q "mWakefulness=Awake" || { echo "Device screen is off — wake and unlock it"; exit 1; }
+  echo "OK: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
+}
+cmd_install() { (cd "$ROOT" && ./gradlew -q :app:installDebug --console=plain) && echo "Installed"; }
+cmd_start() {
+  adb shell am force-stop "$PKG"; adb logcat -c
+  adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2; echo "Started"
+}
+cmd_shot() {
+  mkdir -p "$SHOTS"; local f="$SHOTS/${1:?name}.png"
+  adb exec-out screencap -p > "$f"; echo "$f"
+}
+cmd_push() {
+  for f in "$@"; do
+    [[ "$(basename "$f")" == br_* ]] || { echo "Refusing to push $f: test files must start with br_"; exit 1; }
+    adb push "$f" "$DL/" >/dev/null && echo "Pushed $(basename "$f")"
+  done
+}
+cmd_pick() {
+  adb shell input tap $FAB_ADD; sleep 3
+  adb shell input tap $PICKER_SEARCH; sleep 1
+  adb shell input text "${1:?query}"; adb shell input keyevent KEYCODE_ENTER; sleep 3
+  adb shell input tap $PICKER_FIRST; sleep 3; echo "Picked '$1'"
+}
+cmd_crashes() {
+  local out; out=$(adb logcat -d -b crash | grep -v "^--------- beginning" || true)
+  if [[ -n "$out" ]]; then echo "$out"; exit 1; else echo "No crashes"; fi
+}
+cmd_log() {
+  local pid; pid=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+  [[ -n "$pid" ]] || { echo "App not running"; return; }
+  if [[ -n "${1:-}" ]]; then adb logcat -d --pid="$pid" -s "$1"; else adb logcat -d --pid="$pid"; fi
+}
+cmd_cleanup() { adb shell "rm -f $DL/br_*"; echo "Removed br_* from $DL"; }
+cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
+
+c="${1:-}"; shift || true
+case "$c" in
+  check|install|start|shot|push|pick|crashes|log|cleanup|smoke) "cmd_$c" "$@" ;;
+  tap) adb shell input tap "${1:?x}" "${2:?y}" ;;
+  swipe) adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
+  back) adb shell input keyevent KEYCODE_BACK ;;
+  *) usage; [[ -z "$c" ]] || exit 1 ;;
+esac

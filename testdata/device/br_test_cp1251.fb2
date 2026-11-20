@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+  <description><title-info>
+    <author><first-name>Лев</first-name><last-name>Толстой</last-name></author>
+    <book-title>Война и мир (тест)</book-title><lang>ru</lang>
+  </title-info></description>
+  <body><section><title><p>Глава 1</p></title><p>Текст.</p></section></body>
+</FictionBook>
