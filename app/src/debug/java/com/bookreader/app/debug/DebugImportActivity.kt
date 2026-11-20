@@ -1,50 +1,61 @@
 package com.bookreader.app.debug
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
+import android.app.Activity
+import android.os.Bundle
 import android.util.Log
 import com.bookreader.app.BookReaderApplication
 import com.bookreader.app.library.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * Debug-only import shortcut for automated device tests (bypasses the system file picker).
+ * An invisible activity rather than a broadcast receiver: the baseline Huawei device may block
+ * broadcasts to the app ("targets O+, restricted"), but activity starts from adb always work.
  *
  * Usage (see `scripts/device.sh import`):
  *   adb push book.fb2 /sdcard/Android/data/com.bookreader.app/files/debug-import/
- *   adb shell am broadcast -n com.bookreader.app/.debug.DebugImportReceiver --es file book.fb2
+ *   adb shell am start -n com.bookreader.app/.debug.DebugImportActivity --es file book.fb2
  *
  * Only files in the app's own external `debug-import` directory can be imported; the file is
- * deleted afterwards. The result is logged with tag `DebugImport`.
+ * deleted afterwards. The result is logged with tag `DebugImport` (`RESULT ...`).
  */
-class DebugImportReceiver : BroadcastReceiver() {
+class DebugImportActivity : Activity() {
 
-    override fun onReceive(context: Context, intent: Intent) {
+    private val scope: CoroutineScope = MainScope()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         val name = intent.getStringExtra("file")?.substringAfterLast('/')
-        val dir = context.getExternalFilesDir("debug-import")
+        val dir = getExternalFilesDir("debug-import")
         val file = if (name != null && dir != null) File(dir, name) else null
         if (file == null || !file.isFile) {
             Log.w(TAG, "RESULT missing: '$name' not found in $dir")
+            finish()
             return
         }
-        val pending = goAsync()
-        val repository = (context.applicationContext as BookReaderApplication).container.library
+        val repository = (application as BookReaderApplication).container.library
         scope.launch {
             try {
-                val result = file.inputStream().use { repository.import(it, file.name) }
+                val result = withContext(Dispatchers.IO) { file.inputStream().use { repository.import(it, file.name) } }
                 Log.i(TAG, "RESULT ${result.code()}: ${file.name}")
             } catch (e: Exception) {
                 Log.e(TAG, "RESULT error: ${file.name}", e)
             } finally {
                 file.delete()
-                pending.finish()
+                finish()
             }
         }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun ImportResult.code() = when (this) {
@@ -55,6 +66,5 @@ class DebugImportReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "DebugImport"
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

@@ -58,11 +58,13 @@ Prefer `import` (fast, deterministic). Use `push` + `pick` only to test the real
 then `cleanup`.
 
 ### Debug import shortcut
-Debug builds contain `DebugImportReceiver` (`app/src/debug`, absent from release builds).
-`scripts/device.sh import` pushes the file into the app's own external directory
-`/sdcard/Android/data/com.bookreader.app/files/debug-import/` and sends an explicit broadcast;
-the app imports it through the normal import code, deletes the pushed file and logs
-`DebugImport: RESULT ...`. Nothing is written to shared storage.
+Debug builds contain `DebugImportActivity` (`app/src/debug`, absent from release builds), an
+invisible activity. `scripts/device.sh import` pushes the file into the app's own external
+directory `/sdcard/Android/data/com.bookreader.app/files/debug-import/` and starts the activity;
+it imports the file through the normal import code, deletes the pushed file, logs
+`DebugImport: RESULT ...` and closes. Nothing is written to shared storage. (A broadcast
+receiver was used first, but the baseline device's app-launch management may block broadcasts
+to the app — "targets O+, restricted" in logcat.)
 
 ## Commands
 
@@ -114,6 +116,17 @@ Pages are 1200×2000 with the content area outlined in pink.
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 
 ## Rules and known pitfalls
+- **Library order changes when a book is opened** (last opened first). Take tap positions from
+  a fresh screenshot before each tap on a book row.
+- **Rotation tests** change system settings; always restore the original values:
+  ```
+  adb shell settings get system accelerometer_rotation   # note both values first
+  adb shell settings get system user_rotation
+  adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1  # landscape
+  ...                                                     # 0 = portrait
+  adb shell settings put system accelerometer_rotation <orig> && adb shell settings put system user_rotation <orig>
+  ```
+  With auto-rotate on, the screen then follows the physical position of the tablet.
 - **The device is personal.** Other apps (including an unrelated `com.example.bookreader`)
   and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's

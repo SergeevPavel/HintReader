@@ -2,9 +2,11 @@
 <!-- Debug-only components (not present in release builds). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Exported so `adb shell am broadcast -n ...` can reach it; see DebugImportReceiver. -->
-        <receiver
-            android:name=".debug.DebugImportReceiver"
-            android:exported="true" />
+        <!-- Exported so `adb shell am start -n ...` can reach it; see DebugImportActivity. -->
+        <activity
+            android:name=".debug.DebugImportActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

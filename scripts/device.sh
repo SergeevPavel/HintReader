@@ -106,20 +106,20 @@ cmd_pick() {
   expect_fg "$PKG"; echo "Picked '$q'"
 }
 cmd_import() {
-  # Debug-only import shortcut (no picker): push into the app's own dir, then broadcast.
+  # Debug-only import shortcut (no picker): push into the app's own dir, then start the
+  # invisible DebugImportActivity (activity starts are not blocked like broadcasts).
   local f name before after line
   for f in "$@"; do
     name=$(basename "$f")
     adb push "$f" "$DEBUG_IMPORT_DIR/$name" >/dev/null 2>&1 || { echo "Cannot push $f"; exit 1; }
     before=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
-    # -f 32 = FLAG_INCLUDE_STOPPED_PACKAGES: deliver even if the app was force-stopped.
-    adb shell am broadcast -f 32 -n "$PKG/.debug.DebugImportReceiver" --es file "$name" >/dev/null
+    adb shell am start -n "$PKG/.debug.DebugImportActivity" --es file "$name" >/dev/null
     for _ in $(seq 1 30); do
       after=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
       [[ "$after" -gt "$before" ]] && break; sleep 0.5
     done
-    line=$(adb logcat -d -s DebugImport:* | grep "RESULT" | tail -1 | sed 's/.*RESULT /RESULT /')
-    echo "${line:-RESULT timeout: $name}"
+    line=$(adb logcat -d -s DebugImport:* | grep "RESULT" | tail -1 | sed 's/.*RESULT /RESULT /' || true)
+    if [[ "$after" -gt "$before" ]]; then echo "$line"; else echo "RESULT timeout: $name"; exit 1; fi
   done
 }
 cmd_crashes() {
