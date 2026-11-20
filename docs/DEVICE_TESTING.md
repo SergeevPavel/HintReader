@@ -43,6 +43,8 @@ installed via ADB* in Developer options.
 ```
 
 `scripts/device.sh smoke` = check + install + start + screenshot + crash check.
+`PICK_SETTLE=0.3 scripts/device.sh pick ...` returns right after picking, to catch transient UI
+such as the import progress bar.
 
 Example scenario (library import):
 ```
@@ -73,7 +75,7 @@ the app imports it through the normal import code, deletes the pushed file and l
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |
 | `pick <query>` | Tap "+", search the system file picker for `<query>`, pick the first result |
 | `import <file>...` | Debug-only import without the picker; prints `RESULT imported id=N` / `duplicate id=N` / `invalid` |
-| `tap <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input (guarded, see below) |
+| `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input (guarded, see below) |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |
@@ -90,7 +92,9 @@ Android test APK so the parser is also verified against Android's built-in `XmlP
 ## Test data
 - `testdata/device/` — files pushed to the device: `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
-  `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon").
+  `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
+  `br_cover.fb2` (real PNG cover, long title, series).
+- Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 
 ## Rules and known pitfalls

@@ -2,39 +2,49 @@ package com.bookreader.app.ui.library
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bookreader.app.R
+import com.bookreader.app.data.BookEntity
 
-/**
- * Library list backed by the database. Covers, delete and import progress come with T3.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
@@ -43,7 +53,9 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val books by viewModel.books.collectAsStateWithLifecycle()
+    val importing by viewModel.importing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    var toDelete by remember { mutableStateOf<BookEntity?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.import(uri)
     }
@@ -60,7 +72,12 @@ fun LibraryScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.library_title)) }) },
+        topBar = {
+            Column {
+                TopAppBar(title = { Text(stringResource(R.string.library_title)) })
+                if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { picker.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book))
@@ -73,15 +90,61 @@ fun LibraryScreen(
                 Text(stringResource(R.string.library_empty), textAlign = TextAlign.Center)
             }
         } else {
-            LazyColumn(Modifier.padding(padding)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding)) {
                 items(list, key = { it.id }) { book ->
-                    ListItem(
-                        headlineContent = { Text(book.title) },
-                        supportingContent = { if (book.authors.isNotEmpty()) Text(book.authors) },
-                        modifier = Modifier.clickable { onOpenBook(book.id) },
+                    BookRow(
+                        book = book,
+                        onClick = { viewModel.open(book, onOpenBook) },
+                        onLongClick = { toDelete = book },
                     )
+                    HorizontalDivider(Modifier.padding(start = 16.dp + CoverWidth + 16.dp))
                 }
             }
         }
     }
+
+    toDelete?.let { book ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(stringResource(R.string.delete_book_title)) },
+            text = { Text(stringResource(R.string.delete_book_message, book.title)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.delete(book); toDelete = null }) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        leadingContent = { BookCover(book.coverPath) },
+        headlineContent = {
+            Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = {
+            Column {
+                if (book.authors.isNotEmpty()) {
+                    Text(book.authors, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                book.seriesName?.let { series ->
+                    val text = book.seriesNumber?.let { stringResource(R.string.series_format, series, it) } ?: series
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
+    )
 }

@@ -30,6 +30,7 @@ Usage: scripts/device.sh <command> [args]
   tap <x> <y>        tap a screen point
   swipe <x1> <y1> <x2> <y2>  swipe
   back               press Back
+  longpress <x> <y>  long-press a screen point
   crashes            print crash log; exits 1 if the app crashed
   log [tag]          print app log lines (optionally for one tag)
   fg                 print the foreground package
@@ -101,7 +102,7 @@ cmd_pick() {
   sleep 0.5; local i; for ((i = 0; i < ${#q}; i++)); do adb shell input text "${q:$i:1}"; sleep 0.3; done
   sleep 2
   expect_fg "$PICKER_PKG"
-  adb shell input tap $PICKER_FIRST; sleep 3
+  adb shell input tap $PICKER_FIRST; sleep "${PICK_SETTLE:-3}" # PICK_SETTLE=0 to screenshot immediately
   expect_fg "$PKG"; echo "Picked '$q'"
 }
 cmd_import() {
@@ -145,6 +146,7 @@ case "$c" in
   check|install|start|shot|push|pick|import|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
+  longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
   fg) fg ;;
   *) usage; [[ -z "$c" ]] || exit 1 ;;

@@ -52,6 +52,8 @@ class LibraryRepository(private val context: Context, private val dao: BookDao) 
         result
     }
 
+    suspend fun markOpened(id: Long) = withContext(Dispatchers.IO) { dao.markOpened(id, System.currentTimeMillis()) }
+
     suspend fun delete(book: BookEntity) = withContext(Dispatchers.IO) { library.delete(book) }
 
     /** User-visible file name of a picker document. */
