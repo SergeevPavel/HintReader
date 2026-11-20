@@ -38,7 +38,7 @@ Input commands (tap/swipe/back/pick) abort unless the expected app is in the for
 (our app by default; set EXPECT=<package> for tap/swipe/back in other apps).
   cleanup            delete br_* test files from the device
   smoke              install + start + shot smoke + crashes
-  instrumented       run instrumented tests on the device, then reinstall the app
+  instrumented [cls] run instrumented tests on the device (app data is kept)
 USAGE
 }
 
@@ -133,11 +133,17 @@ cmd_log() {
 }
 cmd_cleanup() { adb shell "rm -f $DL/br_*"; echo "Removed br_* from $DL"; }
 cmd_instrumented() {
-  # connectedAndroidTest uninstalls the app afterwards (wiping its data), so reinstall.
-  local rc=0
-  (cd "$ROOT" && ./gradlew -q :app:connectedDebugAndroidTest --console=plain) || rc=$?
-  cmd_install
-  [[ $rc == 0 ]] && echo "Instrumented tests passed" || { echo "Instrumented tests FAILED (see app/build/reports/androidTests/connected/)"; exit $rc; }
+  # Installs app + test APKs and runs them with `am instrument` (unlike Gradle's
+  # connectedAndroidTest this does not uninstall the app, so app data survives).
+  # Optional argument: a test class (or class#method) to run only that.
+  (cd "$ROOT" && ./gradlew -q :app:installDebug :app:installDebugAndroidTest --console=plain)
+  local out
+  out=$(adb shell am instrument -w ${1:+-e class "$1"} "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')
+  if echo "$out" | grep -q "^OK ("; then
+    echo "$out" | grep "^OK ("
+  else
+    echo "$out" | tail -60; echo "Instrumented tests FAILED"; exit 1
+  fi
 }
 cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 

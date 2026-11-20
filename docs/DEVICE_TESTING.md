@@ -80,14 +80,30 @@ the app imports it through the normal import code, deletes the pushed file and l
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |
 | `cleanup` | Delete `br_*` files from `/sdcard/Download/` |
-| `instrumented` | Run instrumented tests on the device (`connectedDebugAndroidTest`), then reinstall the app |
+| `instrumented [class]` | Install app + test APKs and run instrumented tests with `am instrument` (all, or one class / `class#method`); app data is kept |
 
 ## Instrumented tests
 `app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the
 Android test APK so the parser is also verified against Android's built-in `XmlPullParser`
-(the JVM tests use kxml2). Gradle **uninstalls the app after the run, wiping its data**;
-`scripts/device.sh instrumented` reinstalls it. Test method names must be plain identifiers
-(no backtick names with spaces — DEX before API 30 rejects them).
+(the JVM tests use kxml2). Test method names must be plain identifiers (no backtick names
+with spaces — DEX before API 30 rejects them).
+
+Use `scripts/device.sh instrumented`, not `./gradlew connectedAndroidTest`: Gradle uninstalls
+the app after the run, wiping the library.
+
+| Class (`com.bookreader.app...`) | Purpose |
+|---|---|
+| `data.BookDaoTest` | Room queries |
+| `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
+| `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
+| `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
+
+Visual review of rendering:
+```
+scripts/device.sh instrumented com.bookreader.app.reader.layout.RenderDumpTest
+adb pull /sdcard/Android/data/com.bookreader.app/files/render-dump build/
+```
+Pages are 1200×2000 with the content area outlined in pink.
 
 ## Test data
 - `testdata/device/` — files pushed to the device: `br_test_cp1251.fb2` (Cyrillic,
@@ -111,10 +127,10 @@ Android test APK so the parser is also verified against Android's built-in `XmlP
 - **Coordinates come from screenshots**, which are 1:1 with screen pixels. `uiautomator dump`
   returns stale trees inside the system picker on this device. Calibrated points can be
   overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars.
-- **App data survives reinstall**, but not `instrumented` (Gradle uninstalls the app). Until
-  the `M1` tag, a DB schema change wipes the library (destructive migration).
+- **App data survives reinstall and `instrumented`.** Until the `M1` tag, a DB schema change
+  wipes the library (destructive migration).
 - Inspect app-private files: `adb shell run-as com.bookreader.app ls -l files/books files/covers`.
 
 ## Planned improvements (M1)
-- Parse/pagination timing in the log, read via `scripts/device.sh log` (with T5).
-- Instrumented tests for pagination invariants and reading-position restore (T5, T7).
+- Parse/style/pagination timing logged by the reader when opening a book (T6).
+- Instrumented test for reading-position restore (T7).
