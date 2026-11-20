@@ -33,6 +33,13 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        // Run the :fb2 JVM test suite on the device too, against Android's built-in XmlPullParser.
+        getByName("androidTest") {
+            java.srcDir("../fb2/src/test/kotlin")
+            resources.srcDir("../fb2/src/test/resources")
+        }
+    }
 }
 
 dependencies {
@@ -53,4 +60,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

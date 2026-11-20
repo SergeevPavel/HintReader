@@ -31,6 +31,7 @@ installed via ADB* in Developer options.
 ```
 1. change code
 2. ./gradlew :fb2:test                      # JVM unit tests (if :fb2 touched)
+   scripts/device.sh instrumented           # same + Android tests on the device (if :fb2 or tested app code touched)
 3. scripts/device.sh install                # build + install, keeps app data
 4. scripts/device.sh start                  # fresh launch, clears logs
 5. drive the scenario                       # push / pick / tap / swipe / back
@@ -68,14 +69,24 @@ scripts/device.sh cleanup
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |
 | `cleanup` | Delete `br_*` files from `/sdcard/Download/` |
+| `instrumented` | Run instrumented tests on the device (`connectedDebugAndroidTest`), then reinstall the app |
+
+## Instrumented tests
+`app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the
+Android test APK so the parser is also verified against Android's built-in `XmlPullParser`
+(the JVM tests use kxml2). Gradle **uninstalls the app after the run, wiping its data**;
+`scripts/device.sh instrumented` reinstalls it. Test method names must be plain identifiers
+(no backtick names with spaces — DEX before API 30 rejects them).
 
 ## Test data
-- `testdata/device/` — files pushed to the device (`br_test_cp1251.fb2`: Cyrillic
-  windows-1251 book; `br_broken.fb2`: not XML).
+- `testdata/device/` — files pushed to the device: `br_test_cp1251.fb2` (Cyrillic,
+  windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
+  `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon").
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 
 ## Rules and known pitfalls
-- **The device is personal.** Test files always start with `br_`; `push` enforces it and
+- **The device is personal.** Other apps (including an unrelated `com.example.bookreader`)
+  and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's
   search, not by scrolling through Downloads.
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
@@ -93,5 +104,4 @@ scripts/device.sh cleanup
 ## Planned improvements (M1)
 - Debug-only import shortcut so scenarios can skip the system picker (with T2).
 - Parse/pagination timing in the log, read via `scripts/device.sh log` (with T5).
-- Instrumented tests (`./gradlew connectedAndroidTest`) for pagination invariants and
-  reading-position restore (T5, T7).
+- Instrumented tests for pagination invariants and reading-position restore (T5, T7).

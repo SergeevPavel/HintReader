@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.bookreader.app.R
+import com.bookreader.fb2.BinaryPolicy
+import com.bookreader.fb2.Fb2ParseOptions
 import com.bookreader.fb2.PullFb2Parser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +45,9 @@ private data class PickedBook(val uri: Uri, val title: String, val authors: Stri
 private fun readBookInfo(context: android.content.Context, uri: Uri): PickedBook? {
     val fileName = displayName(context, uri)
     return try {
-        val book = context.contentResolver.openInputStream(uri)!!.use { PullFb2Parser().parse(it) }
+        val book = context.contentResolver.openInputStream(uri)!!.use {
+            PullFb2Parser().parse(it, Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.None))
+        }
         PickedBook(
             uri = uri,
             title = book.description.title.ifBlank { fileName },

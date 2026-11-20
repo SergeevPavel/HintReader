@@ -13,7 +13,9 @@
   Follow [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) and use `scripts/device.sh`.
 - Never send raw `adb shell input` — use `scripts/device.sh`, which aborts unless the expected
   app is in the foreground. The device is personal: touch only `br_*` test files.
-- Parser changes come with JVM unit tests in `fb2/src/test` (`./gradlew :fb2:test`).
+- Parser changes come with unit tests in `fb2/src/test`; they run on the JVM
+  (`./gradlew :fb2:test`) and on the device (`scripts/device.sh instrumented`).
+  Test names are camelCase identifiers (no backtick names with spaces).
 - The app must not depend on Google Play services (the baseline device has none).
 
 ## Git

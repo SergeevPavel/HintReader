@@ -35,6 +35,7 @@ Input commands (tap/swipe/back/pick) abort unless the expected app is in the for
 (our app by default; set EXPECT=<package> for tap/swipe/back in other apps).
   cleanup            delete br_* test files from the device
   smoke              install + start + shot smoke + crashes
+  instrumented       run instrumented tests on the device, then reinstall the app
 USAGE
 }
 
@@ -111,11 +112,18 @@ cmd_log() {
   if [[ -n "${1:-}" ]]; then adb logcat -d --pid="$pid" -s "$1"; else adb logcat -d --pid="$pid"; fi
 }
 cmd_cleanup() { adb shell "rm -f $DL/br_*"; echo "Removed br_* from $DL"; }
+cmd_instrumented() {
+  # connectedAndroidTest uninstalls the app afterwards (wiping its data), so reinstall.
+  local rc=0
+  (cd "$ROOT" && ./gradlew -q :app:connectedDebugAndroidTest --console=plain) || rc=$?
+  cmd_install
+  [[ $rc == 0 ]] && echo "Instrumented tests passed" || { echo "Instrumented tests FAILED (see app/build/reports/androidTests/connected/)"; exit $rc; }
+}
 cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 
 c="${1:-}"; shift || true
 case "$c" in
-  check|install|start|shot|push|pick|crashes|log|cleanup|smoke) "cmd_$c" "$@" ;;
+  check|install|start|shot|push|pick|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
