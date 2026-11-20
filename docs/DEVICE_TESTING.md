@@ -46,13 +46,21 @@ installed via ADB* in Developer options.
 
 Example scenario (library import):
 ```
-scripts/device.sh push testdata/device/br_*.fb2
 scripts/device.sh start
-scripts/device.sh pick br_test   && scripts/device.sh shot added
-scripts/device.sh pick br_broken && scripts/device.sh shot broken
+scripts/device.sh import testdata/device/br_test_cp1251.fb2 testdata/device/br_broken.fb2
+scripts/device.sh shot library
+scripts/device.sh start && scripts/device.sh shot after-restart   # persistence
 scripts/device.sh crashes
-scripts/device.sh cleanup
 ```
+Prefer `import` (fast, deterministic). Use `push` + `pick` only to test the real picker flow,
+then `cleanup`.
+
+### Debug import shortcut
+Debug builds contain `DebugImportReceiver` (`app/src/debug`, absent from release builds).
+`scripts/device.sh import` pushes the file into the app's own external directory
+`/sdcard/Android/data/com.bookreader.app/files/debug-import/` and sends an explicit broadcast;
+the app imports it through the normal import code, deletes the pushed file and logs
+`DebugImport: RESULT ...`. Nothing is written to shared storage.
 
 ## Commands
 
@@ -64,6 +72,7 @@ scripts/device.sh cleanup
 | `shot <name>` | Screenshot to `build/device-shots/<name>.png` |
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |
 | `pick <query>` | Tap "+", search the system file picker for `<query>`, pick the first result |
+| `import <file>...` | Debug-only import without the picker; prints `RESULT imported id=N` / `duplicate id=N` / `invalid` |
 | `tap <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input (guarded, see below) |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
@@ -98,10 +107,10 @@ Android test APK so the parser is also verified against Android's built-in `XmlP
 - **Coordinates come from screenshots**, which are 1:1 with screen pixels. `uiautomator dump`
   returns stale trees inside the system picker on this device. Calibrated points can be
   overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars.
-- **App data survives reinstall.** If a DB schema change during M1 needs a clean state, run
-  `adb uninstall com.bookreader.app` (wipes app data) and say so in the report.
+- **App data survives reinstall**, but not `instrumented` (Gradle uninstalls the app). Until
+  the `M1` tag, a DB schema change wipes the library (destructive migration).
+- Inspect app-private files: `adb shell run-as com.bookreader.app ls -l files/books files/covers`.
 
 ## Planned improvements (M1)
-- Debug-only import shortcut so scenarios can skip the system picker (with T2).
 - Parse/pagination timing in the log, read via `scripts/device.sh log` (with T5).
 - Instrumented tests for pagination invariants and reading-position restore (T5, T7).

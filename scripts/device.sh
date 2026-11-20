@@ -10,6 +10,7 @@ ADB="$SDK/platform-tools/adb"
 PKG=com.bookreader.app
 SHOTS="${SHOTS:-$ROOT/build/device-shots}"
 DL=/sdcard/Download
+DEBUG_IMPORT_DIR="/sdcard/Android/data/$PKG/files/debug-import"
 
 # Calibrated tap points (x y)
 FAB_ADD="${FAB_ADD:-1112 1912}"            # Library "+" button
@@ -25,6 +26,7 @@ Usage: scripts/device.sh <command> [args]
   shot <name>        save screenshot to build/device-shots/<name>.png
   push <file>...     copy test files (name must start with br_) to $DL
   pick <query>       tap "+", search the picker for <query>, pick the first result
+  import <file>...   debug-only import without the picker; prints RESULT imported/duplicate/invalid
   tap <x> <y>        tap a screen point
   swipe <x1> <y1> <x2> <y2>  swipe
   back               press Back
@@ -102,6 +104,23 @@ cmd_pick() {
   adb shell input tap $PICKER_FIRST; sleep 3
   expect_fg "$PKG"; echo "Picked '$q'"
 }
+cmd_import() {
+  # Debug-only import shortcut (no picker): push into the app's own dir, then broadcast.
+  local f name before after line
+  for f in "$@"; do
+    name=$(basename "$f")
+    adb push "$f" "$DEBUG_IMPORT_DIR/$name" >/dev/null 2>&1 || { echo "Cannot push $f"; exit 1; }
+    before=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
+    # -f 32 = FLAG_INCLUDE_STOPPED_PACKAGES: deliver even if the app was force-stopped.
+    adb shell am broadcast -f 32 -n "$PKG/.debug.DebugImportReceiver" --es file "$name" >/dev/null
+    for _ in $(seq 1 30); do
+      after=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
+      [[ "$after" -gt "$before" ]] && break; sleep 0.5
+    done
+    line=$(adb logcat -d -s DebugImport:* | grep "RESULT" | tail -1 | sed 's/.*RESULT /RESULT /')
+    echo "${line:-RESULT timeout: $name}"
+  done
+}
 cmd_crashes() {
   local out; out=$(adb logcat -d -b crash | grep -v "^--------- beginning" || true)
   if [[ -n "$out" ]]; then echo "$out"; exit 1; else echo "No crashes"; fi
@@ -123,7 +142,7 @@ cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 
 c="${1:-}"; shift || true
 case "$c" in
-  check|install|start|shot|push|pick|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
+  check|install|start|shot|push|pick|import|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
