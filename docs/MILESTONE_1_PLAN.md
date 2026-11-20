@@ -8,7 +8,7 @@ Basic FB2 constructions render correctly.
 
 **Baseline device:** 10" tablet, portrait — HUAWEI MatePad 10.4 (BAH3-W59, Android 10 / API 29,
 1200×2000 px, 320 dpi, no Google Play services). Layout defaults and performance measurements
-use this device; the API 37 tablet emulator is a secondary target (see README); phones must still work.
+use this device; the API 37 tablet emulator is a secondary target (see docs/EMULATOR.md); phones must still work.
 
 ## Architecture
 
