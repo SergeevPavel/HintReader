@@ -93,3 +93,15 @@ sealed interface SpanStyle {
     /** Links render as plain text in M1; kept for footnotes later. */
     data class Link(val href: String, val isNote: Boolean) : SpanStyle
 }
+
+/** Title of the chapter containing [blockIndex]: the last TOC entry at or before it (null before the first). */
+fun StyledBook.chapterAt(blockIndex: Int): String? {
+    var lo = 0
+    var hi = toc.lastIndex
+    var found: TocEntry? = null
+    while (lo <= hi) {
+        val mid = (lo + hi) / 2
+        if (toc[mid].blockIndex <= blockIndex) { found = toc[mid]; lo = mid + 1 } else hi = mid - 1
+    }
+    return found?.title
+}

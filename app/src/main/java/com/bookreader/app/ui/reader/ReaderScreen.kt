@@ -1,43 +1,280 @@
 package com.bookreader.app.ui.reader
 
+import android.app.Activity
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bookreader.app.R
+import com.bookreader.app.reader.layout.PageGeometry
+import com.bookreader.app.reader.layout.PageRenderer
+import com.bookreader.app.reader.style.chapterAt
+import kotlin.math.abs
+
+/** Page layout constants (dp/sp); see [PageGeometry]. */
+private val HorizontalMargin = 40.dp
+private val TopMargin = 32.dp
+private val FooterHeight = 40.dp
+private val TextSize = 20.sp
+private val SwipeThreshold = 48.dp
 
 /**
- * SCAFFOLD: placeholder. The real reader renders paginated pages produced by the
- * layout engine and shows "current / total" page indicator (Milestone #1).
+ * Full-screen reader: system bars hidden; swipe left/right turns pages (no animation);
+ * a tap in the middle third shows/hides the top bar and system bars (overlaid, so the page
+ * size and pagination do not change).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReaderScreen(bookId: Long, onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Book #$bookId") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+fun ReaderScreen(
+    bookId: Long,
+    onBack: () -> Unit,
+    viewModel: ReaderViewModel = viewModel(factory = ReaderViewModel.Factory, key = "reader-$bookId"),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var barsVisible by rememberSaveable { mutableStateOf(false) }
+    SystemBars(visible = barsVisible)
+
+    val density = LocalDensity.current
+    // Surface sets the content color (onBackground) for all texts of the reader.
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size -> viewModel.onGeometry(geometryFor(size, density)) },
+    ) {
+        when (val s = state) {
+            is ReaderState.Loading -> LoadingContent(s)
+            is ReaderState.Error -> ErrorContent(onBack)
+            is ReaderState.Ready -> PageContent(
+                state = s,
+                onNext = viewModel::nextPage,
+                onPrevious = viewModel::previousPage,
+                onToggleBars = { barsVisible = !barsVisible },
+            )
+        }
+        if (barsVisible || state is ReaderState.Error) {
+            ReaderTopBar(title = stateTitle(state), onBack = onBack)
+        }
+    }
+    }
+}
+
+private fun stateTitle(state: ReaderState) = when (state) {
+    is ReaderState.Loading -> state.title
+    is ReaderState.Error -> state.title
+    is ReaderState.Ready -> state.title
+}
+
+private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density): PageGeometry = with(density) {
+    PageGeometry(
+        widthPx = size.width - 2 * HorizontalMargin.roundToPx(),
+        heightPx = size.height - TopMargin.roundToPx() - FooterHeight.roundToPx(),
+        textSizePx = TextSize.toPx(),
+        density = this.density,
+    )
+}
+
+@Composable
+private fun PageContent(
+    state: ReaderState.Ready,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleBars: () -> Unit,
+) {
+    val textColor = MaterialTheme.colorScheme.onBackground.toArgb()
+    val renderer = remember(state.book, state.geometry, textColor) { PageRenderer(state.book, state.geometry, textColor) }
+    val page = state.pagination.pages[state.pageIndex]
+    val density = LocalDensity.current
+    val left = with(density) { HorizontalMargin.toPx() }
+    val top = with(density) { TopMargin.toPx() }
+    val threshold = with(density) { SwipeThreshold.toPx() }
+    val next by rememberUpdatedState(onNext)
+    val previous by rememberUpdatedState(onPrevious)
+    val toggle by rememberUpdatedState(onToggleBars)
+
+    Column(Modifier.fillMaxSize()) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .pointerInput(Unit) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = {
+                            if (total <= -threshold) next() else if (total >= threshold) previous()
+                        },
+                    ) { change, dx ->
+                        change.consume()
+                        total += dx
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        if (offset.x > size.width / 3f && offset.x < size.width * 2f / 3f) toggle()
                     }
                 },
-            )
+        ) {
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
+                native.save()
+                native.translate(left, top)
+                renderer.draw(native, page)
+                native.restore()
+            }
+        }
+        Footer(
+            chapter = state.book.chapterAt(page.start.blockIndex) ?: state.title,
+            position = stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount),
+        )
+    }
+}
+
+@Composable
+private fun Footer(chapter: String, position: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(FooterHeight)
+            .padding(horizontal = HorizontalMargin),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        val style = MaterialTheme.typography.labelMedium
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(16.dp))
+        Text(position, style = style, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+private fun LoadingContent(state: ReaderState.Loading) {
+    Column(
+        Modifier.fillMaxSize().padding(48.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(state.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
+        val progress = state.progress
+        if (progress == null) {
+            CircularProgressIndicator()
+        } else {
+            Text(stringResource(R.string.reader_preparing), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(320.dp))
+        }
+    }
+}
+
+@Composable
+private fun ErrorContent(onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(48.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.reader_error), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderTopBar(title: String, onBack: () -> Unit) {
+    TopAppBar(
+        modifier = Modifier.statusBarsPadding(),
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            }
         },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text("Reader — coming in Milestone #1")
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+        ),
+    )
+}
+
+/** Hides the status and navigation bars while reading; restores them when leaving. */
+@Composable
+private fun SystemBars(visible: Boolean) {
+    val view = LocalView.current
+    val activity = view.context as? Activity ?: return
+    val controller = remember(activity, view) { WindowCompat.getInsetsController(activity.window, view) }
+    val currentVisible by rememberUpdatedState(visible)
+    val apply = remember(controller) {
+        {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (currentVisible) controller.show(WindowInsetsCompat.Type.systemBars()) else controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    LaunchedEffect(visible) { apply() }
+    // After rotation (activity recreation) the system may restore the bars once the new window
+    // is shown; re-apply the wanted state whenever the window gains focus.
+    DisposableEffect(view) {
+        val listener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { hasFocus -> if (hasFocus) apply() }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+    }
+    DisposableEffect(controller) {
+        onDispose {
+            // On rotation the activity is recreated and the new reader hides the bars again;
+            // showing them here would race with that, so only restore when really leaving.
+            if (!activity.isChangingConfigurations) controller.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 }

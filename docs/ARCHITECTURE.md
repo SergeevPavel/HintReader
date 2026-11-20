@@ -58,6 +58,8 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | DB migrations | Destructive until the first release (`M1` tag), real migrations after | No user data to preserve during development |
 | Dependency injection | Manual `AppContainer` in the `Application` | Small app; no DI framework needed yet |
 | Threading | Coroutines; parsing and pagination off the main thread | Large books (3–5 MB) must not block the UI |
+| Reader screen | Page drawn on a Compose `Canvas` via `PageRenderer`; page geometry from the screen size (40 dp side margins, 20 sp text, footer 40 dp); system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading like FBReader; page size stable while reading |
+| Reading position in reader | `Anchor` of the current page start; re-pagination maps it to the new page index | Rotation/resize keep the place |
 | Platform | minSdk 26, target/compile SDK 36; no Google Play services | Justified text needs API 26; baseline device (Huawei) has no GMS |
 
 ## Toolchain
