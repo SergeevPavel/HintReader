@@ -17,6 +17,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -37,8 +39,8 @@ import kotlinx.coroutines.withContext
 /** SCAFFOLD: in-memory library entry; replaced by the Room entity in T2. */
 private data class PickedBook(val uri: Uri, val title: String, val authors: String)
 
-/** Parses the book description; on failure returns an entry describing the error. */
-private fun readBookInfo(context: android.content.Context, uri: Uri): PickedBook {
+/** Parses the book description; returns null (and logs) if the file is not a valid FB2. */
+private fun readBookInfo(context: android.content.Context, uri: Uri): PickedBook? {
     val fileName = displayName(context, uri)
     return try {
         val book = context.contentResolver.openInputStream(uri)!!.use { PullFb2Parser().parse(it) }
@@ -49,7 +51,7 @@ private fun readBookInfo(context: android.content.Context, uri: Uri): PickedBook
         )
     } catch (e: Exception) {
         android.util.Log.w("Library", "Cannot parse $uri", e)
-        PickedBook(uri, fileName, context.getString(R.string.error_not_fb2))
+        null
     }
 }
 
@@ -65,13 +67,26 @@ fun LibraryScreen(onOpenBook: (Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picked = remember { mutableStateListOf<PickedBook>() }
+    val snackbar = remember { SnackbarHostState() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            picked += withContext(Dispatchers.IO) { readBookInfo(context, uri) }
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            if (picked.any { it.uri == uri }) {
+                snackbar.showSnackbar(context.getString(R.string.already_in_library))
+                return@launch
+            }
+            val book = withContext(Dispatchers.IO) { readBookInfo(context, uri) }
+            if (book != null) {
+                picked += book
+            } else {
+                val name = withContext(Dispatchers.IO) { displayName(context, uri) }
+                snackbar.showSnackbar(context.getString(R.string.error_not_fb2, name))
+            }
         }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = { TopAppBar(title = { Text(stringResource(R.string.library_title)) }) },
         floatingActionButton = {
             FloatingActionButton(onClick = { picker.launch(arrayOf("*/*")) }) {

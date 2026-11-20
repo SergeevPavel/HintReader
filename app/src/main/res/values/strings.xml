@@ -4,5 +4,6 @@
     <string name="library_empty">Your library is empty.\nTap + to add an FB2 book.</string>
     <string name="add_book">Add book</string>
     <string name="back">Back</string>
-    <string name="error_not_fb2">Not a valid FB2 book</string>
+    <string name="error_not_fb2">Not a valid FB2 book: %1$s</string>
+    <string name="already_in_library">This book is already in the library</string>
 </resources>
