@@ -1,6 +1,6 @@
 # Emulator setup
 
-Optional, secondary target — the primary test device is the real tablet (see [README](../README.md)).
+Optional, secondary target — the primary test device is the real tablet (see [DEVICE_TESTING.md](DEVICE_TESTING.md)).
 The emulator is noticeably slower. Configuration: 10" tablet, portrait, 1600×2560 @ 320 dpi, API 37.
 
 ## Create the AVD

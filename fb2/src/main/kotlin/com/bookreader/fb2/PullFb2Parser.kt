@@ -24,7 +24,7 @@ import java.io.InputStream
  * SCAFFOLD: handles description/title-info basics, sections, titles, paragraphs,
  * subtitles, empty lines, strong and emphasis. The remaining constructions
  * (images/binaries, epigraphs, poems, cites, links, notes, tables, ...) are
- * Milestone #1 tasks — see docs/MILESTONE_1_PLAN.md. Unknown elements are skipped
+ * Milestone #1 tasks — see docs/milestones/M1.md (T1). Unknown elements are skipped
  * at block level and flattened to text at inline level, so parsing never fails on them.
  */
 class PullFb2Parser(
