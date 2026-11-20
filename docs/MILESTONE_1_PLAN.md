@@ -6,8 +6,9 @@ A user can add FB2 books from the device, see them in a library, open one and re
 as screen-sized pages, with "current page / total pages" shown at all times.
 Basic FB2 constructions render correctly.
 
-**Baseline device:** 10" tablet, portrait (1600×2560 px, 320 dpi, API 37 emulator —
-see README). Layout defaults and performance budgets are tuned for it; phones must still work.
+**Baseline device:** 10" tablet, portrait — HUAWEI MatePad 10.4 (BAH3-W59, Android 10 / API 29,
+1200×2000 px, 320 dpi, no Google Play services). Layout defaults and performance measurements
+use this device; the API 37 tablet emulator is a secondary target (see README); phones must still work.
 
 ## Architecture
 
@@ -127,7 +128,7 @@ T1/T2 can go in parallel; T5 is the critical path and largest risk.
 - All agreed basic constructions render per the default stylesheet.
 - Reading position is restored when a book is reopened (also after app restart).
 - `.fb2.zip` books import and open the same as `.fb2`.
-- Unit tests green; manual QA checklist passed on the baseline tablet emulator (portrait), smoke-checked on a phone.
+- Unit tests green; manual QA checklist passed on the baseline tablet (portrait), smoke-checked on a phone.
 - Milestone commit tagged `M1`.
 
 ## PM decisions (2026-11-20)
