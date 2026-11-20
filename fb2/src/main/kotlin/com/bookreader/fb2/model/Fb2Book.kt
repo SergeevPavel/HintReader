@@ -10,9 +10,17 @@ data class Fb2Book(
     val description: Description,
     /** First body is the main text; additional bodies (e.g. name="notes") hold footnotes/comments. */
     val bodies: List<Body>,
-    /** Embedded binaries (images) keyed by their `id` attribute. */
+    /** Embedded binaries (images) keyed by their `id` attribute; filtered by [Fb2ParseOptions.binaries]. */
     val binaries: Map<String, Binary>,
-)
+) {
+    /** The main text: the first body that is not a notes/comments body. */
+    val mainBody: Body? get() = bodies.firstOrNull { !it.isNotes } ?: bodies.firstOrNull()
+
+    /** Bodies holding footnotes or comments (`<body name="notes">` / `"comments"`). */
+    val noteBodies: List<Body> get() = bodies.filter { it.isNotes && it !== mainBody }
+
+    val coverImage: Binary? get() = description.coverImageId?.let(binaries::get)
+}
 
 data class Description(
     val title: String,
@@ -47,7 +55,10 @@ data class Binary(val id: String, val contentType: String, val data: ByteArray) 
 
 data class Body(
     val name: String?,
+    val image: Image?,
     val title: Title?,
     val epigraphs: List<Epigraph>,
     val sections: List<Section>,
-)
+) {
+    val isNotes: Boolean get() = name == "notes" || name == "comments"
+}

@@ -14,7 +14,7 @@ class PullFb2ParserTest {
         PullFb2Parser().parse(javaClass.classLoader.getResourceAsStream(resource)!!)
 
     @Test
-    fun `parses title info`() {
+    fun parsesTitleInfo() {
         val book = parse("minimal.fb2")
         assertEquals("Test Book", book.description.title)
         assertEquals("Lev Tolstoy", book.description.authors.single().displayName)
@@ -22,7 +22,7 @@ class PullFb2ParserTest {
     }
 
     @Test
-    fun `parses section content`() {
+    fun parsesSectionContent() {
         val section = parse("minimal.fb2").bodies.single().sections.single()
         assertEquals(Text("Chapter 1"), section.title!!.paragraphs.single().inlines.single())
 
@@ -36,7 +36,7 @@ class PullFb2ParserTest {
     }
 
     @Test(expected = Fb2ParseException::class)
-    fun `rejects non-fb2 xml`() {
+    fun rejectsNonFb2Xml() {
         PullFb2Parser().parse("<html/>".byteInputStream())
     }
 }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+  <description>
+    <title-info>
+      <genre>poetry</genre>
+      <author><first-name>Alexander</first-name><middle-name>S.</middle-name><last-name>Pushkin</last-name></author>
+      <author><nickname>Anon</nickname></author>
+      <book-title>  All   Constructs  </book-title>
+      <annotation><p>Short <emphasis>annotation</emphasis>.</p></annotation>
+      <coverpage><image l:href="#cover.jpg"/></coverpage>
+      <lang>en</lang>
+      <sequence name="Test Series" number="3"/>
+    </title-info>
+    <document-info><author><nickname>ignored</nickname></author></document-info>
+  </description>
+  <body>
+    <image l:href="#body.png"/>
+    <title><p>Book Title</p><empty-line/><p>Second line</p></title>
+    <epigraph><p>Body epigraph</p><text-author>Someone</text-author></epigraph>
+    <section id="ch1">
+      <title><p>Chapter <strong>One</strong></p></title>
+      <epigraph>
+        <p>Section epigraph</p>
+        <poem><stanza><v>Epigraph verse</v></stanza></poem>
+        <text-author>Poet</text-author>
+      </epigraph>
+      <p>Text with
+         <strong>bold</strong>, <emphasis>italic</emphasis>, <strikethrough>struck</strikethrough>,
+         H<sub>2</sub>O, x<sup>2</sup>, <code>code()</code>,
+         <emphasis><strong>nested</strong></emphasis> and a note<a l:href="#n1" type="note">[1]</a>.</p>
+      <subtitle>A subtitle</subtitle>
+      <empty-line/>
+      <poem>
+        <title><p>Poem Title</p></title>
+        <stanza>
+          <v>First verse</v>
+          <v>Second <emphasis>verse</emphasis></v>
+        </stanza>
+        <stanza><subtitle>II</subtitle><v>Third verse</v></stanza>
+        <text-author>A. Poet</text-author>
+        <date>1830</date>
+      </poem>
+      <cite id="c1"><p>Quoted text</p><text-author>Quoted author</text-author></cite>
+      <image l:href="#pic.png" alt="A picture"/>
+      <table><tr><th>H</th></tr><tr><td>D</td></tr></table>
+      <section id="ch1.1">
+        <title><p>Nested</p></title>
+        <p>Nested text</p>
+      </section>
+    </section>
+  </body>
+  <body name="notes">
+    <section id="n1"><title><p>1</p></title><p>Note text</p></section>
+  </body>
+  <binary id="cover.jpg" content-type="image/jpeg">AQID
+BAU=</binary>
+  <binary id="pic.png" content-type="image/png">/w==</binary>
+</FictionBook>

@@ -13,6 +13,7 @@ data class Section(
     val content: List<Block>,
 ) : Block
 
+/** Title lines; an `<empty-line/>` inside a title is represented by a paragraph with no inlines. */
 data class Title(val paragraphs: List<Paragraph>) : Block
 
 data class Paragraph(val id: String?, val inlines: List<Inline>, val kind: Kind = Kind.Normal) : Block {
@@ -40,4 +41,5 @@ data class Poem(
 
 data class Stanza(val title: Title?, val subtitle: Paragraph?, val verses: List<Paragraph>)
 
+/** Parsed but not laid out in M1 (out of scope); cells are paragraphs. */
 data class Table(val rows: List<List<Paragraph>>) : Block
