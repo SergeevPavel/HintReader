@@ -17,6 +17,8 @@ data class StyledBook(
     val anchors: Map<String, Int>,
     /** Images referenced by [ImageBlock]s, keyed by binary id. */
     val images: Map<String, Binary>,
+    /** Book language (`<lang>`, e.g. "ru"), used for hyphenation; null if unknown. */
+    val language: String? = null,
 )
 
 data class TocEntry(val title: String, val depth: Int, val blockIndex: Int)
