@@ -1,0 +1,28 @@
+package com.bookreader.app.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface BookDao {
+    /** Last opened first, then most recently added. */
+    @Query("SELECT * FROM books ORDER BY lastOpenedAt IS NULL, lastOpenedAt DESC, addedAt DESC, id DESC")
+    fun observeAll(): Flow<List<BookEntity>>
+
+    @Query("SELECT * FROM books WHERE id = :id")
+    fun getById(id: Long): BookEntity?
+
+    @Query("SELECT * FROM books WHERE fileHash = :hash")
+    fun findByHash(hash: String): BookEntity?
+
+    @Insert
+    fun insert(book: BookEntity): Long
+
+    @Query("DELETE FROM books WHERE id = :id")
+    fun delete(id: Long)
+
+    @Query("UPDATE books SET lastOpenedAt = :time WHERE id = :id")
+    fun markOpened(id: Long, time: Long)
+}
