@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">BookReader</string>
+    <string name="library_title">Library</string>
+    <string name="library_empty">Your library is empty.\nTap + to add an FB2 book.</string>
+    <string name="add_book">Add book</string>
+    <string name="back">Back</string>
+</resources>
