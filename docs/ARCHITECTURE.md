@@ -9,7 +9,8 @@
 
 `:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`), `library`
 (`BookLibrary` — Android-free import/delete logic, JVM-tested; `LibraryRepository` — Android
-wrapper), `ui/*` (screens + ViewModels), `AppContainer` (manual dependency injection),
+wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free, JVM-tested),
+`ui/*` (screens + ViewModels), `AppContainer` (manual dependency injection),
 `debug` (debug-build-only tooling in `app/src/debug`).
 
 ## Components (target state for M1)
@@ -43,6 +44,8 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Zipped books | `Fb2Input.unwrap` detects ZIP by signature and streams the first `*.fb2` entry; the parser applies it automatically | Callers handle `.fb2` and `.fb2.zip` the same way |
 | Parse modes | `Fb2ParseOptions`: full parse, or metadata only (skip bodies, decode only the cover) | Import must be fast for large books |
 | Parser testing | Same test suite runs on the JVM (kxml2) and on the device (Android's parser) | The two XmlPullParser implementations can differ |
+| Styling | `BlockStyler` flattens the FB2 tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em` | Pure Kotlin, testable without a device; paginator gets a simple flat list |
+| Reading order | Cover (own page) → main body → notes bodies (new page); each top-level section starts a page | FBReader-like; no text is lost (tables shown as plain cells in M1) |
 | Text layout | Android `StaticLayout` per paragraph + own page breaker | Line breaking, hyphenation and justification for free; we control pagination |
 | Page rendering | Pages drawn on a Canvas | Exact match between measured and drawn text |
 | Position model | `(blockIndex, charOffset)` anchor, not page number | Survives re-pagination (rotation, future font settings) |
