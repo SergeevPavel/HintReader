@@ -21,6 +21,7 @@ connected via USB with USB debugging enabled (setup: see [README](../README.md))
 3. scripts/device.sh install                # build + install, keeps app data
 4. scripts/device.sh start                  # fresh launch, clears logs
 5. drive the scenario                       # push / pick / tap / swipe / back
+                                            # (aborts if the expected app is not in front)
 6. scripts/device.sh shot <name>            # screenshot -> build/device-shots/
 7. inspect the screenshots; scripts/device.sh crashes; scripts/device.sh log <Tag>
 8. fix and repeat from 3 until the scenario passes
@@ -43,6 +44,7 @@ connected via USB with USB debugging enabled (setup: see [README](../README.md))
 | `tap <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
 | `log [tag]` | App log (optionally one tag), e.g. `log Library` |
+| `fg` | Print the foreground package |
 | `cleanup` | Delete `br_*` files from `/sdcard/Download/` |
 
 ## Test data
@@ -51,6 +53,14 @@ connected via USB with USB debugging enabled (setup: see [README](../README.md))
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 
 ## Rules and gotchas
+- **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` first check which app is in
+  the foreground and abort (exit code 2) if it is not the expected one (our app, or the
+  system picker inside `pick`). Without this, a failed launch made taps land on the
+  launcher. For input into another app set `EXPECT=<package>`.
+- **Typing goes one character at a time.** A fast `adb shell input text` burst loses
+  characters on this device's keyboard (`br_test` became `b_test`).
+- **The picker remembers its last search** between openings; `pick` clears the field
+  before typing. `start` closes a picker left open by a previous run.
 - **Never touch personal files on the device.** Test files always start with `br_`;
   `push` enforces it and `cleanup` only removes `br_*`.
 - **Pick files via the picker's search**, not by scrolling: the Downloads folder holds

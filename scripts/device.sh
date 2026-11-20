@@ -30,12 +30,29 @@ Usage: scripts/device.sh <command> [args]
   back               press Back
   crashes            print crash log; exits 1 if the app crashed
   log [tag]          print app log lines (optionally for one tag)
+  fg                 print the foreground package
+Input commands (tap/swipe/back/pick) abort unless the expected app is in the foreground
+(our app by default; set EXPECT=<package> for tap/swipe/back in other apps).
   cleanup            delete br_* test files from the device
   smoke              install + start + shot smoke + crashes
 USAGE
 }
 
 adb() { "$ADB" "$@"; }
+
+PICKER_PKG=com.android.documentsui
+
+# Package of the currently resumed (foreground) activity.
+fg() { adb shell dumpsys activity activities | sed -n 's/.*mResumedActivity: ActivityRecord{[^ ]* [^ ]* \([^/ ]*\)\/.*/\1/p' | head -1; }
+
+# Safety: never send input unless the expected app is in the foreground.
+# Input sent blindly could land on the launcher or another (personal) app.
+expect_fg() {
+  local want="$1" got
+  for _ in 1 2 3 4 5; do got=$(fg); [[ "$got" == "$want" ]] && return 0; sleep 1; done
+  echo "ABORT: expected $want in foreground, found '${got:-none}'. No input sent." >&2
+  exit 2
+}
 
 cmd_check() {
   local n; n=$(adb devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')
@@ -45,8 +62,14 @@ cmd_check() {
 }
 cmd_install() { (cd "$ROOT" && ./gradlew -q :app:installDebug --console=plain) && echo "Installed"; }
 cmd_start() {
+  # Close a picker left open by a previous run before restarting the app.
+  [[ "$(fg)" == "$PICKER_PKG" ]] && adb shell input keyevent KEYCODE_BACK && sleep 1
   adb shell am force-stop "$PKG"; adb logcat -c
-  adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2; echo "Started"
+  for _ in 1 2; do
+    adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2
+    [[ "$(fg)" == "$PKG" ]] && { echo "Started"; return; }
+  done
+  expect_fg "$PKG"
 }
 cmd_shot() {
   mkdir -p "$SHOTS"; local f="$SHOTS/${1:?name}.png"
@@ -59,10 +82,24 @@ cmd_push() {
   done
 }
 cmd_pick() {
+  local q="${1:?query}"
+  expect_fg "$PKG"
   adb shell input tap $FAB_ADD; sleep 3
-  adb shell input tap $PICKER_SEARCH; sleep 1
-  adb shell input text "${1:?query}"; adb shell input keyevent KEYCODE_ENTER; sleep 3
-  adb shell input tap $PICKER_FIRST; sleep 3; echo "Picked '$1'"
+  expect_fg "$PICKER_PKG"
+  # The picker remembers its last search: tapping the search icon either opens search or
+  # focuses the existing query. Either way, wait for focus and clear the field before typing
+  # (typing immediately after focusing drops characters).
+  adb shell input tap $PICKER_SEARCH; sleep 1.5
+  adb shell input keyevent KEYCODE_MOVE_END
+  adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' {1..40})
+  expect_fg "$PICKER_PKG"
+  # Type one character at a time: the IME drops characters from a fast `input text` burst.
+  # Results update live while typing, so no Enter is needed.
+  sleep 0.5; local i; for ((i = 0; i < ${#q}; i++)); do adb shell input text "${q:$i:1}"; sleep 0.3; done
+  sleep 2
+  expect_fg "$PICKER_PKG"
+  adb shell input tap $PICKER_FIRST; sleep 3
+  expect_fg "$PKG"; echo "Picked '$q'"
 }
 cmd_crashes() {
   local out; out=$(adb logcat -d -b crash | grep -v "^--------- beginning" || true)
@@ -79,8 +116,9 @@ cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 c="${1:-}"; shift || true
 case "$c" in
   check|install|start|shot|push|pick|crashes|log|cleanup|smoke) "cmd_$c" "$@" ;;
-  tap) adb shell input tap "${1:?x}" "${2:?y}" ;;
-  swipe) adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
-  back) adb shell input keyevent KEYCODE_BACK ;;
+  tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
+  swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
+  back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
+  fg) fg ;;
   *) usage; [[ -z "$c" ]] || exit 1 ;;
 esac
