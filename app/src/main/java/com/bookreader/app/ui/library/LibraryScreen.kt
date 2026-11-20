@@ -1,6 +1,7 @@
 package com.bookreader.app.ui.library
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -21,22 +22,53 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.bookreader.app.R
+import com.bookreader.fb2.PullFb2Parser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/**
- * SCAFFOLD: books are held in memory only. Persistent library (Room), import via
- * the repository, and metadata/cover extraction are Milestone #1 tasks.
- */
+/** SCAFFOLD: in-memory library entry; replaced by the Room entity in T2. */
+private data class PickedBook(val uri: Uri, val title: String, val authors: String)
+
+/** Parses the book description; on failure returns an entry describing the error. */
+private fun readBookInfo(context: android.content.Context, uri: Uri): PickedBook {
+    val fileName = displayName(context, uri)
+    return try {
+        val book = context.contentResolver.openInputStream(uri)!!.use { PullFb2Parser().parse(it) }
+        PickedBook(
+            uri = uri,
+            title = book.description.title.ifBlank { fileName },
+            authors = book.description.authors.joinToString(", ") { it.displayName },
+        )
+    } catch (e: Exception) {
+        android.util.Log.w("Library", "Cannot parse $uri", e)
+        PickedBook(uri, fileName, context.getString(R.string.error_not_fb2))
+    }
+}
+
+/** User-visible file name of a SAF document (falls back to the last URI segment). */
+private fun displayName(context: android.content.Context, uri: Uri): String =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(onOpenBook: (Long) -> Unit) {
-    val picked = remember { mutableStateListOf<Uri>() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picked = remember { mutableStateListOf<PickedBook>() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) picked += uri
+        if (uri != null) scope.launch {
+            picked += withContext(Dispatchers.IO) { readBookInfo(context, uri) }
+        }
     }
 
     Scaffold(
@@ -53,9 +85,10 @@ fun LibraryScreen(onOpenBook: (Long) -> Unit) {
             }
         } else {
             LazyColumn(Modifier.padding(padding)) {
-                items(picked.withIndex().toList()) { (index, uri) ->
+                items(picked.withIndex().toList()) { (index, book) ->
                     ListItem(
-                        headlineContent = { Text(uri.lastPathSegment ?: uri.toString()) },
+                        headlineContent = { Text(book.title) },
+                        supportingContent = { Text(book.authors) },
                         modifier = Modifier.clickable { onOpenBook(index.toLong()) },
                     )
                 }
