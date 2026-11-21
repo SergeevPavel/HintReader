@@ -10,7 +10,7 @@ Downloaded by `scripts/fetch-corpus.sh` into `testdata/corpus/` (git-ignored, th
 | File | Source | FB2 size | Notes |
 |---|---|---|---|
 | `br_ru_war_and_peace_1` / `_4` | az.lib.ru | 1.3 / 2.6 MB | large prose, French passages, 73 / 143 chapters |
-| `br_ru_chekhov_stories` | az.lib.ru | 1.6 MB | 101 stories, many empty lines, 298 links |
+| `br_ru_chekhov_stories` | az.lib.ru | 1.6 MB | 101 stories, many empty lines, 298 links. **Probably malformed:** 98 story sections are titled "Примечания" (the real title is the bold first paragraph); printed as converted line by line (M1 F10) |
 | `br_ru_dead_souls` | az.lib.ru | 1.0 MB | only 3 sections (long chapters) |
 | `br_ru_onegin`, `br_ru_pushkin_poems` | az.lib.ru | 0.6 / 1.1 MB | plain-text edition wrapped in one `<p>` (F1) |
 | `br_pandoc_*` (6 files) | pandoc test suite | < 1 KB | emphasis, epigraph, meta, notes, poem, titles |
