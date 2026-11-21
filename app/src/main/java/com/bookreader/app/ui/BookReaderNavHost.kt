@@ -1,6 +1,7 @@
 package com.bookreader.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -15,9 +16,16 @@ object Routes {
     fun reader(bookId: Long) = "reader/$bookId"
 }
 
+/** [openBookRequest]: a book to open right away (from an intent); reported back once handled. */
 @Composable
-fun BookReaderNavHost() {
+fun BookReaderNavHost(openBookRequest: Long? = null, onOpenRequestHandled: () -> Unit = {}) {
     val nav = rememberNavController()
+    LaunchedEffect(openBookRequest) {
+        if (openBookRequest != null) {
+            nav.navigate(Routes.reader(openBookRequest)) { popUpTo(Routes.LIBRARY) }
+            onOpenRequestHandled()
+        }
+    }
     NavHost(navController = nav, startDestination = Routes.LIBRARY) {
         composable(Routes.LIBRARY) {
             LibraryScreen(onOpenBook = { id -> nav.navigate(Routes.reader(id)) })

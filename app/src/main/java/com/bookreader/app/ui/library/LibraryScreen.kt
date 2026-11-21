@@ -94,7 +94,7 @@ fun LibraryScreen(
                 items(list, key = { it.id }) { book ->
                     BookRow(
                         book = book,
-                        onClick = { viewModel.open(book, onOpenBook) },
+                        onClick = { onOpenBook(book.id) },
                         onLongClick = { toDelete = book },
                     )
                     HorizontalDivider(Modifier.padding(start = 16.dp + CoverWidth + 16.dp))

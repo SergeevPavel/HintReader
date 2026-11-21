@@ -70,6 +70,7 @@ class ReaderViewModel(
         anchor = Anchor(entity?.positionBlock ?: 0, entity?.positionChar ?: 0)
         _state.value = ReaderState.Loading(title, null)
         if (entity == null) return fail("book #$bookId not found", null)
+        repository.markOpened(bookId) // library order: last opened first
         return try {
             var t = System.nanoTime()
             val fb2 = withContext(Dispatchers.IO) {

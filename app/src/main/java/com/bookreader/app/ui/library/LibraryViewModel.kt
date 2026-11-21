@@ -56,13 +56,6 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
         }
     }
 
-    /** Records the open time (library order), then calls [onOpened]. */
-    fun open(book: BookEntity, onOpened: (Long) -> Unit) {
-        viewModelScope.launch {
-            repository.markOpened(book.id)
-            onOpened(book.id)
-        }
-    }
 
     fun delete(book: BookEntity) {
         viewModelScope.launch { repository.delete(book) }
