@@ -23,7 +23,9 @@ Developer options, reconnect, accept again. Install blocked → disable *Monitor
 installed via ADB* in Developer options.
 
 ## Before each run
-- Tablet connected, **unlocked and awake**.
+- Tablet connected, **unlocked and awake** (`scripts/device.sh check` fails if the screen is
+  off). The PM's tablet sleeps and locks when idle: UI steps (`start`, taps) then hang or abort —
+  never send input to the lock screen. Instrumented tests still run on a locked tablet.
 - Nobody uses the tablet during a run — the script taps and swipes on it, and installs or
   `start` restart the app. The app's library also holds the PM's own books: never delete or
   change them (only books imported by tests).
@@ -102,6 +104,8 @@ the app after the run, wiping the library.
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
+| `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump saves the position |
+| `:fb2` test suite (compiled in) | Parser on Android's XML parser and regex engine |
 
 Visual review of rendering:
 ```
@@ -123,6 +127,28 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
   `scripts/fetch-corpus.sh`; checked by `CorpusTest` (JVM, skipped if absent) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
+
+## Working with the app's library on the tablet
+
+The library mixes the PM's own books with test books; ids are stable.
+
+| Ids | Books | Use in tests |
+|---|---|---|
+| 6, 7 | PM's own books (King, Pelevin) | **Never open, turn pages or delete** |
+| 8–12 (corpus: Chekhov, Dead Souls, Onegin, Pushkin poems, War and Peace vol. 1) | Imported by Claude, but **read by the PM** | View only (opening does not change the position; turning pages / TOC jumps do) |
+| 1, 3, 4, 5, 13–19 | Test books (Война и мир test, cover, 17 MB generated, constructs, War and Peace vol. 4, pandoc fixtures) | Free to use |
+
+- Open a book directly: `scripts/device.sh open <id>` (no list taps; the list order changes).
+- Read the database: there is no `sqlite3` on the device — copy and query locally:
+  ```
+  for f in library.db library.db-wal; do adb exec-out run-as com.bookreader.app cat databases/$f > /tmp/x/$f; done
+  sqlite3 /tmp/x/library.db "SELECT id, title, positionBlock, datetime(lastOpenedAt/1000,'unixepoch','localtime') FROM books"
+  ```
+  `lastOpenedAt` tells whether the PM has been reading — check it before assuming who changed
+  what.
+- Checking something in a PM's book: do it read-only with a **temporary** instrumented test that
+  parses the app's stored copy (`filesDir/books/<sha256>.fb2`) and logs the result; never commit
+  it and never copy the book off the device.
 
 ## Rules and known pitfalls
 - **Library order changes when a book is opened** (last opened first). Take tap positions from
@@ -146,13 +172,19 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 - **Type one character at a time.** A fast `adb shell input text` burst loses characters on
   this device's keyboard; `pick` handles this.
 - **The picker remembers its last search**; `pick` clears the field before typing.
-- **Coordinates come from screenshots**, which are 1:1 with screen pixels. `uiautomator dump`
-  returns stale trees inside the system picker on this device. Calibrated points can be
-  overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars.
+- **Coordinates come from screenshots**, which are 1:1 with screen pixels (1200×2000).
+  `uiautomator dump` returns stale trees inside the system picker on this device. Calibrated
+  points can be overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
+  reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait) — a wrong factor once
+  missed the ☰ button.
+- **Reader (portrait):** tap `600 1000` toggles the top bar; ☰ (table of contents) is at
+  `149 114`; next page: `swipe 900 1000 300 1000`.
+- **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).
+- A "BookReader needs to be closed while it is updating" toast after installs is Huawei's and
+  harmless.
+- **macOS shell:** no `timeout` command; in zsh quote logcat filters (`-s 'Reader:*'`).
 - **App data survives reinstall and `instrumented`.** Schema changes need a Room migration
   (no destructive fallback since `M1`).
 - Inspect app-private files: `adb shell run-as com.bookreader.app ls -l files/books files/covers`.
 
-## Planned improvements (M1)
-- Parse/style/pagination timing logged by the reader when opening a book (T6).
-- Instrumented test for reading-position restore (T7).
+Timings when opening a book are logged by the reader: `adb logcat -d -s Reader:I`.

@@ -35,3 +35,13 @@ Copy a test book to the emulator's Downloads folder so it can be picked in the a
 ~/Library/Android/sdk/platform-tools/adb push mybook.fb2 /sdcard/Download/
 ```
 Stop the emulator: close its window, or `~/Library/Android/sdk/platform-tools/adb emu kill`.
+
+## Phone emulator (smoke checks)
+
+The AVD `Medium_Phone_API_37.0` (Android 17) is used for phone smoke checks. With the tablet
+connected too, select it with `ANDROID_SERIAL=emulator-5554 scripts/device.sh ...`.
+- If adb shows the emulator as `offline`, try `adb reconnect offline`; otherwise kill it and
+  cold-boot: `emulator -avd Medium_Phone_API_37.0 -no-window -no-snapshot-load -no-snapshot-save`.
+- The first time the reader hides the system bars, Android shows a one-time "Viewing full
+  screen" hint over the page.
+- Stop it when done: `adb -s emulator-5554 emu kill`.

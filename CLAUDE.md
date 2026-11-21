@@ -11,6 +11,19 @@
   fields as the others; `proposed` until the PM agrees). When a milestone is planned, its items
   get status `planned` and the milestone name; keep the index in sync with the sections.
 
+## Milestone lifecycle
+1. Plan in `docs/milestones/M<n>.md`: goal, scope, PM decisions log, tasks, Definition of Done.
+2. New features: write a design proposal (user story, mockup, behaviour, questions for the PM)
+   in the milestone doc **before** implementing; implement after the PM answers.
+3. QA in `docs/milestones/M<n>-QA.md`: corpus, results, measurements, findings `F<n>`
+   (owner, status: fixed / must fix / → backlog), PM checklist. One place per fact — the
+   milestone doc links to it instead of repeating it.
+4. PM verification rounds; findings the PM marks must-fix block the milestone; others go to
+   the backlog.
+5. When the PM approves: update the docs, tag the commit (`git tag -a M<n>`).
+
+Product references: FBReader (behaviour, default styles), Lingva (visual look).
+
 ## Workflow
 - Every app code change is verified on the connected baseline device before it is reported
   done or committed: install, run the scenario, inspect screenshots, check crashes.
@@ -23,6 +36,10 @@
   (`./gradlew :fb2:test`) and on the device (`scripts/device.sh instrumented`).
   Test names are camelCase identifiers (no backtick names with spaces).
 - The app must not depend on Google Play services (the baseline device has none).
+- Real-world FB2 files are often broken; repairs go into the parser/styler (never edit the
+  stored file) and must be proven on the corpus (`CorpusTest`: no text lost, no false repairs).
+- Before attributing a change on the tablet to the PM (moved positions, opened books), check
+  the evidence (logcat, `lastOpenedAt` in the DB) — test taps have caused such changes before.
 
 ## Git
 - Claude commits on its own judgment; keep a logical history, one concern per commit.

@@ -17,7 +17,7 @@ Priority is set by the PM when a milestone is planned.
 | B-4 | Phone-width layout polish | improvement | open | — |
 | B-5 | Nested levels in the table of contents | feature | open | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
-| B-7 | Footnote popups | feature | proposed | — |
+| B-7 | Footnote popups | feature | open | — |
 | B-8 | Upgrade the toolchain | tech debt | open | — |
 
 ---
@@ -108,8 +108,8 @@ the reader turns a page or dismisses it.
 
 ## B-7 · Footnote popups
 
-- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, after M1 F9, 2026-11-21
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, after M1 F9, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** Footnote marks are shown, but the notes can only be read at the end of the book.
 
