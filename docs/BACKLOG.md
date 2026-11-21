@@ -427,8 +427,8 @@ cannot tell how long it will take.
 **Proposal.** In place of "…", a small progress indicator of the background pagination (e.g.
 a thin ring or a short bar with "34 %", in the footer's dim colour), replaced by `X / N` when
 done. The paginator reports progress per laid-out chunk (removed in T3 together with the old
-loading screen; to be restored). Question for the PM when planned: progress of preparing the
-pages (proposed), or how far the reader is in the book (known at once from the saved position)?
+loading screen; to be restored). It shows how far the pages are prepared, not how far the
+reader is in the book (PM, 2026-11-21).
 
 **Done when.** On the tablet, the first open of War and Peace vol. 4 without a saved
 pagination shows the indicator growing in the footer and then `X / N`; no "…" appears.
