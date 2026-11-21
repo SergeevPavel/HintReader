@@ -17,7 +17,7 @@ Priority is set by the PM when a milestone is planned.
 | B-4 | Phone-width layout polish | improvement | done | — |
 | B-5 | Nested levels in the table of contents | feature | open | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
-| B-7 | Footnote popups | feature | planned | — |
+| B-7 | Footnote popups | feature | done | — |
 | B-8 | Upgrade the toolchain | tech debt | done | — |
 | B-9 | No dot at the end of the loading progress bar | bug | done | — |
 | B-10 | Page-turn animation on swipe | feature | planned | — |
@@ -134,7 +134,7 @@ later bookmarks). Left out of M2 (PM, 2026-11-21).
 
 ## B-7 · Footnote popups
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** Claude, after M1 F9, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** Footnote marks are shown, but the notes can only be read at the end of the book.
