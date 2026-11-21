@@ -32,8 +32,8 @@ Priority is set by the PM when a milestone is planned.
 | B-19 | Book details | feature | planned | — |
 | B-20 | Installable release build | tech debt | planned | — |
 | B-21 | Keep the screen on while reading | improvement | planned | — |
-| B-22 | Turn pages by tapping the page edges | feature | proposed | — |
-| B-23 | Search and sort in the library | feature | proposed | — |
+| B-22 | Turn pages by tapping the page edges | feature | open | — |
+| B-23 | Search and sort in the library | feature | open | — |
 
 ---
 
@@ -371,8 +371,8 @@ of reading without touches and turns off after the reader's timeout.
 
 ## B-22 · Turn pages by tapping the page edges
 
-- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, M2 planning, 2026-11-21
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** Pages turn only by swipe; many readers expect taps on the left / right side of
 the page (and sometimes volume keys) to turn pages.
@@ -385,8 +385,8 @@ will be needed for translation.
 
 ## B-23 · Search and sort in the library
 
-- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, M2 planning, 2026-11-21
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** With many books the library is a single list ordered by last opened; there is no
 way to find a book by title or author.
