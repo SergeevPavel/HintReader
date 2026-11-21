@@ -70,6 +70,21 @@ class Pagination(pages: List<Page>) {
     val pages: List<Page> = pages.ifEmpty { listOf(Page(emptyList())) }
     val pageCount: Int get() = pages.size
 
+    /**
+     * Index of the first page showing block [blockIndex] or a later one. Unlike [pageFor], also
+     * right for blocks that have no slice (e.g. a spacer dropped at the top of a page).
+     */
+    fun pageOfBlock(blockIndex: Int): Int {
+        var lo = 0
+        var hi = pages.lastIndex
+        while (lo < hi) {
+            val mid = (lo + hi) / 2
+            val last = pages[mid].slices.lastOrNull()?.blockIndex ?: -1
+            if (last >= blockIndex) hi = mid else lo = mid + 1
+        }
+        return lo
+    }
+
     /** Index of the page containing [anchor] (the last page starting at or before it). */
     fun pageFor(anchor: Anchor): Int {
         var lo = 0

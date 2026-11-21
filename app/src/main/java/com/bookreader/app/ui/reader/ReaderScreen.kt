@@ -25,6 +25,28 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import com.bookreader.app.reader.layout.TocItem
+import com.bookreader.app.reader.layout.currentTocIndex
+import com.bookreader.app.reader.layout.tableOfContents
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,6 +105,7 @@ private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 private val TextSize = 18.sp
 private val SwipeThreshold = 48.dp
+private val TocPanelWidth = 400.dp
 
 /**
  * Full-screen reader: system bars hidden; swipe left/right turns pages (no animation);
@@ -98,11 +121,31 @@ fun ReaderScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
     val density = LocalDensity.current
     // Surface sets the content color (onBackground) for all texts of the reader.
     val colors = readerColors()
     Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize()) {
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        // Only the ☰ button opens it: an edge swipe would conflict with page swipes.
+        gesturesEnabled = drawerState.isOpen,
+        // The sheet must always be composed with its full width: with empty content while
+        // loading, the drawer measured 0 wide and stayed drawn open once the book was ready.
+        drawerContent = {
+            TableOfContentsPanel(
+                state = state as? ReaderState.Ready,
+                onSelect = { page ->
+                    viewModel.goToPage(page)
+                    barsVisible = false
+                    scope.launch { drawerState.close() }
+                },
+            )
+        },
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -119,9 +162,86 @@ fun ReaderScreen(
             )
         }
         if (barsVisible || state is ReaderState.Error) {
-            ReaderTopBar(title = stateTitle(state), onBack = onBack)
+            ReaderTopBar(
+                title = stateTitle(state),
+                onBack = onBack,
+                tocEnabled = state is ReaderState.Ready,
+                onToc = { scope.launch { drawerState.open() } },
+            )
         }
     }
+    }
+    }
+}
+
+/** Left panel with the top-level table of contents (T9). */
+@Composable
+private fun TableOfContentsPanel(state: ReaderState.Ready?, onSelect: (pageIndex: Int) -> Unit) {
+    ModalDrawerSheet(Modifier.fillMaxWidth(0.85f).widthIn(max = TocPanelWidth)) {
+        if (state != null) TableOfContentsList(state, onSelect)
+    }
+}
+
+@Composable
+private fun TableOfContentsList(state: ReaderState.Ready, onSelect: (pageIndex: Int) -> Unit) {
+    val items = remember(state.book, state.pagination) { tableOfContents(state.book.toc, state.pagination) }
+    val current = currentTocIndex(items, state.pagination.pages[state.pageIndex].start.blockIndex)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current - 3).coerceAtLeast(0))
+    Column {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)) {
+            Text(stringResource(R.string.toc_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                state.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        HorizontalDivider()
+        if (items.isEmpty()) {
+            Text(
+                stringResource(R.string.toc_empty),
+                modifier = Modifier.padding(24.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 8.dp)) {
+                itemsIndexed(items) { index, item ->
+                    TocRow(item, selected = index == current, onClick = { onSelect(item.pageIndex) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TocRow(item: TocItem, selected: Boolean, onClick: () -> Unit) {
+    val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            item.title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            (item.pageIndex + 1).toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -249,13 +369,18 @@ private fun ErrorContent(onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReaderTopBar(title: String, onBack: () -> Unit) {
+private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean, onToc: () -> Unit) {
     TopAppBar(
         modifier = Modifier.statusBarsPadding(),
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            Row {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+                IconButton(onClick = onToc, enabled = tocEnabled) {
+                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.toc_open))
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

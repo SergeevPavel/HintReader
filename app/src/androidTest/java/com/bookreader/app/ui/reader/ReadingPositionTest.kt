@@ -104,6 +104,20 @@ class ReadingPositionTest {
     }
 
     @Test
+    fun jumpFromTableOfContentsSavesPosition() {
+        bookId = importBook()
+        val vm = open(portrait)
+        val items = com.bookreader.app.reader.layout.tableOfContents(vm.ready.book.toc, vm.ready.pagination)
+        assertTrue("generated book has chapters", items.size >= 3)
+        val target = items[2]
+        runBlocking { withContext(Dispatchers.Main) { vm.goToPage(target.pageIndex) } }
+        assertEquals(target.pageIndex, vm.ready.pageIndex)
+        awaitSaved(vm.ready.pagination.pages[target.pageIndex].start.blockIndex)
+
+        assertEquals("reopens at the chapter", target.pageIndex, open(portrait).ready.pageIndex)
+    }
+
+    @Test
     fun previousPageAtStartDoesNotSave() {
         bookId = importBook()
         val vm = open(portrait)

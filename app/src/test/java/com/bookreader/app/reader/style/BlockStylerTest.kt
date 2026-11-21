@@ -222,4 +222,11 @@ class BlockStylerTest {
             assertEquals(expected, 1, Regex(Regex.escape(expected)).findAll(all).count())
         }
     }
+
+    @Test
+    fun emptyLinesAroundTitleAreDropped() {
+        val styled = BlockStyler().style(parse(doc("<section><title><empty-line/><p>I.</p><empty-line/></title><p>text</p></section>")))
+        assertEquals(listOf(Role.SectionTitle, Role.Paragraph), styled.blocks.map { it.role })
+        assertEquals(0, styled.toc.single().blockIndex)
+    }
 }

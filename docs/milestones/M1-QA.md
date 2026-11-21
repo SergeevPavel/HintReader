@@ -72,6 +72,7 @@ engine does not scale beyond 2 threads. The fast mode (`BREAK_STRATEGY_SIMPLE`, 
 |---|---|---|
 | F8 | Unexpected `amp;` text in some English books | Double-escaped entities in the source (`&amp;amp;`, `&amp;nbsp;`) or an entity-handling difference in Android's XML parser; need a sample (which book / passage) |
 | F9 | Strange numbers after some names in War and Peace | Footnote reference numbers stored as plain digits glued to words (`Charmant,61`) in the az.lib.ru file; the notes text is elsewhere. Options: render them as superscript note marks, or hide them |
+| F11 | Saved reading positions are block indices in the styled book: app updates that change how a book is split into blocks (e.g. the T9 fix dropping empty lines in titles) shift saved positions | Found by Claude. Store a position that survives styling changes (e.g. offset in the book's text, plus a short text fingerprint to re-anchor) — proposal, needs PM priority |
 | F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | Possibly the new preformatted-paragraph recovery (F1) splitting paragraphs that contain line breaks, or `<empty-line/>`s / line breaks in the source; compare against the source |
 
 ## PM feedback round 1 (2026-11-21) — done

@@ -93,7 +93,10 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
         /** Emits title lines; returns the index of the first emitted block (null if empty). */
         private fun emitTitle(title: Title, style: BlockStyle, role: Role): Int? {
             val start = blocks.size
-            for (line in title.paragraphs) {
+            // Leading/trailing <empty-line/>s only add space (titles have their own spacing) and
+            // would make TOC entries and anchors point at a spacer instead of the title text.
+            val lines = title.paragraphs.dropWhile { it.inlines.isEmpty() }.dropLastWhile { it.inlines.isEmpty() }
+            for (line in lines) {
                 if (line.inlines.isEmpty()) emit(SpacerBlock(sheet.EMPTY_LINE_EM / 2)) else emitText(line, role, style)
             }
             if (blocks.size == start) return null

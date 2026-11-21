@@ -124,6 +124,9 @@ class ReaderViewModel(
 
     fun nextPage() = goTo { it + 1 }
 
+    /** Jump to [pageIndex] (table of contents); saves the reading position. */
+    fun goToPage(pageIndex: Int) = goTo { pageIndex }
+
     fun previousPage() = goTo { it - 1 }
 
     /** Main thread only (UI events), like all other state writes of a Ready state. */
