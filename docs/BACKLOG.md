@@ -14,7 +14,7 @@ Priority is set by the PM when a milestone is planned.
 | B-1 | Open large books faster | improvement | done | — |
 | B-2 | Stable reading positions across app updates | bug | done | — |
 | B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | done | — |
-| B-4 | Phone-width layout polish | improvement | planned | — |
+| B-4 | Phone-width layout polish | improvement | done | — |
 | B-5 | Nested levels in the table of contents | feature | planned | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | planned | — |
@@ -86,7 +86,7 @@ corpus books are unchanged (`CorpusTest`).
 
 ## B-4 · Phone-width layout polish
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F6, 2026-11-21
 
 **Problem.** On a phone, short justified lines (front matter) stretch widely and long verses

@@ -52,6 +52,8 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Styling | `BlockStyler` flattens the FB2 tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em` | Pure Kotlin, testable without a device; paginator gets a simple flat list |
 | Reading order | Cover (own page) → main body → notes bodies (new page); each top-level section starts a page | Conventional e-reader order; no text is lost (tables shown as plain cells in M1) |
 | Text layout | Android `StaticLayout` per paragraph (serif, justified, hyphenated in the book language, line spacing 1.35) built by one `TextLayoutFactory` for both measuring and drawing | Line breaking, hyphenation and justification for free; measured and drawn lines are identical |
+| Over-stretched justification (B-4) | A justified paragraph is set ragged when justifying would widen a word gap by > 2.5 em (lines with ≤ 4 gaps are measured, on the text without leading-margin spans) | Phone widths: front matter, URLs and one-gap lines stretched to 3–4 em. Measured: > 1.5 em in ~15 % of phone paragraphs (too many to set ragged), > 2.5 em in 3–4 %; tablet ~0.03 % |
+| Verses (B-4) | Wrapped verse lines continue with a 1.5 em hanging indent at single line spacing | One-line verse blocks get no spacing below them, so a continuation at 1.35 sat further away than the next verse |
 | Placeholder section titles (B-3) | When 3+ sibling sections share a title and a section starts with a short all-bold paragraph, that paragraph names the chapter in the TOC and footer; the page is unchanged | az.lib.ru Chekhov: every story is titled "Примечания" by the converter; the real title is the bold first paragraph. No text moved or lost; only Chekhov is affected in the corpus (97 of 98 sections; one has broken markup) |
 | Pagination | Line-by-line page filling; collapsed block spacing; keep titles with the next lines; no orphans/widows; images shrink to ≥ 50 % to fit the page rest | Book-like pages, conventional e-reader behaviour |
 | Pagination memory | Pages store only slices (block, line range, position); layouts rebuilt on demand by `PageRenderer` (LRU cache) | Large books stay light in memory |
@@ -94,6 +96,9 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 - **AGP built-in Kotlin:** Kotlin source dirs added to a source set must go to
   `kotlin.directories`, not `java` — otherwise they are silently not compiled (the shared
   `:fb2` tests vanished from the device run: 21 instead of 66 tests).
+- **Measuring line widths:** `Layout.getDesiredWidth` on text with a `LeadingMarginSpan` adds
+  the indent to every measured range; `getLineLeft/Right/Width` ignore indents or justification.
+  Measure on text without margin spans; in tests, check what is drawn (render to a bitmap).
 - **Instrumented tests:** no backtick names with spaces (DEX < API 30); run with
   `scripts/device.sh instrumented`, not `connectedAndroidTest` (which uninstalls the app).
 - **Huawei:** may block broadcasts to the app ("targets O+, restricted") — debug hooks use an

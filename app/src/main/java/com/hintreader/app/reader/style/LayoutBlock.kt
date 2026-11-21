@@ -37,6 +37,10 @@ data class BlockStyle(
     val italic: Boolean = false,
     val align: Align = Align.Justify,
     val firstLineIndentEm: Float = 0f,
+    /** Indent of every line after the first (verse continuations), relative to the block. */
+    val hangingIndentEm: Float = 0f,
+    /** Line spacing inside the block; null = the page's (1.35). */
+    val lineSpacing: Float? = null,
     val marginStartEm: Float = 0f,
     val marginEndEm: Float = 0f,
     val spaceBeforeEm: Float = 0f,

@@ -30,6 +30,18 @@ Target "first page < 1 s" met. The remaining time is mostly XML parsing.
 
 Saved pagination of War and Peace vol. 4: 0.4 MB.
 
+### Justified paragraphs set ragged (T4, B-4)
+
+Paragraphs whose worst word gap would be stretched by more than 2.5 em are set ragged.
+
+| Book | Tablet (1040 px) | Phone (870 px, emulator geometry) |
+|---|---|---|
+| War and Peace vol. 1 (3438 justified paragraphs) | 1 | 88 (2.6 %) |
+| Chekhov (4440) | 2 | 184 (4.1 %) |
+
+At 1.5 em it would have been ~15 % on the phone; ordinary prose there stretches gaps up to
+~2 em on lines of 2–3 words.
+
 ## Findings
 
 By: C = found by Claude, PM = reported by the PM.

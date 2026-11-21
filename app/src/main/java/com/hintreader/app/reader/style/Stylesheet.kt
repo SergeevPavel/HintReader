@@ -36,7 +36,11 @@ object Stylesheet {
     const val STANZA_GAP_EM = 0.75f
     val poemTitle = BlockStyle(bold = true, align = Align.Start, spaceAfterEm = 0.5f, keepWithNext = true)
     val stanzaTitle = BlockStyle(bold = true, align = Align.Start, spaceAfterEm = 0.25f, keepWithNext = true)
-    val verse = BlockStyle(align = Align.Start)
+    /**
+     * A verse longer than the line wraps with its continuation indented and at single spacing,
+     * as close as the next verse (one-line verse blocks get no spacing below them) (B-4).
+     */
+    val verse = BlockStyle(align = Align.Start, hangingIndentEm = 1.5f, lineSpacing = 1f)
     val poemDate = BlockStyle(italic = true, align = Align.End)
 
     /** Cite container: indented on both sides, space around. */

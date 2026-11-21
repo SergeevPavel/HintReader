@@ -32,9 +32,6 @@ class TextLayoutFactory(
 
     private val paints = HashMap<PaintKey, TextPaint>()
 
-    // Lint expects the LineBreaker constants (API 29); the Layout ones have the same values
-    // and exist since API 23 (minSdk 26).
-    @SuppressLint("WrongConstant")
     fun layout(block: TextBlock): StaticLayout {
         val style = block.style
         val text = SpannableString(block.text)
@@ -43,9 +40,19 @@ class TextLayoutFactory(
                 text.setSpan(what, span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
-        if (style.firstLineIndentEm > 0f) {
-            text.setSpan(LeadingMarginSpan.Standard(geometry.em(style.firstLineIndentEm), 0), 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        if (style.firstLineIndentEm > 0f || style.hangingIndentEm > 0f) {
+            val margin = LeadingMarginSpan.Standard(geometry.em(style.firstLineIndentEm), geometry.em(style.hangingIndentEm))
+            text.setSpan(margin, 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
+        if (style.align != Align.Justify) return build(text, style, justify = false)
+        val justified = build(text, style, justify = true)
+        return if (overStretched(justified, withoutMargins(text), paint(style))) build(text, style, justify = false) else justified
+    }
+
+    // Lint expects the LineBreaker constants (API 29); the Layout ones have the same values
+    // and exist since API 23 (minSdk 26).
+    @SuppressLint("WrongConstant")
+    private fun build(text: CharSequence, style: BlockStyle, justify: Boolean): StaticLayout {
         val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint(style), contentWidth(style))
             .setAlignment(
                 when (style.align) {
@@ -54,17 +61,44 @@ class TextLayoutFactory(
                     Align.End -> Layout.Alignment.ALIGN_OPPOSITE
                 },
             )
-            .setLineSpacing(0f, geometry.lineSpacingMultiplier)
+            .setLineSpacing(0f, style.lineSpacing ?: geometry.lineSpacingMultiplier)
             .setIncludePad(false)
             // HIGH_QUALITY is required for hyphenation: with BREAK_STRATEGY_SIMPLE the baseline
             // tablet (Android 10) does not hyphenate at all, leaving wide gaps in justified
             // Russian text. Cost: ~2.3 s vs ~0.9 s (SIMPLE) for 723K chars of Russian text.
             .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL)
-        if (style.align == Align.Justify) {
-            builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
-        }
+        if (justify) builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
         return builder.build()
+    }
+
+    /**
+     * True when justifying would stretch a word gap by more than [MAX_GAP_STRETCH_EM]: a short
+     * line of few long words (front matter, URLs, narrow phone pages). Such a paragraph is set
+     * ragged instead (B-4). Only lines with few gaps can stretch that much, so only those are
+     * measured; the paragraph's last line is never justified.
+     */
+    /** [text] without leading-margin spans: `getDesiredWidth` would add the indent to every line. */
+    private fun withoutMargins(text: SpannableString): CharSequence {
+        val margins = text.getSpans(0, text.length, LeadingMarginSpan::class.java)
+        if (margins.isEmpty()) return text
+        return SpannableString(text).apply { margins.forEach(::removeSpan) }
+    }
+
+    private fun overStretched(layout: Layout, text: CharSequence, paint: TextPaint): Boolean {
+        val limit = geometry.em(MAX_GAP_STRETCH_EM)
+        for (line in 0 until layout.lineCount - 1) {
+            val start = layout.getLineStart(line)
+            var end = layout.getLineEnd(line)
+            while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\u00A0' || text[end - 1] == '\n')) end--
+            var gaps = 0
+            for (i in start until end) if (text[i] == ' ' || text[i] == '\u00A0') gaps++
+            if (gaps == 0 || gaps > MAX_GAPS_MEASURED) continue
+            val available = layout.getParagraphRight(line) - layout.getParagraphLeft(line)
+            val natural = Layout.getDesiredWidth(text, start, end, paint)
+            if ((available - natural) / gaps > limit) return true
+        }
+        return false
     }
 
     /** Width available to a block after its margins (never below a quarter of the page). */
@@ -102,5 +136,16 @@ class TextLayoutFactory(
 
     private companion object {
         const val SCRIPT_SCALE = 0.7f
+
+        /**
+         * Largest extra width of one word gap for a justified line, in em (a space is ~0.25 em).
+         * Measured on a phone (870 px, 18 sp): >1.5 em in ~15 % of paragraphs, >2.5 em in 3–4 %
+         * (front matter, URLs, lines of one gap); on the tablet >2.5 em in ~0.03 %. A whole
+         * paragraph set ragged is only worth it for the extreme gaps.
+         */
+        const val MAX_GAP_STRETCH_EM = 2.5f
+
+        /** Lines with more gaps cannot exceed the stretch limit in practice; not measured. */
+        const val MAX_GAPS_MEASURED = 4
     }
 }
