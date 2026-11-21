@@ -16,4 +16,11 @@
     <string name="toc_title">Contents</string>
     <string name="toc_open">Table of contents</string>
     <string name="toc_empty">This book has no table of contents.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_reading">Reading</string>
+    <string name="settings_theme">Colour theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Device</string>
+    <string name="theme_system_hint">Device: follows the dark mode of the device</string>
 </resources>

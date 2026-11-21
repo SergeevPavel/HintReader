@@ -22,7 +22,7 @@ Priority is set by the PM when a milestone is planned.
 | B-9 | No dot at the end of the loading progress bar | bug | done | — |
 | B-10 | Page-turn animation on swipe | feature | planned | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
-| B-12 | Settings screen, starting with the colour theme | feature | planned | — |
+| B-12 | Settings screen, starting with the colour theme | feature | done | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
 | B-14 | Adjustable font size and font family | feature | planned | — |
 | B-15 | Go to any place in the book | feature | planned | — |
@@ -206,7 +206,7 @@ the chosen values and their contrast ratios are recorded in `docs/ARCHITECTURE.m
 
 ## B-12 · Settings screen, starting with the colour theme
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** The app has no settings. The colour theme always follows the device's dark mode

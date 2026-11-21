@@ -9,10 +9,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hintreader.app.ui.library.LibraryScreen
 import com.hintreader.app.ui.reader.ReaderScreen
+import com.hintreader.app.ui.settings.SettingsScreen
 
 object Routes {
     const val LIBRARY = "library"
     const val READER = "reader/{bookId}"
+    const val SETTINGS = "settings"
     fun reader(bookId: Long) = "reader/$bookId"
 }
 
@@ -28,7 +30,10 @@ fun HintReaderNavHost(openBookRequest: Long? = null, onOpenRequestHandled: () ->
     }
     NavHost(navController = nav, startDestination = Routes.LIBRARY) {
         composable(Routes.LIBRARY) {
-            LibraryScreen(onOpenBook = { id -> nav.navigate(Routes.reader(id)) })
+            LibraryScreen(
+                onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
+                onSettings = { nav.navigate(Routes.SETTINGS) },
+            )
         }
         composable(
             Routes.READER,
@@ -37,7 +42,11 @@ fun HintReaderNavHost(openBookRequest: Long? = null, onOpenRequestHandled: () ->
             ReaderScreen(
                 bookId = entry.arguments!!.getLong("bookId"),
                 onBack = { nav.popBackStack() },
+                onSettings = { nav.navigate(Routes.SETTINGS) },
             )
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onBack = { nav.popBackStack() })
         }
     }
 }

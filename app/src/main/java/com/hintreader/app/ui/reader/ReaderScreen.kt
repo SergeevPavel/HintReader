@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
@@ -34,6 +33,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalDrawerSheet
@@ -86,6 +86,7 @@ import com.hintreader.app.R
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PageRenderer
 import com.hintreader.app.reader.style.chapterAt
+import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlin.math.abs
 
 /**
@@ -96,7 +97,7 @@ private data class ReaderColors(val background: Color, val text: Color)
 
 @Composable
 private fun readerColors(): ReaderColors =
-    if (isSystemInDarkTheme()) ReaderColors(Color(0xFF121212), Color(0xFFCDCDCD))
+    if (LocalDarkTheme.current) ReaderColors(Color(0xFF121212), Color(0xFFCDCDCD))
     else ReaderColors(Color(0xFFFAF7F0), Color(0xFF262626))
 
 /** Page layout constants (dp/sp); see [PageGeometry]. */
@@ -116,6 +117,7 @@ private val TocPanelWidth = 400.dp
 fun ReaderScreen(
     bookId: Long,
     onBack: () -> Unit,
+    onSettings: () -> Unit,
     viewModel: ReaderViewModel = viewModel(factory = ReaderViewModel.Factory, key = "reader-$bookId"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -167,6 +169,7 @@ fun ReaderScreen(
                 onBack = onBack,
                 tocEnabled = (state as? ReaderState.Ready)?.complete == true,
                 onToc = { scope.launch { drawerState.open() } },
+                onSettings = onSettings,
             )
         }
     }
@@ -359,7 +362,7 @@ private fun ErrorContent(onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean, onToc: () -> Unit) {
+private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean, onToc: () -> Unit, onSettings: () -> Unit) {
     TopAppBar(
         modifier = Modifier.statusBarsPadding(),
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -371,6 +374,11 @@ private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean,
                 IconButton(onClick = onToc, enabled = tocEnabled) {
                     Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.toc_open))
                 }
+            }
+        },
+        actions = {
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

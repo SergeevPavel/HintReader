@@ -14,7 +14,7 @@ BookReader / `com.bookreader.*` on 2026-11-21, before any release; the old insta
 (`BookLibrary` — Android-free import/delete logic, JVM-tested; `LibraryRepository` — Android
 wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free, JVM-tested),
 `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination` — tested on device),
-`ui/*` (screens + ViewModels), `AppContainer` (manual dependency injection),
+`ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `AppContainer` (manual dependency injection),
 `debug` (debug-build-only tooling in `app/src/debug`).
 
 ## Components (target state for M1)
@@ -42,6 +42,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Area | Decision | Why |
 |---|---|---|
 | UI | Jetpack Compose + Material 3, single Activity, Navigation-Compose | Modern standard, fast iteration |
+| Settings (B-12) | Jetpack DataStore (preferences), one `Settings` class exposing flows; theme = Light / Dark / System (default). `MainActivity` reads the theme before the first frame, provides `LocalDarkTheme` and sets the system bar style from it | No Play services needed; reading the tiny file synchronously once avoids a flash of the wrong theme; screens and the reader's page colours follow the app theme, not the device's |
 | FB2 parsing | Own streaming parser on `XmlPullParser` in pure-JVM `:fb2` | No well-maintained FB2 library; JVM module allows fast unit tests. `XmlPullParser` is built into Android (kxml2 in tests) and detects encoding from the XML declaration |
 | Document model | Immutable sealed-class tree (`Block` / `Inline`) | Decouples parsing from layout; easy to test |
 | Unknown markup | Unknown blocks skipped, unknown inline tags keep their content; stray text, loose verses and content outside sections accepted; HTML entities resolved | Real-world FB2 files are often non-conforming; never fail on them |
@@ -70,7 +71,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Reading position | Stored per book as `positionOffset`, `positionContext`, `readingProgress` (0..1), saved on each page turn on a serial app-wide scope. M1 positions (`positionBlock`, `positionChar`) are read while `positionOffset` is null and converted the first time the book opens | Independent of page size and of styling changes; the last write is not lost when the reader closes |
 | Dependency injection | Manual `AppContainer` in the `Application` | Small app; no DI framework needed yet |
 | Threading | Coroutines; parsing and pagination off the main thread | Large books (3–5 MB) must not block the UI |
-| Reader screen | Page drawn on a Compose `Canvas` via `PageRenderer`; page geometry from the screen size (40 dp side margins, 18 sp text, footer 40 dp); reading colours `#CDCDCD` on `#121212` (dark) / `#262626` on `#FAF7F0` (light), following the system theme; system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading; page size stable while reading |
+| Reader screen | Page drawn on a Compose `Canvas` via `PageRenderer`; page geometry from the screen size (40 dp side margins, 18 sp text, footer 40 dp); reading colours `#CDCDCD` on `#121212` (dark) / `#262626` on `#FAF7F0` (light), following the app theme (`LocalDarkTheme`); system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading; page size stable while reading |
 | Reading position in reader | `Anchor` of the current page start; re-pagination maps it to the new page index | Rotation/resize keep the place |
 | Visual reference | Reference apps chosen by the PM: one for behaviour and default styles, one for the look: looser line spacing, 0.5 em between paragraphs, soft colours | PM decisions in M1 |
 | Typography | At display time (styler): stand-alone `--`/`---` → em dash bound to the previous word with NBSP (no line starts with a dash; dialogue dashes are *not* bound to the next word — justification stretched that unit); lost-`&` entities repaired | Real-world sources; reversible, files untouched |
