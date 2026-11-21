@@ -5,7 +5,12 @@ package com.bookreader.app.reader.style
  * centered bold titles, indented italic epigraphs, indented poems, right-aligned text authors.
  */
 object Stylesheet {
-    val paragraph = BlockStyle(align = Align.Justify, firstLineIndentEm = 1.5f)
+    /**
+     * Space between paragraphs (Lingva-like). Needed also because Android adds no line spacing
+     * after a paragraph's last line, which made paragraph gaps smaller than line gaps.
+     */
+    const val PARAGRAPH_GAP_EM = 0.5f
+    val paragraph = BlockStyle(align = Align.Justify, firstLineIndentEm = 1.5f, spaceBeforeEm = PARAGRAPH_GAP_EM)
 
     val bookTitle = BlockStyle(fontScale = 1.6f, bold = true, align = Align.Center, spaceAfterEm = 1.5f, keepWithNext = true)
 

@@ -24,7 +24,10 @@ class CorpusTest {
     private val books: List<File> =
         dir.listFiles { f -> f.name.endsWith(".fb2") || f.name.endsWith(".fb2.zip") }?.sortedBy { it.name }.orEmpty()
 
-    /** Non-whitespace characters of all text inside <body> elements, as written in the file. */
+    /** Counted characters: not whitespace, not dashes (typography turns `--` into `—`). */
+    private fun counted(c: Char) = !c.isWhitespace() && c != '-' && c != '—' && c != '–'
+
+    /** Counted characters of all text inside <body> elements, as written in the file. */
     private fun sourceBodyChars(file: File): Int {
         val xml = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
         file.inputStream().buffered().use { input ->
@@ -38,7 +41,7 @@ class CorpusTest {
                 when (xml.next()) {
                     XmlPullParser.START_TAG -> if (xml.name == "body") inBody++
                     XmlPullParser.END_TAG -> if (xml.name == "body") inBody--
-                    XmlPullParser.TEXT -> if (inBody > 0) count += xml.text.count { !it.isWhitespace() }
+                    XmlPullParser.TEXT -> if (inBody > 0) count += xml.text.count(::counted)
                     XmlPullParser.END_DOCUMENT -> return count
                 }
             }
@@ -55,7 +58,7 @@ class CorpusTest {
             val styled = BlockStyler().style(fb2)
             val ms = (System.nanoTime() - t0) / 1_000_000
             val text = styled.blocks.filterIsInstance<TextBlock>()
-            val styledChars = text.sumOf { b -> b.text.count { !it.isWhitespace() } }
+            val styledChars = text.sumOf { b -> b.text.count(::counted) }
             val sourceChars = sourceBodyChars(file)
             val roles = styled.blocks.groupingBy { it.role }.eachCount()
             report.append(

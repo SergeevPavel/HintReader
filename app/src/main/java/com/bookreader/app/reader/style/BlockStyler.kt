@@ -245,13 +245,16 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
     }
 }
 
-/** Flattens inline content into plain text plus style spans. Inline images are dropped (M1). */
+/**
+ * Flattens inline content into plain text plus style spans, applying [typography].
+ * Inline images are dropped (M1).
+ */
 internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
     val text = StringBuilder()
     val spans = mutableListOf<Span>()
     fun walk(list: List<Inline>) {
         for (node in list) when (node) {
-            is Text -> text.append(node.text)
+            is Text -> text.append(typography(node.text))
             is Styled -> {
                 val start = text.length
                 walk(node.children)
@@ -267,6 +270,23 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
     }
     walk(inlines)
     return text.toString() to spans.sortedWith(compareBy({ it.start }, { -it.end }))
+}
+
+private val ASCII_DASH = Regex("(?<=^|\\s)-{2,3}(?=\\s|$)")
+private val DASH_AFTER_SPACE = Regex(" ([—–])(?=\\s|$)")
+
+/**
+ * Book typography, as e-book converters do (e.g. Calibre's "smarten punctuation"):
+ * - a stand-alone `--` / `---` (typewriter dash, common in lib.ru texts) becomes an em dash `—`;
+ * - a dash is bound to the preceding word with a no-break space, so a line never starts with it.
+ * A dialogue dash at a paragraph start is not bound to the next word: Android stretches no-break
+ * spaces when justifying, which made "— Word," a wide unbreakable unit; a break right after the
+ * opening dash practically never happens.
+ */
+internal fun typography(text: String): String {
+    var s = text.replace(ASCII_DASH, "—")
+    s = s.replace(DASH_AFTER_SPACE, "\u00A0$1")
+    return s
 }
 
 private fun Styled.Style.toSpanStyle(): SpanStyle = when (this) {
