@@ -82,7 +82,7 @@ to the app — "targets O+, restricted" in logcat.)
 | `pick <query>` | Tap "+", search the system file picker for `<query>`, pick the first result |
 | `open <id>` | Open a book in the reader by library id (as printed by `import`) |
 | `import <file>...` | Debug-only import without the picker; prints `RESULT imported id=N` / `duplicate id=N` / `invalid` |
-| `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input (guarded, see below) |
+| `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back`, `type <text>` | Raw input (guarded, see below); `type` sends one character at a time |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |

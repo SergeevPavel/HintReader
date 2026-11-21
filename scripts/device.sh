@@ -31,6 +31,7 @@ Usage: scripts/device.sh <command> [args]
   tap <x> <y>        tap a screen point
   swipe <x1> <y1> <x2> <y2>  swipe
   back               press Back
+  type <text>        type into the focused field, one character at a time
   longpress <x> <y>  long-press a screen point
   crashes            print crash log; exits 1 if the app crashed
   log [tag]          print app log lines (optionally for one tag)
@@ -174,6 +175,7 @@ case "$c" in
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
   longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
+  type) expect_fg "${EXPECT:-$PKG}"; t="${1:?text}"; for ((i = 0; i < ${#t}; i++)); do adb shell input text "${t:$i:1}"; sleep 0.3; done ;;
   fg) fg ;;
   *) usage; [[ -z "$c" ]] || exit 1 ;;
 esac
