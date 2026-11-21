@@ -20,6 +20,7 @@ Priority is set by the PM when a milestone is planned.
 | B-7 | Footnote popups | feature | open | — |
 | B-8 | Upgrade the toolchain | tech debt | open | — |
 | B-9 | No dot at the end of the loading progress bar | bug | open | — |
+| B-10 | Page-turn animation on swipe | feature | open | — |
 
 ---
 
@@ -146,3 +147,22 @@ check the indeterminate bar in the library during import too.
 
 **Done when.** Opening a large book on the tablet shows a plain progress bar with no dot at
 the end; the library's import progress bar has no dot either.
+
+## B-10 · Page-turn animation on swipe
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-21
+
+**Problem.** A swipe switches pages instantly; the page does not follow the finger. M1
+deliberately had no animation (M1 decision, 2026-11-20).
+
+**Proposal.** The page follows the finger during the swipe, and the next or previous page slides
+in. Releasing the finger past a threshold (or with a fling) completes the turn; otherwise the
+page springs back. Pages come from the existing `PageRenderer` cache, with neighbours
+pre-rendered so the animation stays smooth. Animation style (slide like FBReader's default,
+or page curl) is the PM's choice when the item is planned. Revisits the M1 "no animation"
+decision.
+
+**Done when.** On the tablet, a swipe turns the page with a smooth slide (no dropped frames
+on War and Peace); a short or cancelled swipe returns the page to place; the page number
+and saved position change only for completed turns.
