@@ -11,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Splits a [StyledBook] into pages of [PageGeometry] size.
@@ -35,6 +34,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * - images are scaled to fit and never split; an image may shrink down to [MIN_IMAGE_SCALE]
  *   to fit the rest of a page instead of moving to the next one; the cover fills the page;
  * - a line taller than a page is placed on its own page (always progress).
+ *
+ * [pagesFrom] builds a few pages forward from a page start without laying out the rest of the
+ * book (fast opening, B-1). Page breaking only looks forward and every page starts from the
+ * same state, so these pages equal the full pagination's pages when started at one of its
+ * page starts.
  */
 class Paginator(
     private val book: StyledBook,
@@ -45,22 +49,55 @@ class Paginator(
     private val metrics = arrayOfNulls<LineMetrics>(book.blocks.size)
     private val geometryOnly = TextLayoutFactory(geometry) // left()/contentWidth() only: thread-safe
 
-    suspend fun paginate(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Pagination = coroutineScope {
-        // Phase 1: lay out all text blocks in parallel chunks (progress is reported for this phase).
+    /** Lays out blocks on demand for [pagesFrom]; [paginate] fills [metrics] up front instead. */
+    private val onDemandFactory by lazy { TextLayoutFactory(geometry) }
+
+    /** Line metrics of text block [index], laid out now if needed. Not thread-safe when lazy. */
+    private fun lines(index: Int): LineMetrics =
+        metrics[index] ?: LineMetrics.of(onDemandFactory.layout(book.blocks[index] as TextBlock)).also { metrics[index] = it }
+
+    /**
+     * Up to [count] pages starting with the page that begins at the line holding [start],
+     * laying out only the blocks they need. One thread at a time per instance.
+     */
+    fun pagesFrom(start: Anchor, count: Int): List<Page> {
+        if (book.blocks.isEmpty() || count <= 0) return emptyList()
+        val startBlock = start.blockIndex.coerceIn(0, book.blocks.lastIndex)
+        val block = book.blocks[startBlock]
+        val startLine = if (block is TextBlock) {
+            val l = lines(startBlock)
+            var line = 0
+            while (line + 1 < l.lineCount && l.getLineStart(line + 1) <= start.charOffset) line++
+            line
+        } else {
+            0
+        }
+        val result = mutableListOf<Page>()
+        val all = segments()
+        var segment = all.indexOfFirst { startBlock in it }
+        var first = true
+        while (segment in all.indices && result.size < count) {
+            val range = if (first) startBlock..all[segment].last else all[segment]
+            result += SegmentPaginator(range, if (first) startLine else 0, count - result.size).run()
+            first = false
+            segment++
+        }
+        return result
+    }
+
+    suspend fun paginate(): Pagination = coroutineScope {
+        // Phase 1: lay out all text blocks in parallel chunks.
         val textIndices = book.blocks.indices.filter { book.blocks[it] is TextBlock }
         val chunks = textIndices.chunked(64)
-        val done = AtomicInteger()
         chunks.map { chunk ->
             async(layoutDispatcher) {
                 val factory = TextLayoutFactory(geometry)
                 for (i in chunk) metrics[i] = LineMetrics.of(factory.layout(book.blocks[i] as TextBlock))
-                onProgress(done.incrementAndGet(), chunks.size)
             }
         }.awaitAll()
         // Phase 2: page breaking per segment.
         val pages = segments().map { range -> async(Dispatchers.Default) { SegmentPaginator(range).run() } }
             .awaitAll().flatten()
-        if (chunks.isEmpty()) onProgress(1, 1)
         Pagination(pages)
     }
 
@@ -78,7 +115,15 @@ class Paginator(
         return result
     }
 
-    private inner class SegmentPaginator(private val range: IntRange) {
+    /**
+     * Breaks blocks [range] into pages, starting at line [firstLine] of the first block, and
+     * stops once [maxPages] pages are complete (a page is complete when the next one starts).
+     */
+    private inner class SegmentPaginator(
+        private val range: IntRange,
+        private val firstLine: Int = 0,
+        private val maxPages: Int = Int.MAX_VALUE,
+    ) {
         private val factory = geometryOnly
         private val pages = mutableListOf<Page>()
         private var slices = mutableListOf<Slice>()
@@ -87,20 +132,24 @@ class Paginator(
         private val pageHeight = geometry.heightPx
 
         fun run(): List<Page> {
-            for (i in range) {
-                when (val block = book.blocks[i]) {
-                    is SpacerBlock -> placeSpacer(block)
-                    is TextBlock -> {
-                        keepWithNextCheck(i)
-                        placeText(i, block)
-                    }
-                    is ImageBlock -> {
-                        keepWithNextCheck(i)
-                        placeImage(i, block)
+            try {
+                for (i in range) {
+                    when (val block = book.blocks[i]) {
+                        is SpacerBlock -> placeSpacer(block)
+                        is TextBlock -> {
+                            keepWithNextCheck(i)
+                            placeText(i, block, if (i == range.first) firstLine else 0)
+                        }
+                        is ImageBlock -> {
+                            keepWithNextCheck(i)
+                            placeImage(i, block)
+                        }
                     }
                 }
+                finishPage() // the segment ends at a forced page break: its last page is complete
+            } catch (_: Enough) {
+                // maxPages complete pages; the page in progress is dropped.
             }
-            finishPage()
             return pages
         }
 
@@ -112,11 +161,11 @@ class Paginator(
                 geometry.em(block.heightEm) + geometry.em(block.style.spaceAfterEm)
         }
 
-        private fun placeText(index: Int, block: TextBlock) {
-            val layout = metrics[index]!!
+        private fun placeText(index: Int, block: TextBlock, firstLine: Int) {
+            val layout = lines(index)
             val left = factory.left(block.style)
             val lineCount = layout.lineCount
-            var line = 0
+            var line = firstLine
             var gap = gapBefore(block)
             while (line < lineCount) {
                 if (slices.isNotEmpty()) y += gap
@@ -200,7 +249,7 @@ class Paginator(
                 val follower = !b.style.keepWithNext
                 val height = when (b) {
                     is TextBlock -> {
-                        val layout = metrics[i]!!
+                        val layout = lines(i)
                         if (follower) layout.getLineBottom(minOf(1, layout.lineCount - 1)) else layout.height
                     }
                     // An image after a title may shrink to MIN_IMAGE_SCALE to stay on the page.
@@ -229,7 +278,14 @@ class Paginator(
 
         private fun finishPage() {
             if (slices.isNotEmpty()) pages += Page(slices)
+            if (pages.size >= maxPages) throw Enough
         }
+    }
+
+    /** Stops a [SegmentPaginator] that has produced enough pages. */
+    private object Enough : RuntimeException() {
+        private fun readResolve(): Any = Enough
+        override fun fillInStackTrace() = this
     }
 
     private companion object {

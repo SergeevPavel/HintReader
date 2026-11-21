@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hintreader.app.HintReaderApplication
 import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.Anchor
+import com.hintreader.app.reader.layout.Page
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
@@ -35,8 +36,7 @@ import java.io.File
 import java.util.Locale
 
 sealed interface ReaderState {
-    /** [progress] in 0..1 while paginating, null while loading the file. */
-    data class Loading(val title: String, val progress: Float?) : ReaderState
+    data class Loading(val title: String) : ReaderState
     data class Error(val title: String) : ReaderState
     data class Ready(
         val title: String,
@@ -44,6 +44,12 @@ sealed interface ReaderState {
         val pagination: Pagination,
         val geometry: PageGeometry,
         val pageIndex: Int,
+        /**
+         * False while only the pages from the reading position on are known (B-1): page
+         * numbers, the table of contents and turning back before them wait for the full
+         * pagination.
+         */
+        val complete: Boolean = true,
     ) : ReaderState
 }
 
@@ -58,7 +64,7 @@ class ReaderViewModel(
     private val saveScope: CoroutineScope,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading("", null))
+    private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
     val state: StateFlow<ReaderState> = _state.asStateFlow()
 
     private var title = ""
@@ -74,7 +80,7 @@ class ReaderViewModel(
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
-        _state.value = ReaderState.Loading(title, null)
+        _state.value = ReaderState.Loading(title)
         if (entity == null) return fail("book #$bookId not found", null)
         repository.markOpened(bookId) // library order: last opened first
         return try {
@@ -109,40 +115,82 @@ class ReaderViewModel(
         return null
     }
 
+    /**
+     * Pages shown before the full pagination is ready (B-1): built forward from the reading
+     * position by [paginator]; equal to the full pagination's pages from there on.
+     */
+    private class PartialPages(val paginator: Paginator, val pages: List<Page>, val reachedEnd: Boolean)
+
+    private var partial: PartialPages? = null
+    private var extendJob: Job? = null
+
+    /** Back turns requested on the first partial page; applied once the full pagination is ready. */
+    private var pendingBackTurns = 0
+
     /** Called by the UI with the page content size; (re)paginates when it changes. */
     fun onGeometry(newGeometry: PageGeometry) {
         if (newGeometry == geometry) return
         geometry = newGeometry
         paginateJob?.cancel()
+        extendJob?.cancel()
+        partial = null
+        pendingBackTurns = 0
         paginateJob = viewModelScope.launch {
             val book = styled.await() ?: return@launch
             val g = newGeometry.copy(locale = book.language?.let(Locale::forLanguageTag) ?: newGeometry.locale)
-            _state.value = ReaderState.Loading(title, 0f)
             val t = System.nanoTime()
-            var lastPercent = -1
-            val pagination = Paginator(book, g).paginate { done, total ->
-                val percent = done * 100 / total
-                if (percent != lastPercent && paginateJob?.isActive == true) {
-                    lastPercent = percent
-                    _state.value = ReaderState.Loading(title, percent / 100f)
-                }
-            }
+
+            // 1. The page at the reading position and a few after it, at once.
+            val start = anchor
+            val paginator = Paginator(book, g)
+            val first = withContext(Dispatchers.Default) { paginator.pagesFrom(start, PARTIAL_PAGES) }
             ensureActive()
+            if (first.isNotEmpty()) {
+                partial = PartialPages(paginator, first, reachedEnd = first.size < PARTIAL_PAGES)
+                _state.value = ReaderState.Ready(title, book, Pagination(first), g, pageIndex = 0, complete = false)
+                Log.i(TAG, "First page #$bookId in ${(System.nanoTime() - t) / 1_000_000} ms")
+            }
+
+            // 2. The whole book, for page numbers, the table of contents and turning back.
+            val pagination = Paginator(book, g).paginate()
+            ensureActive()
+            extendJob?.cancel()
             Log.i(
                 TAG,
                 "Paginated #$bookId: ${pagination.pageCount} pages in ${(System.nanoTime() - t) / 1_000_000} ms " +
                     "(${g.widthPx}x${g.heightPx}, text ${g.textSizePx}px, ${g.locale})",
             )
-            _state.value = ReaderState.Ready(title, book, pagination, g, pagination.pageFor(anchor))
+            // `anchor` follows the pages turned meanwhile.
+            val target = (pagination.pageFor(anchor) - pendingBackTurns).coerceAtLeast(0)
+            val moved = pendingBackTurns > 0
+            partial = null
+            pendingBackTurns = 0
+            _state.value = ReaderState.Ready(title, book, pagination, g, target, complete = true)
+            if (moved) {
+                anchor = pagination.pages[target].start
+                savePosition(anchor)
+            }
         }
     }
 
-    fun nextPage() = goTo { it + 1 }
+    fun nextPage() {
+        val s = _state.value as? ReaderState.Ready ?: return
+        if (!s.complete && s.pageIndex >= s.pagination.pageCount - 1) return // being extended (rare)
+        goTo { it + 1 }
+        extendPartialIfNeeded()
+    }
 
     /** Jump to [pageIndex] (table of contents); saves the reading position. */
     fun goToPage(pageIndex: Int) = goTo { pageIndex }
 
-    fun previousPage() = goTo { it - 1 }
+    fun previousPage() {
+        val s = _state.value as? ReaderState.Ready ?: return
+        if (!s.complete && s.pageIndex == 0) {
+            if (pendingBackTurns < MAX_PENDING_TURNS) pendingBackTurns++
+            return
+        }
+        goTo { it - 1 }
+    }
 
     /** Main thread only (UI events), like all other state writes of a Ready state. */
     private inline fun goTo(change: (Int) -> Int) {
@@ -152,6 +200,23 @@ class ReaderViewModel(
         anchor = s.pagination.pages[target].start
         _state.value = s.copy(pageIndex = target)
         savePosition(anchor)
+    }
+
+    /** Keeps [PARTIAL_PAGES] / 2 pages ready ahead of the current partial page. */
+    private fun extendPartialIfNeeded() {
+        val s = _state.value as? ReaderState.Ready ?: return
+        val p = partial ?: return
+        if (s.complete || p.reachedEnd || extendJob?.isActive == true) return
+        if (s.pageIndex < p.pages.size - PARTIAL_PAGES / 2) return
+        val last = p.pages.last()
+        extendJob = viewModelScope.launch {
+            val more = withContext(Dispatchers.Default) { p.paginator.pagesFrom(last.start, PARTIAL_PAGES + 1).drop(1) }
+            val current = _state.value as? ReaderState.Ready ?: return@launch
+            if (current.complete || partial !== p) return@launch
+            val pages = p.pages + more
+            partial = PartialPages(p.paginator, pages, reachedEnd = more.size < PARTIAL_PAGES)
+            _state.value = current.copy(pagination = Pagination(pages))
+        }
     }
 
     @Volatile private var latestPosition: Anchor? = null
@@ -177,6 +242,10 @@ class ReaderViewModel(
 
     companion object {
         private const val TAG = "Reader"
+
+        /** Pages built ahead while the full pagination runs. */
+        private const val PARTIAL_PAGES = 6
+        private const val MAX_PENDING_TURNS = 20
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

@@ -54,12 +54,12 @@ class ReadingPositionTest {
         (result as ImportResult.Imported).book.id
     }
 
-    /** Creates a ViewModel on the main thread and waits until it is Ready. */
+    /** Creates a ViewModel on the main thread and waits until the whole book is paginated. */
     private fun open(geometry: PageGeometry): ReaderViewModel = runBlocking {
         val vm = withContext(Dispatchers.Main) {
             ReaderViewModel(bookId, repository, saveScope).also { it.onGeometry(geometry) }
         }
-        withTimeout(30_000) { vm.state.first { it is ReaderState.Ready } }
+        withTimeout(30_000) { vm.state.first { it is ReaderState.Ready && it.complete } }
         vm
     }
 

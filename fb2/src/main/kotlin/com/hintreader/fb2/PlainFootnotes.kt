@@ -98,6 +98,10 @@ internal object PlainFootnotes {
         var previous = ""
         fun walk(list: List<Inline>): List<Inline> = list.flatMap { node ->
             when (node) {
+                // A reference needs a digit in this node (cheap check: the regex is slow).
+                is Text if node.text.none { it in '0'..'9' } -> listOf(node).also {
+                    if (node.text.isNotEmpty()) previous = node.text.takeLast(1)
+                }
                 is Text -> {
                     val probe = previous + node.text
                     val shift = previous.length

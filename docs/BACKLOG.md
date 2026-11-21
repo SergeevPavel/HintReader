@@ -11,7 +11,7 @@ Priority is set by the PM when a milestone is planned.
 
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
-| B-1 | Open large books faster | improvement | planned | — |
+| B-1 | Open large books faster | improvement | done | — |
 | B-2 | Stable reading positions across app updates | bug | done | — |
 | B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | planned | — |
 | B-4 | Phone-width layout polish | improvement | planned | — |
@@ -39,7 +39,7 @@ Priority is set by the PM when a milestone is planned.
 
 ## B-1 · Open large books faster
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F2, 2026-11-21
 
 **Problem.** The reader opens a book only after the whole book is paginated: 2–4 s for real

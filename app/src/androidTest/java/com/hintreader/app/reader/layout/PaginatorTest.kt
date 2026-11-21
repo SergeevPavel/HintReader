@@ -142,4 +142,30 @@ class PaginatorTest {
         val empty = StyledBook(emptyList(), emptyList(), emptyMap(), emptyMap())
         assertEquals(1, paginate(empty).pageCount)
     }
+
+    /** Pages built forward from any page start equal the full pagination's pages (B-1). */
+    @Test
+    fun pagesFromAPageStartMatchTheFullPagination() {
+        for (book in listOf(generated, constructs)) {
+            val full = paginate(book).pages
+            for (k in full.indices) {
+                val partial = Paginator(book, geometry).pagesFrom(full[k].start, 3)
+                assertEquals("pages from page $k", full.subList(k, minOf(full.size, k + 3)), partial)
+            }
+        }
+    }
+
+    /** From a point inside a page, the first page starts at the line holding it. */
+    @Test
+    fun pagesFromMidPageStartAtItsLine() {
+        val full = paginate(generated).pages
+        val slice = full.flatMap { it.slices }.filterIsInstance<TextSlice>().first { it.lineEnd - it.lineStart >= 2 }
+        val factory = TextLayoutFactory(geometry)
+        val layout = factory.layout(generated.blocks[slice.blockIndex] as TextBlock)
+        val secondLine = slice.lineStart + 1
+        val mid = Anchor(slice.blockIndex, layout.getLineStart(secondLine) + 1)
+        val first = Paginator(generated, geometry).pagesFrom(mid, 1).single().slices.first() as TextSlice
+        assertEquals(slice.blockIndex, first.blockIndex)
+        assertEquals(secondLine, first.lineStart)
+    }
 }

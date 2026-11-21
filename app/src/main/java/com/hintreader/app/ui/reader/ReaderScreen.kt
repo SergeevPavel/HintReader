@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -138,7 +137,7 @@ fun ReaderScreen(
         // loading, the drawer measured 0 wide and stayed drawn open once the book was ready.
         drawerContent = {
             TableOfContentsPanel(
-                state = state as? ReaderState.Ready,
+                state = (state as? ReaderState.Ready)?.takeIf { it.complete },
                 onSelect = { page ->
                     viewModel.goToPage(page)
                     barsVisible = false
@@ -166,7 +165,7 @@ fun ReaderScreen(
             ReaderTopBar(
                 title = stateTitle(state),
                 onBack = onBack,
-                tocEnabled = state is ReaderState.Ready,
+                tocEnabled = (state as? ReaderState.Ready)?.complete == true,
                 onToc = { scope.launch { drawerState.open() } },
             )
         }
@@ -308,7 +307,8 @@ private fun PageContent(
         }
         Footer(
             chapter = state.book.chapterAt(page.start.blockIndex) ?: state.title,
-            position = stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount),
+            // Page numbers are known once the whole book is paginated (B-1).
+            position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else "…",
         )
     }
 }
@@ -340,14 +340,7 @@ private fun LoadingContent(state: ReaderState.Loading) {
     ) {
         Text(state.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        val progress = state.progress
-        if (progress == null) {
-            CircularProgressIndicator()
-        } else {
-            Text(stringResource(R.string.reader_preparing), style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(320.dp))
-        }
+        CircularProgressIndicator()
     }
 }
 

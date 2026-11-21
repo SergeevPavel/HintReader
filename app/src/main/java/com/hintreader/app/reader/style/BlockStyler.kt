@@ -276,8 +276,6 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
 }
 
 // NBSP spelled out in the patterns: `\s` matches it on Android (ICU regex) but not on the JVM.
-private val ASCII_DASH = Regex("(?<=^|[\\s\u00A0])-{2,3}(?=[\\s\u00A0]|$)")
-private val DASH_AFTER_SPACE = Regex("[ \u00A0]([—–])(?=[\\s\u00A0]|$)")
 
 /** Entity names whose `&` was lost by a broken converter ("MISDEEDS amp; REDRESS"); not inside words. */
 private val BROKEN_ENTITY = Regex("(?<![\\p{L}\\p{N}&])(amp|quot|apos|lt|gt|nbsp);")
@@ -294,10 +292,48 @@ private val BROKEN_ENTITY_CHARS = mapOf("amp" to "&", "quot" to "\"", "apos" to 
  * opening dash practically never happens.
  */
 internal fun typography(text: String): String {
-    var s = text.replace(BROKEN_ENTITY) { BROKEN_ENTITY_CHARS.getValue(it.groupValues[1]) }
-    s = s.replace(ASCII_DASH, "—")
-    s = s.replace(DASH_AFTER_SPACE, "\u00A0$1")
-    return s
+    // Regexes only where their trigger characters occur: typography ran on every paragraph and
+    // took ~80 % of styling time (B-1).
+    val hasEntity = ';' in text && BROKEN_ENTITY_CHARS.keys.any { "$it;" in text }
+    val s = if (hasEntity) text.replace(BROKEN_ENTITY) { BROKEN_ENTITY_CHARS.getValue(it.groupValues[1]) } else text
+    return bindDashesToPreviousWord(asciiDashes(s))
+}
+
+private fun Char.isSpaceOrNbsp() = isWhitespace() || this == '\u00A0'
+
+/** A stand-alone `--` / `---` (between spaces or text ends) → `—`. */
+private fun asciiDashes(s: String): String {
+    var i = s.indexOf("--")
+    if (i < 0) return s
+    val out = StringBuilder(s.length)
+    var copied = 0
+    while (i >= 0) {
+        var end = i
+        while (end < s.length && s[end] == '-') end++
+        val run = end - i
+        val standAlone = (i == 0 || s[i - 1].isSpaceOrNbsp()) && (end == s.length || s[end].isSpaceOrNbsp())
+        if (run in 2..3 && standAlone) {
+            out.append(s, copied, i).append('—')
+            copied = end
+        }
+        i = s.indexOf("--", end)
+    }
+    return if (copied == 0) s else out.append(s, copied, s.length).toString()
+}
+
+/** `word —` → `word\u00A0—` for a stand-alone em/en dash (followed by a space or the end). */
+private fun bindDashesToPreviousWord(s: String): String {
+    var chars: CharArray? = null
+    for (i in 1 until s.length) {
+        val c = s[i]
+        if (c != '—' && c != '–') continue
+        val before = s[i - 1]
+        if (before != ' ' && before != '\u00A0') continue
+        val after = s.getOrNull(i + 1)
+        if (after != null && !after.isSpaceOrNbsp()) continue
+        if (before == ' ') (chars ?: s.toCharArray().also { chars = it })[i - 1] = '\u00A0'
+    }
+    return chars?.let(::String) ?: s
 }
 
 private fun Styled.Style.toSpanStyle(): SpanStyle = when (this) {
