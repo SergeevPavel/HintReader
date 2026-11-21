@@ -19,6 +19,7 @@ Priority is set by the PM when a milestone is planned.
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | open | — |
 | B-8 | Upgrade the toolchain | tech debt | open | — |
+| B-9 | No dot at the end of the loading progress bar | bug | open | — |
 
 ---
 
@@ -129,3 +130,19 @@ because they were cached locally; they are about a year old.
 **Proposal.** Upgrade to current stable versions in one step; fix deprecations.
 
 **Done when.** Build, JVM and device tests green on the new versions.
+
+## B-9 · No dot at the end of the loading progress bar
+
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** PM report, 2026-11-21
+
+**Problem.** The progress bar shown while a book is being prepared ("Preparing pages…") draws a
+dot at the right end of the bar. It looks like a rendering glitch. Likely cause: Material 3's
+determinate `LinearProgressIndicator` (`ReaderScreen.kt`) draws a "stop indicator" at the end
+of the track by default.
+
+**Proposal.** Turn off the stop indicator (`drawStopIndicator = {}`) or draw a plain bar;
+check the indeterminate bar in the library during import too.
+
+**Done when.** Opening a large book on the tablet shows a plain progress bar with no dot at
+the end; the library's import progress bar has no dot either.
