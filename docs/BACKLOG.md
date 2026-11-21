@@ -16,7 +16,7 @@ Priority is set by the PM when a milestone is planned.
 | B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | planned | — |
 | B-4 | Phone-width layout polish | improvement | planned | — |
 | B-5 | Nested levels in the table of contents | feature | planned | — |
-| B-6 | "Back to page N" after a table-of-contents jump | feature | planned | — |
+| B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | planned | — |
 | B-8 | Upgrade the toolchain | tech debt | planned | — |
 | B-9 | No dot at the end of the loading progress bar | bug | planned | — |
@@ -24,14 +24,14 @@ Priority is set by the PM when a milestone is planned.
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
 | B-12 | Settings screen, starting with the colour theme | feature | planned | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
-| B-14 | Adjustable font size | feature | planned | — |
+| B-14 | Adjustable font size and font family | feature | planned | — |
 | B-15 | Go to any place in the book | feature | planned | — |
-| B-16 | Bookmarks | feature | planned | — |
+| B-16 | Bookmarks | feature | open | — |
 | B-17 | Reading progress in the library | feature | planned | — |
 | B-18 | Open FB2 files from other apps | feature | planned | — |
 | B-19 | Book details | feature | planned | — |
-| B-20 | Installable release build | tech debt | proposed | — |
-| B-21 | Keep the screen on while reading | improvement | proposed | — |
+| B-20 | Installable release build | tech debt | planned | — |
+| B-21 | Keep the screen on while reading | improvement | planned | — |
 | B-22 | Turn pages by tapping the page edges | feature | proposed | — |
 | B-23 | Search and sort in the library | feature | proposed | — |
 
@@ -111,13 +111,14 @@ at every level.
 
 ## B-6 · "Back to page N" after a table-of-contents jump
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
 - **Origin:** M1 T9 PM decision (no way back in M1), 2026-11-21
 
 **Problem.** After jumping to a chapter there is no way to return to where the reader was.
 
 **Proposal.** After a jump, offer "Back to page N" (e.g. a snackbar or a top-bar action) until
-the reader turns a page or dismisses it.
+the reader turns a page or dismisses it. Applies to every jump (TOC, slider / go to page,
+later bookmarks). Left out of M2 (PM, 2026-11-21).
 
 **Done when.** Jump → "Back to page N" → returns to the previous page and saves that position.
 
@@ -128,8 +129,9 @@ the reader turns a page or dismisses it.
 
 **Problem.** Footnote marks are shown, but the notes can only be read at the end of the book.
 
-**Proposal.** Tapping a note mark shows the note in a popup (note ids exist since F9:
-`#note-N`, real FB2 `<a type="note">` links).
+**Proposal.** Tapping a note mark shows the note in a bottom sheet (note ids exist since F9:
+`#note-N`, real FB2 `<a type="note">` links). A long note opens at half height and can be
+swiped up to take more of the screen and scrolled (PM, 2026-11-21).
 
 **Done when.** Tapping a mark in War and Peace shows its note; the page does not change.
 
@@ -231,12 +233,14 @@ easy to confuse with other apps and debug builds.
 
 **Proposal.** An adaptive icon (foreground + background layers, monochrome layer for themed
 icons) that says "book + hint", e.g. an open book with a small speech-bubble or a highlighted
-word. Two or three sketches shown to the PM first; the chosen one drawn as vector drawables.
+word. It must look professionally designed, not "AI-like" (PM, 2026-11-21): a restrained
+geometric mark, few shapes, limited palette. Several directions shown to the PM on a launcher
+grid first; the chosen one drawn as vector drawables.
 
 **Done when.** The tablet's launcher and recents show the new icon; it is recognisable at
 small size next to other reader apps.
 
-## B-14 · Adjustable font size
+## B-14 · Adjustable font size and font family
 
 - **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
@@ -244,13 +248,16 @@ small size next to other reader apps.
 **Problem.** Text is fixed at 18 sp. Readers need larger or smaller text depending on the
 device, the book and their eyes.
 
-**Proposal.** A font size setting (Settings screen, [B-12](#b-12--settings-screen-starting-with-the-colour-theme), and a quick control in the
-reader menu) in steps around today's 18 sp. Changing it re-paginates and keeps the reading
-position (anchors already survive re-pagination). Line spacing and margins may follow as
-further settings (PM decision when planned). Revisits the M1 "no font settings" decision.
+**Proposal.** Font size and font family settings on the Settings screen
+([B-12](#b-12--settings-screen-starting-with-the-colour-theme)). Size steps 14 · 16 · 18 · 20 · 22 · 24 · 28 sp
+(PM, 2026-11-21). Font family: system serif / sans or bundled open-licence book fonts with
+good Cyrillic. Changing either re-paginates and keeps the reading position (anchors survive
+re-pagination). How the effect is shown on the page while choosing is an experiment
+(preview, settings over the page). Line spacing and margins are not planned. Revisits the M1
+"no font settings" decision.
 
-**Done when.** On the tablet, changing the font size while reading re-paginates, the page
-still starts at the same text, and the size survives an app restart.
+**Done when.** On the tablet, changing the font size or family re-paginates, the page still
+starts at the same text, and both survive an app restart.
 
 ## B-15 · Go to any place in the book
 
@@ -262,15 +269,15 @@ contents. Jumping to the middle of a long book, or to a page number, is impossib
 
 **Proposal.** A progress slider in the reader's bottom bar (shown with the top bar) with the
 page number under the thumb while dragging, plus "Go to page N" by tapping the page number.
-Every jump (slider, page number, TOC, footnote, bookmark) offers "Back to page N"
-([B-6](#b-6--back-to-page-n-after-a-table-of-contents-jump)).
+The exact reader-menu layout is found by experiment on the tablet (PM, 2026-11-21).
+"Back to page N" ([B-6](#b-6--back-to-page-n-after-a-table-of-contents-jump)) is a separate item.
 
 **Done when.** On War and Peace vol. 4 the slider and "Go to page" reach any page; the saved
-position follows; "Back" returns to the page before the jump.
+position follows.
 
 ## B-16 · Bookmarks
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** A reader cannot mark a place to come back to; only the last reading position is
@@ -322,7 +329,8 @@ HintReader; the book opens; doing it again opens the same library entry (no dupl
 **Problem.** The library row shows little about a book; the annotation, genres and language
 are parsed but never shown.
 
-**Proposal.** A details screen opened from the library (long-press menu or an info action):
+**Proposal.** A details screen opened from the library's long-press menu (Details / Delete,
+PM, 2026-11-21):
 large cover, title, authors, series, annotation, genres, language, file size and added date;
 translator and publisher / year need small parser additions (`title-info`, `publish-info`).
 Actions: Read, Delete.
@@ -332,8 +340,8 @@ the saved position; Delete works as from the library.
 
 ## B-20 · Installable release build
 
-- **Status:** proposed · **Type:** tech debt · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, M2 planning, 2026-11-21
+- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M2
+- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** The PM reads on a debug build: slower (no R8, debuggable), signed with the debug
 key, and the version never changes (`0.1.0`, code 1), so it is unclear which build is
@@ -349,8 +357,8 @@ screen).
 
 ## B-21 · Keep the screen on while reading
 
-- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, M2 planning, 2026-11-21
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** While reading, the tablet's screen timeout dims and turns off the screen between
 page turns on slow pages.
