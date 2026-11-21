@@ -9,7 +9,7 @@ import com.hintreader.fb2.model.Text
 import java.io.InputStream
 
 fun Any.resource(name: String): InputStream =
-    javaClass.classLoader.getResourceAsStream(name) ?: error("Missing test resource $name")
+    javaClass.classLoader!!.getResourceAsStream(name) ?: error("Missing test resource $name")
 
 fun Paragraph.plain(): String = inlines.plain()
 

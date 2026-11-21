@@ -11,7 +11,7 @@ import org.junit.Test
 class PullFb2ParserTest {
 
     private fun parse(resource: String) =
-        PullFb2Parser().parse(javaClass.classLoader.getResourceAsStream(resource)!!)
+        PullFb2Parser().parse(javaClass.classLoader!!.getResourceAsStream(resource)!!)
 
     @Test
     fun parsesTitleInfo() {
