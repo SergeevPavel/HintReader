@@ -38,6 +38,7 @@ Priority is set by the PM when a milestone is planned.
 | B-25 | Show preparation progress instead of "…" in the footer | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
+| B-28 | Same line spacing for every font | improvement | done | — |
 
 ---
 
@@ -466,3 +467,19 @@ is used for the book text like the bundled ones. On Android 8–9 the list is no
 
 **Done when.** On the tablet, the font list shows the device's Latin/Cyrillic families; choosing
 one re-flows the page in it and the choice survives an app restart.
+
+## B-28 · Same line spacing for every font
+
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Origin:** PM question after M2 T6a, 2026-11-21
+
+**Problem.** Line spacing is ×1.35 of each font's own line height, so it differs per font: at
+18 sp the line pitch is 1.58 em with the system serif and sans (Noto Serif, HarmonyOS on the
+tablet), 1.79 em with PT Serif and 2.00 em with Literata — a Literata page is ~27 % airier.
+
+**Proposal.** Give every font the same line pitch: the one approved in M1 for the serif
+(1.58 em = 1.17 em single spacing × 1.35); verses' single spacing becomes 1.17 em for every
+font. The layout scales the line-spacing multiplier by the font's own metrics.
+
+**Done when.** A device test shows equal line pitch (±1 px) for all four fonts at the same size;
+on the tablet the serif page looks as before and Literata/PT Serif pages are as dense.

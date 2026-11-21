@@ -62,7 +62,7 @@ class TextLayoutFactory(
                     Align.End -> Layout.Alignment.ALIGN_OPPOSITE
                 },
             )
-            .setLineSpacing(0f, style.lineSpacing ?: geometry.lineSpacingMultiplier)
+            .setLineSpacing(0f, uniformSpacing(paint(style), style.lineSpacing ?: geometry.lineSpacingMultiplier))
             .setIncludePad(false)
             // HIGH_QUALITY is required for hyphenation: with BREAK_STRATEGY_SIMPLE the baseline
             // tablet (Android 10) does not hyphenate at all, leaving wide gaps in justified
@@ -79,6 +79,14 @@ class TextLayoutFactory(
      * ragged instead (B-4). Only lines with few gaps can stretch that much, so only those are
      * measured; the paragraph's last line is never justified.
      */
+    /**
+     * The line-spacing multiplier giving every font the line pitch the system serif has with
+     * [spacing] (B-28): fonts differ in their own line height (at 18 sp: serif 1.17 em, PT Serif
+     * 1.32 em, Literata 1.49 em), which made bundled fonts' pages up to 27 % airier.
+     */
+    private fun uniformSpacing(paint: TextPaint, spacing: Float): Float =
+        spacing * referenceLineHeightEm / lineHeightEm(paint)
+
     /** [text] without leading-margin spans: `getDesiredWidth` would add the indent to every line. */
     private fun withoutMargins(text: SpannableString): CharSequence {
         val margins = text.getSpans(0, text.length, LeadingMarginSpan::class.java)
@@ -154,6 +162,16 @@ class TextLayoutFactory(
     }
 
     private companion object {
+        /** Natural line height of the system serif in em: the reference for every font (B-28). */
+        val referenceLineHeightEm: Float by lazy {
+            lineHeightEm(TextPaint().apply { textSize = 100f; typeface = Typeface.SERIF })
+        }
+
+        fun lineHeightEm(paint: TextPaint): Float {
+            val metrics = paint.fontMetrics
+            return (metrics.descent - metrics.ascent) / paint.textSize
+        }
+
         const val SCRIPT_SCALE = 0.7f
 
         /**

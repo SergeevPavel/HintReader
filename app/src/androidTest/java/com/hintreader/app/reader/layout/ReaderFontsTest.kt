@@ -37,4 +37,20 @@ class ReaderFontsTest {
             assertNotEquals("$id italic differs from regular", width(sample, false, false, id), width(sample, false, true, id), 0.5f)
         }
     }
+
+    /** B-28: the same line pitch for every font at the same size (prose and verse spacing). */
+    @Test
+    fun everyFontHasTheSameLinePitch() {
+        val text = "Князь Василий говорил всегда лениво, как актер говорит роль старой пиесы. ".repeat(6)
+        for (style in listOf(com.hintreader.app.reader.style.Stylesheet.paragraph, com.hintreader.app.reader.style.Stylesheet.verse)) {
+            val pitches = FontIds.BUILT_IN.associateWith { id ->
+                val g = PageGeometry(1040, 1700, 36f, 2f, java.util.Locale.forLanguageTag("ru"), fontId = id)
+                val layout = TextLayoutFactory(g).layout(com.hintreader.app.reader.style.TextBlock(text, emptyList(), com.hintreader.app.reader.style.Role.Paragraph, style))
+                assertTrue(layout.lineCount >= 4)
+                layout.getLineTop(3) - layout.getLineTop(1)
+            }
+            val serif = pitches.getValue(FontIds.SERIF)
+            for ((id, pitch) in pitches) assertTrue("${style.lineSpacing} $id: $pitch vs serif $serif (2 lines)", kotlin.math.abs(pitch - serif) <= 2)
+        }
+    }
 }
