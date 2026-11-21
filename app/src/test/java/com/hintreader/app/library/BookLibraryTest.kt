@@ -38,7 +38,7 @@ class BookLibraryTest {
         root.deleteRecursively()
     }
 
-    private fun fixture(name: String): ByteArray = javaClass.classLoader.getResourceAsStream(name)!!.readBytes()
+    private fun fixture(name: String): ByteArray = javaClass.classLoader!!.getResourceAsStream(name)!!.readBytes()
 
     private fun zipped(name: String, content: ByteArray): ByteArray {
         val out = ByteArrayOutputStream()
@@ -67,7 +67,7 @@ class BookLibraryTest {
         assertArrayEquals(fixture("constructs.fb2"), file.readBytes())
         assertEquals(file.length(), book.fileSize)
         assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), File(book.coverPath!!).readBytes())
-        assertTrue(book.coverPath!!.endsWith(".jpg"))
+        assertTrue(book.coverPath.endsWith(".jpg"))
         assertEquals(listOf(file.name), filesIn(booksDir)) // no temp files left
     }
 

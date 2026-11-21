@@ -134,9 +134,12 @@ The library mixes the PM's own books with test books; ids are stable.
 
 | Ids | Books | Use in tests |
 |---|---|---|
-| 6, 7 | PM's own books (King, Pelevin) | **Never open, turn pages or delete** |
-| 8–12 (corpus: Chekhov, Dead Souls, Onegin, Pushkin poems, War and Peace vol. 1) | Imported by Claude, but **read by the PM** | View only (opening does not change the position; turning pages / TOC jumps do) |
-| 1, 3, 4, 5, 13–19 | Test books (Война и мир test, cover, 17 MB generated, constructs, War and Peace vol. 4, pandoc fixtures) | Free to use |
+| 3 | PM's own book (HPMOR) | **Never open, turn pages or delete** |
+| 1, 2 | Test books (cover test, Война и мир test) | Free to use |
+| 4–7 | Corpus, imported by Claude in M2 (War and Peace vol. 1, vol. 4, Chekhov, Onegin) | Free to use unless the PM starts reading them — check `lastOpenedAt` |
+
+The table describes the library of `com.hintreader.app` (recreated after the rename on
+2026-11-21). Check the database before relying on it: the PM may have added books.
 
 - Open a book directly: `scripts/device.sh open <id>` (no list taps; the list order changes).
 - Read the database: there is no `sqlite3` on the device — copy and query locally:

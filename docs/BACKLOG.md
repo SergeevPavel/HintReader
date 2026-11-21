@@ -18,7 +18,7 @@ Priority is set by the PM when a milestone is planned.
 | B-5 | Nested levels in the table of contents | feature | planned | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | planned | — |
-| B-8 | Upgrade the toolchain | tech debt | planned | — |
+| B-8 | Upgrade the toolchain | tech debt | done | — |
 | B-9 | No dot at the end of the loading progress bar | bug | planned | — |
 | B-10 | Page-turn animation on swipe | feature | planned | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
@@ -137,7 +137,7 @@ swiped up to take more of the screen and scrolled (PM, 2026-11-21).
 
 ## B-8 · Upgrade the toolchain
 
-- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 T0 scaffolding (versions taken from the local cache), 2026-11-20
 
 **Problem.** Gradle 8.13, AGP 8.11.1, Kotlin 2.0.21 and Compose BOM 2024.09.00 were chosen

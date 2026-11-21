@@ -11,7 +11,7 @@ class BlockStylerTest {
 
     private fun parse(xml: String): Fb2Book = PullFb2Parser().parse(xml.byteInputStream())
     private fun parseResource(name: String): Fb2Book =
-        PullFb2Parser().parse(javaClass.classLoader.getResourceAsStream(name)!!)
+        PullFb2Parser().parse(javaClass.classLoader!!.getResourceAsStream(name)!!)
 
     private fun doc(body: String, extra: String = "") =
         """<FictionBook xmlns:l="http://www.w3.org/1999/xlink"><description><title-info><book-title>T</book-title></title-info></description>""" +

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.text.StaticLayout
 import android.util.LruCache
+import androidx.core.graphics.withTranslation
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
 
@@ -42,11 +43,10 @@ class PageRenderer(
         val layout = layout(slice.blockIndex)
         val lineTop = layout.getLineTop(slice.lineStart)
         val lineBottom = layout.getLineBottom(slice.lineEnd - 1)
-        canvas.save()
-        canvas.translate(slice.left.toFloat(), (slice.top - lineTop).toFloat())
-        canvas.clipRect(-bleed, lineTop, layout.width + bleed, lineBottom)
-        layout.draw(canvas)
-        canvas.restore()
+        canvas.withTranslation(slice.left.toFloat(), (slice.top - lineTop).toFloat()) {
+            clipRect(-bleed, lineTop, layout.width + bleed, lineBottom)
+            layout.draw(this)
+        }
     }
 
     private fun drawImage(canvas: Canvas, slice: ImageSlice) {

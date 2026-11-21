@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.withTranslation
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -302,11 +303,7 @@ private fun PageContent(
                 },
         ) {
             drawIntoCanvas { canvas ->
-                val native = canvas.nativeCanvas
-                native.save()
-                native.translate(left, top)
-                renderer.draw(native, page)
-                native.restore()
+                canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, page) }
             }
         }
         Footer(

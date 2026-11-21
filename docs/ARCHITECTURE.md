@@ -70,7 +70,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Typography | At display time (styler): stand-alone `--`/`---` → em dash bound to the previous word with NBSP (no line starts with a dash; dialogue dashes are *not* bound to the next word — justification stretched that unit); lost-`&` entities repaired | Real-world sources; reversible, files untouched |
 | Table of contents | Left `ModalNavigationDrawer` opened only by ☰ (gestures disabled: they would conflict with page swipes); top-level entries; page = `Pagination.pageOfBlock` (robust to dropped spacers); current chapter = chapter of the page's first line, like the footer | M1 T9 spec |
 | Opening a book by id | `MainActivity` (singleTop) accepts `--el bookId <id>`; the reader records `lastOpenedAt` itself | Device tests open books without tapping list rows; any entry point updates the library order |
-| Platform | minSdk 26, target/compile SDK 36; no Google Play services | Justified text needs API 26; baseline device (Huawei) has no GMS |
+| Platform | minSdk 26, targetSdk 37, compileSdk 37.2 (AndroidX/Compose 2026 require the 37.1+ platform; AGP downloads it); no Google Play services | Justified text needs API 26; baseline device (Huawei) has no GMS |
 
 ## Implementation pitfalls (learned the hard way)
 
@@ -87,6 +87,9 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 - **Ordering of background writes:** writes launched per event may finish out of order on a
   parallel dispatcher; save the *latest* value under a lock (reading position).
 - **Room:** DAO parameter names end up in generated Java — no Java keywords (`char`).
+- **AGP built-in Kotlin:** Kotlin source dirs added to a source set must go to
+  `kotlin.directories`, not `java` — otherwise they are silently not compiled (the shared
+  `:fb2` tests vanished from the device run: 21 instead of 66 tests).
 - **Instrumented tests:** no backtick names with spaces (DEX < API 30); run with
   `scripts/device.sh instrumented`, not `connectedAndroidTest` (which uninstalls the app).
 - **Huawei:** may block broadcasts to the app ("targets O+, restricted") — debug hooks use an
@@ -95,6 +98,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
   (backlog B-2); avoid storing block indices for anything long-lived until B-2 is done.
 
 ## Toolchain
-Gradle 8.13, AGP 8.11.1, Kotlin 2.0.21, Compose BOM 2024.09.00 (see
-`gradle/libs.versions.toml`). Chosen because they were already cached locally; the upgrade is
-backlog item [B-8](BACKLOG.md#b-8--upgrade-the-toolchain).
+Gradle 9.9.2, AGP 9.5.2 with built-in Kotlin (no `kotlin-android` plugin), Kotlin 2.4.21,
+KSP 2.3.14, Compose BOM 2026.11.01, Room 2.8.5 (see `gradle/libs.versions.toml`); JDK 21 runs
+Gradle, bytecode targets Java 17. Upgraded in M2 T1 (2026-11-21). `./gradlew :app:lintDebug`
+is clean except the missing launcher icon (M2 T14).

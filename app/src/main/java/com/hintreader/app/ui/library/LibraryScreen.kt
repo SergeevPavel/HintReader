@@ -35,7 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +51,7 @@ fun LibraryScreen(
     onOpenBook: (Long) -> Unit,
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val books by viewModel.books.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -63,8 +63,8 @@ fun LibraryScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val text = when (message) {
-                is LibraryMessage.NotFb2 -> context.getString(R.string.error_not_fb2, message.fileName)
-                is LibraryMessage.AlreadyInLibrary -> context.getString(R.string.already_in_library)
+                is LibraryMessage.NotFb2 -> resources.getString(R.string.error_not_fb2, message.fileName)
+                is LibraryMessage.AlreadyInLibrary -> resources.getString(R.string.already_in_library)
             }
             snackbar.showSnackbar(text)
         }
@@ -126,9 +126,6 @@ private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Un
     ListItem(
         modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
         leadingContent = { BookCover(book.coverPath) },
-        headlineContent = {
-            Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        },
         supportingContent = {
             Column {
                 if (book.authors.isNotEmpty()) {
@@ -146,5 +143,7 @@ private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Un
                 }
             }
         },
-    )
+    ) {
+        Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }

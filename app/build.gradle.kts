@@ -1,18 +1,17 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
 
 android {
     namespace = "com.hintreader.app"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -28,9 +27,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
     }
@@ -38,11 +34,11 @@ android {
         // Run the :fb2 JVM test suite on the device too, against Android's built-in XmlPullParser.
         // App JVM unit tests reuse the parser fixtures.
         getByName("test") {
-            resources.srcDir("../fb2/src/test/resources")
+            resources.directories.add("../fb2/src/test/resources")
         }
         getByName("androidTest") {
-            java.srcDir("../fb2/src/test/kotlin")
-            resources.srcDir("../fb2/src/test/resources")
+            kotlin.directories.add("../fb2/src/test/kotlin")
+            resources.directories.add("../fb2/src/test/resources")
         }
     }
 }
@@ -72,4 +68,8 @@ dependencies {
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+}
+
+kotlin {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 }
