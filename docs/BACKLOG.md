@@ -15,7 +15,7 @@ Priority is set by the PM when a milestone is planned.
 | B-2 | Stable reading positions across app updates | bug | done | — |
 | B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | done | — |
 | B-4 | Phone-width layout polish | improvement | done | — |
-| B-5 | Nested levels in the table of contents | feature | planned | — |
+| B-5 | Nested levels in the table of contents | feature | open | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | planned | — |
 | B-8 | Upgrade the toolchain | tech debt | done | — |
@@ -103,13 +103,17 @@ stretched short lines and indented verse continuations.
 
 ## B-5 · Nested levels in the table of contents
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
 - **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
 
 **Problem.** The table of contents shows top-level chapters only; parts → chapters structures
 lose the chapter level.
 
 **Proposal.** Show nested levels indented (possibly collapsible).
+
+**Note (M2 planning, 2026-11-21).** None of the books on the PM's tablet is nested (War and
+Peace, Chekhov, HPMOR: every entry on one level), so this changes nothing visible for them;
+moved out of M2. See also B-29.
 
 **Done when.** A book with parts and chapters shows both levels with page numbers; jumps work
 at every level.
