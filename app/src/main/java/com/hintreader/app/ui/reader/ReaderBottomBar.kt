@@ -2,14 +2,11 @@ package com.hintreader.app.ui.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -33,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,8 +40,8 @@ import com.hintreader.app.reader.style.chapterAt
 
 /**
  * Shown with the top bar (M2 T7, B-15): chapter, a slider over the whole book and `X / N`;
- * tapping the numbers opens "Go to page". Dragging shows the target page and chapter in a
- * bubble above the thumb; the page changes on release. Until the whole book is paginated
+ * tapping the numbers opens "Go to page". While dragging, the chapter line and the numbers
+ * show the target (PM: no popup); the page changes on release. Until the whole book is paginated
  * (no page numbers yet) the slider is disabled.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,16 +59,17 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit
         // ancestor consumes their events (the slider could not be dragged, taps were lost).
         modifier = Modifier.fillMaxWidth(),
     ) {
+        // While dragging: the page the slider points at; otherwise the current page.
+        val shownPage = dragFraction?.let { pageAtFraction(it, pageCount) } ?: state.pageIndex
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
             Text(
-                chapterOf(state.pageIndex),
+                chapterOf(shownPage),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BoxWithConstraints(Modifier.weight(1f)) {
-                    val thumbPx = with(LocalDensity.current) { THUMB.toPx() }
+                Box(Modifier.weight(1f)) {
                     val slider = remember { SliderState() }
                     // Follows the current page, except while the reader drags it.
                     val pageFraction = fractionOfPage(state.pageIndex, pageCount)
@@ -92,17 +88,8 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit
                         // No dot at the end of the track (the PM found it looks like a glitch, B-9).
                         track = { SliderDefaults.Track(sliderState = it, enabled = state.complete && pageCount > 1, drawStopIndicator = null) },
                     )
-                    val drag = dragFraction
-                    if (drag != null) {
-                        val target = pageAtFraction(drag, pageCount)
-                        Bubble(
-                            text = "${target + 1} · ${chapterOf(target)}",
-                            centerX = { width -> (drag * (constraints.maxWidth - thumbPx) + thumbPx / 2).toInt() - width / 2 },
-                            maxWidth = constraints.maxWidth,
-                        )
-                    }
                 }
-                val numbers = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, pageCount) else "…"
+                val numbers = if (state.complete) stringResource(R.string.page_of, shownPage + 1, pageCount) else "…"
                 Text(
                     numbers,
                     style = MaterialTheme.typography.titleSmall,
@@ -118,29 +105,6 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit
             askPage = false
             onGoToPage(page)
         })
-    }
-}
-
-/** Slider's thumb inset: the thumb's centre runs from THUMB/2 to width − THUMB/2 (approximately). */
-private val THUMB = 20.dp
-
-/** A label above the slider, centred on the thumb but kept inside the bar. */
-@Composable
-private fun Bubble(text: String, centerX: (width: Int) -> Int, maxWidth: Int) {
-    Surface(
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0))
-                layout(0, 0) {
-                    val x = centerX(placeable.width).coerceIn(0, (maxWidth - placeable.width).coerceAtLeast(0))
-                    placeable.place(x, -placeable.height - 8.dp.roundToPx())
-                }
-            },
-    ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 
