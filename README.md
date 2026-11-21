@@ -1,4 +1,4 @@
-# BookReader
+# HintReader
 
 Android e-book reader for the FB2 format (Kotlin, Jetpack Compose).
 

@@ -64,7 +64,7 @@ then `cleanup`.
 ### Debug import shortcut
 Debug builds contain `DebugImportActivity` (`app/src/debug`, absent from release builds), an
 invisible activity. `scripts/device.sh import` pushes the file into the app's own external
-directory `/sdcard/Android/data/com.bookreader.app/files/debug-import/` and starts the activity;
+directory `/sdcard/Android/data/com.hintreader.app/files/debug-import/` and starts the activity;
 it imports the file through the normal import code, deletes the pushed file, logs
 `DebugImport: RESULT ...` and closes. Nothing is written to shared storage. (A broadcast
 receiver was used first, but the baseline device's app-launch management may block broadcasts
@@ -98,7 +98,7 @@ with spaces — DEX before API 30 rejects them).
 Use `scripts/device.sh instrumented`, not `./gradlew connectedAndroidTest`: Gradle uninstalls
 the app after the run, wiping the library.
 
-| Class (`com.bookreader.app...`) | Purpose |
+| Class (`com.hintreader.app...`) | Purpose |
 |---|---|
 | `data.BookDaoTest` | Room queries |
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
@@ -109,8 +109,8 @@ the app after the run, wiping the library.
 
 Visual review of rendering:
 ```
-scripts/device.sh instrumented com.bookreader.app.reader.layout.RenderDumpTest
-adb pull /sdcard/Android/data/com.bookreader.app/files/render-dump build/
+scripts/device.sh instrumented com.hintreader.app.reader.layout.RenderDumpTest
+adb pull /sdcard/Android/data/com.hintreader.app/files/render-dump build/
 ```
 Pages are 1200×2000 with the content area outlined in pink.
 
@@ -141,7 +141,7 @@ The library mixes the PM's own books with test books; ids are stable.
 - Open a book directly: `scripts/device.sh open <id>` (no list taps; the list order changes).
 - Read the database: there is no `sqlite3` on the device — copy and query locally:
   ```
-  for f in library.db library.db-wal; do adb exec-out run-as com.bookreader.app cat databases/$f > /tmp/x/$f; done
+  for f in library.db library.db-wal; do adb exec-out run-as com.hintreader.app cat databases/$f > /tmp/x/$f; done
   sqlite3 /tmp/x/library.db "SELECT id, title, positionBlock, datetime(lastOpenedAt/1000,'unixepoch','localtime') FROM books"
   ```
   `lastOpenedAt` tells whether the PM has been reading — check it before assuming who changed
@@ -166,6 +166,9 @@ The library mixes the PM's own books with test books; ids are stable.
   and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's
   search, not by scrolling through Downloads.
+- **The old `com.bookreader.app` install is the PM's.** The app was renamed to HintReader
+  (`com.hintreader.app`) on 2026-11-21; the old install keeps the PM's library and is never
+  uninstalled, cleared or launched by scripts. The PM removes it when they no longer need it.
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
   expected app is in the foreground. (Without this guard, a failed launch once made taps
   land on the home screen.) For input into another app set `EXPECT=<package>`.
@@ -180,11 +183,11 @@ The library mixes the PM's own books with test books; ids are stable.
 - **Reader (portrait):** tap `600 1000` toggles the top bar; ☰ (table of contents) is at
   `149 114`; next page: `swipe 900 1000 300 1000`.
 - **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).
-- A "BookReader needs to be closed while it is updating" toast after installs is Huawei's and
+- A "HintReader needs to be closed while it is updating" toast after installs is Huawei's and
   harmless.
 - **macOS shell:** no `timeout` command; in zsh quote logcat filters (`-s 'Reader:*'`).
 - **App data survives reinstall and `instrumented`.** Schema changes need a Room migration
   (no destructive fallback since `M1`).
-- Inspect app-private files: `adb shell run-as com.bookreader.app ls -l files/books files/covers`.
+- Inspect app-private files: `adb shell run-as com.hintreader.app ls -l files/books files/covers`.
 
 Timings when opening a book are logged by the reader: `adb logcat -d -s Reader:I`.

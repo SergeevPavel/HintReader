@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.bookreader.app"
+    namespace = "com.hintreader.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.bookreader.app"
+        applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
         targetSdk = 36
         versionCode = 1

@@ -2,11 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:name=".BookReaderApplication"
+        android:name=".HintReaderApplication"
         android:allowBackup="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BookReader">
+        android:theme="@style/Theme.HintReader">
         <activity
             android:name=".MainActivity"
             android:exported="true"

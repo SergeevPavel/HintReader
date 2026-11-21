@@ -7,6 +7,9 @@
 | `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into an immutable document model (`Fb2Book`). No Android dependencies → fast JVM unit tests. |
 | `:app` | Android application | Library (storage, import, UI), styling, pagination, reader UI. |
 
+App name **HintReader**, application ID and code packages `com.hintreader.*` (renamed from
+BookReader / `com.bookreader.*` on 2026-11-21, before any release; the old install is not migrated).
+
 `:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`), `library`
 (`BookLibrary` — Android-free import/delete logic, JVM-tested; `LibraryRepository` — Android
 wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free, JVM-tested),

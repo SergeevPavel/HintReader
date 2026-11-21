@@ -1,0 +1,145 @@
+package com.hintreader.app.reader.layout
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hintreader.app.reader.style.ImageBlock
+import com.hintreader.app.reader.style.StyledBook
+import com.hintreader.app.reader.style.TextBlock
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.Locale
+
+@RunWith(AndroidJUnit4::class)
+class PaginatorTest {
+
+    /** Roughly the baseline tablet's content area at a comfortable text size. */
+    private val geometry = PageGeometry(widthPx = 1040, heightPx = 1700, textSizePx = 40f, density = 2f, locale = Locale.ENGLISH)
+
+    private val generated = TestBooks.generate(seed = 1, chapters = 25, paragraphsPerChapter = 40)
+    private val constructs = TestBooks.fixture("constructs.fb2")
+
+    private fun paginate(book: StyledBook, g: PageGeometry = geometry) = runBlocking { Paginator(book, g).paginate() }
+
+    private fun lineCounts(book: StyledBook, g: PageGeometry = geometry): Map<Int, Int> {
+        val factory = TextLayoutFactory(g)
+        return book.blocks.withIndex().filter { it.value is TextBlock }
+            .associate { it.index to factory.layout(it.value as TextBlock).lineCount }
+    }
+
+    /** Every line of every text block appears exactly once, in order, across pages. */
+    private fun assertEveryLineOnce(book: StyledBook, pagination: Pagination, g: PageGeometry = geometry) {
+        val next = HashMap<Int, Int>()
+        for ((p, page) in pagination.pages.withIndex()) for (s in page.slices) if (s is TextSlice) {
+            assertEquals("page $p block ${s.blockIndex}: lines continue", next[s.blockIndex] ?: 0, s.lineStart)
+            assertTrue("page $p: non-empty slice", s.lineEnd > s.lineStart)
+            next[s.blockIndex] = s.lineEnd
+        }
+        assertEquals("all lines placed", lineCounts(book, g), next)
+    }
+
+    @Test
+    fun everyLineExactlyOnceGenerated() = assertEveryLineOnce(generated, paginate(generated))
+
+    @Test
+    fun everyLineExactlyOnceConstructs() = assertEveryLineOnce(constructs, paginate(constructs))
+
+    @Test
+    fun slicesFitThePage() {
+        for ((p, page) in paginate(generated).pages.withIndex()) {
+            for (s in page.slices) {
+                assertTrue("page $p slice starts inside", s.top >= 0)
+                assertTrue("page $p slice ends inside: ${s.top + s.height} > ${geometry.heightPx}", s.top + s.height <= geometry.heightPx)
+            }
+            val ordered = page.slices.zipWithNext().all { (a, b) -> b.top >= a.top + a.height }
+            assertTrue("page $p slices do not overlap", ordered)
+        }
+    }
+
+    @Test
+    fun forcedBreaksStartAPage() {
+        val pagination = paginate(generated)
+        val firstOnPage = pagination.pages.map { it.slices.first().blockIndex }.toSet()
+        for ((i, block) in generated.blocks.withIndex()) {
+            if (block.style.pageBreakBefore && block !is com.hintreader.app.reader.style.SpacerBlock) {
+                assertTrue("block $i starts a page", i in firstOnPage)
+            }
+        }
+    }
+
+    @Test
+    fun titlesAreNotLastOnAPage() {
+        val pagination = paginate(generated)
+        for ((p, page) in pagination.pages.withIndex().toList().dropLast(1)) {
+            val last = page.slices.last().blockIndex
+            val nextFirst = pagination.pages[p + 1].slices.first().blockIndex
+            val forcedBreakNext = generated.blocks[nextFirst].style.pageBreakBefore
+            if (!forcedBreakNext) {
+                assertTrue(
+                    "page $p ends with keep-with-next block $last (${generated.blocks[last].role}), next page starts with ${generated.blocks[nextFirst].role}",
+                    !generated.blocks[last].style.keepWithNext,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun noOrphansOrWidows() {
+        val pagination = paginate(generated)
+        val counts = lineCounts(generated)
+        val slicesByBlock = pagination.pages.flatMap { page -> page.slices.filterIsInstance<TextSlice>().map { it to page } }
+            .groupBy { it.first.blockIndex }
+        for ((block, parts) in slicesByBlock) {
+            if (parts.size < 2 || counts.getValue(block) < 3) continue
+            val (first, firstPage) = parts.first()
+            val startsAtTop = firstPage.slices.first() === first
+            if (!startsAtTop) assertTrue("orphan in block $block", first.lineEnd - first.lineStart >= 2)
+            val last = parts.last().first
+            val beforeLast = parts[parts.size - 2].first
+            if (beforeLast.lineEnd - beforeLast.lineStart >= 3) {
+                assertTrue("widow in block $block", last.lineEnd - last.lineStart >= 2)
+            }
+        }
+    }
+
+    @Test
+    fun everyImageOnce() {
+        val pagination = paginate(generated)
+        val placed = pagination.pages.flatMap { it.slices }.filterIsInstance<ImageSlice>().map { it.blockIndex }
+        val expected = generated.blocks.withIndex().filter { it.value is ImageBlock }.map { it.index }
+        assertEquals(expected, placed)
+        val cover = pagination.pages.first().slices.single() as ImageSlice
+        assertEquals("cover alone on the first page", 0, cover.blockIndex)
+    }
+
+    @Test
+    fun deterministic() {
+        val a = paginate(generated)
+        val b = paginate(generated)
+        assertEquals(a.pages, b.pages)
+    }
+
+    @Test
+    fun pageForFindsEveryPage() {
+        val pagination = paginate(generated)
+        pagination.pages.forEachIndexed { i, page -> assertEquals(i, pagination.pageFor(page.start)) }
+        val starts = pagination.pages.map { it.start }
+        assertEquals("page starts increase", starts.sorted(), starts)
+        assertEquals(0, pagination.pageFor(Anchor.START))
+    }
+
+    @Test
+    fun linesTallerThanThePageStillProgress() {
+        val tiny = geometry.copy(heightPx = 30)
+        val book = TestBooks.generate(seed = 2, chapters = 2, paragraphsPerChapter = 5, withImages = false)
+        val pagination = paginate(book, tiny)
+        assertEveryLineOnce(book, pagination, tiny)
+    }
+
+    @Test
+    fun emptyBookHasOnePage() {
+        val empty = StyledBook(emptyList(), emptyList(), emptyMap(), emptyMap())
+        assertEquals(1, paginate(empty).pageCount)
+    }
+}

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BookReader"
+rootProject.name = "HintReader"
 include(":app", ":fb2")

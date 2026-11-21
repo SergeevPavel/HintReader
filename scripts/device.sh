@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$SDK/platform-tools/adb"
-PKG=com.bookreader.app
+PKG=com.hintreader.app
 SHOTS="${SHOTS:-$ROOT/build/device-shots}"
 DL=/sdcard/Download
 DEBUG_IMPORT_DIR="/sdcard/Android/data/$PKG/files/debug-import"
