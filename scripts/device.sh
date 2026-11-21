@@ -48,7 +48,8 @@ adb() { "$ADB" "$@"; }
 PICKER_PKG=com.android.documentsui
 
 # Package of the currently resumed (foreground) activity.
-fg() { adb shell dumpsys activity activities | sed -n 's/.*mResumedActivity: ActivityRecord{[^ ]* [^ ]* \([^/ ]*\)\/.*/\1/p' | head -1; }
+# "mResumedActivity:" (Android 10) or "ResumedActivity:" (newer versions).
+fg() { adb shell dumpsys activity activities | sed -n 's/.*ResumedActivity: ActivityRecord{[^ ]* [^ ]* \([^/ ]*\)\/.*/\1/p' | head -1; }
 
 # Safety: never send input unless the expected app is in the foreground.
 # Input sent blindly could land on the launcher or another (personal) app.
