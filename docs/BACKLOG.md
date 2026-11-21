@@ -22,6 +22,7 @@ Priority is set by the PM when a milestone is planned.
 | B-9 | No dot at the end of the loading progress bar | bug | open | — |
 | B-10 | Page-turn animation on swipe | feature | open | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | open | — |
+| B-12 | Settings screen, starting with the colour theme | feature | open | — |
 
 ---
 
@@ -187,3 +188,24 @@ library and other screens follow the same palette if they look equally harsh.
 
 **Done when.** The PM reads a few pages in both themes on the tablet and approves the colours;
 the chosen values and their contrast ratios are recorded in `docs/ARCHITECTURE.md`.
+
+## B-12 · Settings screen, starting with the colour theme
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-21
+
+**Problem.** The app has no settings. The colour theme always follows the device's dark mode
+(`isSystemInDarkTheme()` in `Theme.kt` and `ReaderScreen.kt`), so a reader who wants a dark
+page on a light-mode tablet, or the other way round, cannot have it.
+
+**Proposal.** Add a Settings screen, opened from the library (and later from the reader
+menu). Its first setting is **Colour theme**: Light · Dark · Same as device (default, today's
+behaviour). The choice is stored locally (Jetpack DataStore; no Play services), applies
+immediately and to every screen, library and reader alike, and survives restarts. The screen
+is built so that later settings (font size, margins, translation language) slot in as more
+rows. Theme colours come from the single palette that [B-11](#b-11--softer-reading-contrast-especially-in-the-dark-theme)
+tunes. Entry point, layout and wording go into the design proposal when the item is planned.
+
+**Done when.** On the tablet, with the device in light mode, choosing Dark turns the library
+and an open book dark at once; the choice survives an app restart; Same as device follows a
+change of the device's dark mode without restarting the app.
