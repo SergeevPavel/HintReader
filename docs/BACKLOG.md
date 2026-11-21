@@ -19,7 +19,7 @@ Priority is set by the PM when a milestone is planned.
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-7 | Footnote popups | feature | planned | — |
 | B-8 | Upgrade the toolchain | tech debt | done | — |
-| B-9 | No dot at the end of the loading progress bar | bug | planned | — |
+| B-9 | No dot at the end of the loading progress bar | bug | done | — |
 | B-10 | Page-turn animation on swipe | feature | planned | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
 | B-12 | Settings screen, starting with the colour theme | feature | planned | — |
@@ -151,7 +151,7 @@ because they were cached locally; they are about a year old.
 
 ## B-9 · No dot at the end of the loading progress bar
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** PM report, 2026-11-21
 
 **Problem.** The progress bar shown while a book is being prepared ("Preparing pages…") draws a

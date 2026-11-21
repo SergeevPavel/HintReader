@@ -37,3 +37,4 @@ By: C = found by Claude, PM = reported by the PM.
 | # | Finding | By | Status |
 |---|---|---|---|
 | F1 | Once, during T3 testing, War and Peace vol. 4 opened in chapter XIV although page 161 (start of XV) had been the last page shown; repeated the same sequence (install, open, early back turn) three times without it happening again. Watch in QA | C | Not reproduced |
+| F2 | B-9 (dot at the end of the loading progress bar): the reader's determinate bar was removed in T3; the library's import bar is indeterminate (no dot) | PM | Fixed by T3 (PM confirmed) |
