@@ -37,7 +37,7 @@ Priority is set by the PM when a milestone is planned.
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-25 | Show preparation progress instead of "…" in the footer | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
-| B-27 | Read with fonts installed on the device | feature | planned | — |
+| B-27 | Read with fonts installed on the device | feature | open | — |
 
 ---
 
@@ -454,7 +454,7 @@ reading colours of the matching theme immediately, and both choices survive an a
 
 ## B-27 · Read with fonts installed on the device
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
 - **Origin:** PM request (M2 T6 proposal, question T6-Q2), 2026-11-21
 
 **Problem.** The font choice of M2 T6a offers only the system serif and sans and the fonts
