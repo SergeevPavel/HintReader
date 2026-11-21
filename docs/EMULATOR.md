@@ -21,6 +21,8 @@ Start the emulator in interactive mode (with a window you can click and swipe in
 ~/Library/Android/sdk/emulator/emulator -avd HintReader_Tablet_10 &
 ```
 Useful flags: `-no-snapshot-load` (cold boot), `-wipe-data` (factory reset).
+Headless runs (`-no-window`): restoring the saved snapshot left the device `offline` for
+minutes twice — start with `-no-snapshot-load` (boot ~1 min); the app's data may be gone.
 You can also start it from Android Studio → Device Manager → ▶.
 
 ## Install and run the app
