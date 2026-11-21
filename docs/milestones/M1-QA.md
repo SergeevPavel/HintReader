@@ -82,8 +82,8 @@ By: C = found by Claude, PM = reported by the PM.
 |---|---|---|
 | 1 | Line breaks are critical | F1 fixed |
 | 1 | Paragraph gap smaller than line gap | Android adds no line spacing after a paragraph's last line; paragraphs get 0.5 em space before |
-| 1 | `--` looks weird; check similar apps | Readers (KOReader/CoolReader) show it as is; converters (Calibre "smarten punctuation") replace it. We replace at display time: stand-alone `--`/`---` → `—`, bound to the previous word so a line never starts with a dash |
-| 1 | Fine-tune the look, Lingva as reference | Line spacing 1.15 → 1.35; reading colours `#CDCDCD` on `#121212` (dark), `#262626` on `#FAF7F0` (light); dimmer footer |
+| 1 | `--` looks weird; check similar apps | Other readers show it as is; e-book converters replace it. We replace at display time: stand-alone `--`/`---` → `—`, bound to the previous word so a line never starts with a dash |
+| 1 | Fine-tune the look, per the PM's reference app | Line spacing 1.15 → 1.35; reading colours `#CDCDCD` on `#121212` (dark), `#262626` on `#FAF7F0` (light); dimmer footer |
 | 1 | Font slightly smaller | 20 sp → 18 sp |
 
 ## PM verification checklist

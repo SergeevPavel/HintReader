@@ -284,7 +284,7 @@ private val BROKEN_ENTITY = Regex("(?<![\\p{L}\\p{N}&])(amp|quot|apos|lt|gt|nbsp
 private val BROKEN_ENTITY_CHARS = mapOf("amp" to "&", "quot" to "\"", "apos" to "'", "lt" to "<", "gt" to ">", "nbsp" to "\u00A0")
 
 /**
- * Book typography, as e-book converters do (e.g. Calibre's "smarten punctuation"):
+ * Book typography, as e-book converters do:
  * - a stand-alone `--` / `---` (typewriter dash, common in lib.ru texts) becomes an em dash `—`;
  * - a dash is bound to the preceding word with a no-break space, so a line never starts with it;
  * - entity names left without their `&` by broken converters (`amp;`, `quot;`, …) become the

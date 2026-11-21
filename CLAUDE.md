@@ -22,7 +22,7 @@
    the backlog.
 5. When the PM approves: update the docs, tag the commit (`git tag -a M<n>`).
 
-Product references: FBReader (behaviour, default styles), Lingva (visual look).
+Product references and similar apps are not named in the repo; Claude keeps them in its project memory.
 
 ## Workflow
 - Every app code change is verified on the connected baseline device before it is reported

@@ -89,7 +89,7 @@ import com.bookreader.app.reader.style.chapterAt
 import kotlin.math.abs
 
 /**
- * Reading colours (Lingva-like): soft grey text on near-black, or dark text on warm paper.
+ * Reading colours: soft grey text on near-black, or dark text on warm paper.
  * Pure black/white text is avoided for comfort in long reading.
  */
 private data class ReaderColors(val background: Color, val text: Color)

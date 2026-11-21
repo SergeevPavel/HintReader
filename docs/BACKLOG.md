@@ -89,7 +89,7 @@ stretched short lines and indented verse continuations.
 **Problem.** The table of contents shows top-level chapters only; parts → chapters structures
 lose the chapter level.
 
-**Proposal.** Show nested levels indented (possibly collapsible, as in FBReader).
+**Proposal.** Show nested levels indented (possibly collapsible).
 
 **Done when.** A book with parts and chapters shows both levels with page numbers; jumps work
 at every level.

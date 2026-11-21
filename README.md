@@ -1,6 +1,6 @@
 # BookReader
 
-Android e-book reader for the FB2 format (Kotlin, Jetpack Compose). UX inspired by FBReader.
+Android e-book reader for the FB2 format (Kotlin, Jetpack Compose).
 
 ## Quick start
 

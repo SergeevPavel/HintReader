@@ -1,12 +1,12 @@
 package com.bookreader.app.reader.style
 
 /**
- * Default look, modelled on FBReader's defaults: justified body text with first-line indent,
+ * Default look, modelled on common e-reader defaults: justified body text with first-line indent,
  * centered bold titles, indented italic epigraphs, indented poems, right-aligned text authors.
  */
 object Stylesheet {
     /**
-     * Space between paragraphs (Lingva-like). Needed also because Android adds no line spacing
+     * Space between paragraphs. Needed also because Android adds no line spacing
      * after a paragraph's last line, which made paragraph gaps smaller than line gaps.
      */
     const val PARAGRAPH_GAP_EM = 0.5f
