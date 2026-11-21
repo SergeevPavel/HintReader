@@ -34,6 +34,7 @@ Priority is set by the PM when a milestone is planned.
 | B-21 | Keep the screen on while reading | improvement | planned | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
+| B-24 | Reopen books without parsing the file again | improvement | open | — |
 
 ---
 
@@ -396,3 +397,19 @@ author, series).
 
 **Done when.** With 50+ books, searching a part of a title or author finds them; sorting
 changes the order and is remembered.
+
+## B-24 · Reopen books without parsing the file again
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M2 T3 (agreed by the PM), 2026-11-21
+
+**Problem.** With saved paginations (M2 T3) most of the remaining opening time is reading the
+FB2 file: War and Peace vol. 4 takes ~0.67 s from tap to page, of which ~0.45 s is XML
+parsing and ~0.1 s styling.
+
+**Proposal.** Save the styled book (`StyledBook`: blocks, spans, TOC, anchors; images by
+reference into the file) in a compact binary form next to the saved paginations, keyed like
+them (app install + book hash), so any app update rebuilds it. Load it instead of parsing.
+
+**Done when.** War and Peace vol. 4 with saved data opens in < 0.3 s on the tablet; a test
+shows the loaded book equals a freshly styled one for every corpus book.
