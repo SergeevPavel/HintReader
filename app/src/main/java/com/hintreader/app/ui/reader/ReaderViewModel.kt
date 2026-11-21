@@ -13,6 +13,8 @@ import com.hintreader.app.reader.layout.Anchor
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
+import com.hintreader.app.reader.position.BookPosition
+import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.fb2.PullFb2Parser
@@ -64,12 +66,14 @@ class ReaderViewModel(
     private var geometry: PageGeometry? = null
     private var paginateJob: Job? = null
 
+    /** Set once the book is loaded; immutable and thread-safe. */
+    @Volatile private var positions: PositionIndex? = null
+
     private val styled: Deferred<StyledBook?> = viewModelScope.async(Dispatchers.Default) { load() }
 
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
-        anchor = Anchor(entity?.positionBlock ?: 0, entity?.positionChar ?: 0)
         _state.value = ReaderState.Loading(title, null)
         if (entity == null) return fail("book #$bookId not found", null)
         repository.markOpened(bookId) // library order: last opened first
@@ -82,6 +86,17 @@ class ReaderViewModel(
             t = System.nanoTime()
             val book = BlockStyler().style(fb2)
             Log.i(TAG, "Loaded #$bookId \"$title\": parse $parseMs ms, style ${(System.nanoTime() - t) / 1_000_000} ms, ${book.blocks.size} blocks")
+            val index = PositionIndex(book)
+            positions = index
+            val offset = entity.positionOffset
+            if (offset != null) {
+                anchor = index.anchorOf(BookPosition(offset, entity.positionContext.orEmpty(), entity.readingProgress ?: 0f))
+            } else if (entity.positionBlock > 0 || entity.positionChar > 0) {
+                // Saved before v3 as a block index: valid for the current styling only, so
+                // convert it now, before a future styling change can shift it.
+                anchor = Anchor(entity.positionBlock.coerceIn(0, maxOf(0, book.blocks.lastIndex)), entity.positionChar)
+                savePosition(anchor)
+            }
             book
         } catch (e: Exception) {
             fail("cannot load #$bookId", e)
@@ -153,7 +168,8 @@ class ReaderViewModel(
             saveLock.withLock {
                 val latest = latestPosition ?: return@withLock
                 if (latest == savedPosition) return@withLock
-                repository.savePosition(bookId, latest.blockIndex, latest.charOffset)
+                val index = positions ?: return@withLock
+                repository.savePosition(bookId, index.positionOf(latest))
                 savedPosition = latest
             }
         }

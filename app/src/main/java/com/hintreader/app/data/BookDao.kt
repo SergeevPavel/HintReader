@@ -27,6 +27,6 @@ interface BookDao {
     fun markOpened(id: Long, time: Long)
 
     // Note: parameter names end up in generated Java, so no Java keywords (e.g. "char").
-    @Query("UPDATE books SET positionBlock = :block, positionChar = :offset WHERE id = :id")
-    fun savePosition(id: Long, block: Int, offset: Int)
+    @Query("UPDATE books SET positionOffset = :offset, positionContext = :context, readingProgress = :progress WHERE id = :id")
+    fun savePosition(id: Long, offset: Int, context: String, progress: Float)
 }

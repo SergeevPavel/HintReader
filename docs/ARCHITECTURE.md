@@ -57,11 +57,11 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Pagination speed | Phase 1: all text blocks laid out on 2 threads, keeping only `LineMetrics`; phase 2: page breaking per segment (split at forced breaks) in parallel | Android 10's text engine serialises layout internally: 2 threads are fastest on the tablet, 8 are slower. Real Russian books: ~0.6 M chars in ~2 s |
 | Line breaking | `BREAK_STRATEGY_HIGH_QUALITY` + hyphenation | `BREAK_STRATEGY_SIMPLE` is ~3× faster but does not hyphenate on the baseline tablet (wide gaps in justified Russian text) |
 | Page rendering | Pages drawn on a Canvas | Exact match between measured and drawn text |
-| Position model | `(blockIndex, charOffset)` anchor, not page number | Survives re-pagination (rotation, future font settings) |
+| Position model | In memory: `Anchor (blockIndex, charOffset)` of the styled book, not a page number. Stored: `BookPosition` = letters/digits before the point + the next 32 letters/digits as context; `PositionIndex` maps both ways (nearest context occurrence wins, else the count) | Anchors survive re-pagination (rotation, font settings); stored positions also survive parser/styler changes that re-split blocks, dashes or whitespace (B-2) |
 | Storage | Imported file copied to `filesDir/books/<sha256>.fb2[.zip]`, cover to `filesDir/covers/<sha256>.<ext>`; metadata in Room | File-picker URI permissions can be revoked; a private copy is reliable |
 | Duplicates | Same SHA-256 of file content = same book (unique index) | Re-importing a renamed copy must not duplicate the book |
-| DB migrations | Every schema change ships a migration (`MIGRATION_1_2`: position columns); no destructive fallback since `M1` | Users' libraries must survive app updates |
-| Reading position | Stored per book as an anchor (`positionBlock`, `positionChar`), saved on each page turn on a serial app-wide scope | Independent of page size; the last write is not lost when the reader closes |
+| DB migrations | Every schema change ships a migration (`MIGRATION_1_2`: position columns; `MIGRATION_2_3`: stable positions); no destructive fallback since `M1` | Users' libraries must survive app updates |
+| Reading position | Stored per book as `positionOffset`, `positionContext`, `readingProgress` (0..1), saved on each page turn on a serial app-wide scope. M1 positions (`positionBlock`, `positionChar`) are read while `positionOffset` is null and converted the first time the book opens | Independent of page size and of styling changes; the last write is not lost when the reader closes |
 | Dependency injection | Manual `AppContainer` in the `Application` | Small app; no DI framework needed yet |
 | Threading | Coroutines; parsing and pagination off the main thread | Large books (3–5 MB) must not block the UI |
 | Reader screen | Page drawn on a Compose `Canvas` via `PageRenderer`; page geometry from the screen size (40 dp side margins, 18 sp text, footer 40 dp); reading colours `#CDCDCD` on `#121212` (dark) / `#262626` on `#FAF7F0` (light), following the system theme; system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading; page size stable while reading |
@@ -94,8 +94,8 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
   `scripts/device.sh instrumented`, not `connectedAndroidTest` (which uninstalls the app).
 - **Huawei:** may block broadcasts to the app ("targets O+, restricted") — debug hooks use an
   invisible activity instead of a receiver.
-- **Block indices are not stable** across changes to parsing/styling: saved positions shift
-  (backlog B-2); avoid storing block indices for anything long-lived until B-2 is done.
+- **Block indices are not stable** across changes to parsing/styling: never store them for
+  anything long-lived; store a `BookPosition` instead (B-2).
 
 ## Toolchain
 Gradle 9.9.2, AGP 9.5.2 with built-in Kotlin (no `kotlin-android` plugin), Kotlin 2.4.21,

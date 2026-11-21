@@ -6,8 +6,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.library.ImportResult
 import com.hintreader.app.library.LibraryRepository
+import com.hintreader.app.reader.layout.Anchor
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.TestBooks
+import com.hintreader.app.reader.position.PositionIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,11 +69,13 @@ class ReadingPositionTest {
         withContext(Dispatchers.Main) { repeat(pages) { vm.nextPage() } }
     }
 
-    /** Waits for queued position writes. */
-    private fun awaitSaved(expectedBlock: Int) = runBlocking {
+    /** Waits until the position of [anchor] in [vm]'s book is stored. */
+    private fun awaitSaved(vm: ReaderViewModel, anchor: Anchor) = runBlocking {
+        val expected = PositionIndex(vm.ready.book).positionOf(anchor)
         withTimeout(5_000) {
-            while (db.books().getById(bookId)!!.positionBlock != expectedBlock) kotlinx.coroutines.delay(20)
+            while (db.books().getById(bookId)!!.positionOffset != expected.offset) kotlinx.coroutines.delay(20)
         }
+        assertEquals(expected.context, db.books().getById(bookId)!!.positionContext)
     }
 
     @Test
@@ -82,8 +87,7 @@ class ReadingPositionTest {
         val page = first.ready.pageIndex
         val anchor = first.ready.pagination.pages[page].start
         assertEquals(7, page)
-        awaitSaved(anchor.blockIndex)
-        assertEquals(anchor.charOffset, db.books().getById(bookId)!!.positionChar)
+        awaitSaved(first, anchor)
 
         val reopened = open(portrait)
         assertEquals("same page after reopening", page, reopened.ready.pageIndex)
@@ -95,7 +99,7 @@ class ReadingPositionTest {
         val first = open(portrait)
         turn(first, 10)
         val anchor = first.ready.pagination.pages[first.ready.pageIndex].start
-        awaitSaved(anchor.blockIndex)
+        awaitSaved(first, anchor)
 
         val wide = open(landscape)
         val page = wide.ready.pagination.pages[wide.ready.pageIndex]
@@ -112,7 +116,7 @@ class ReadingPositionTest {
         val target = items[2]
         runBlocking { withContext(Dispatchers.Main) { vm.goToPage(target.pageIndex) } }
         assertEquals(target.pageIndex, vm.ready.pageIndex)
-        awaitSaved(vm.ready.pagination.pages[target.pageIndex].start.blockIndex)
+        awaitSaved(vm, vm.ready.pagination.pages[target.pageIndex].start)
 
         assertEquals("reopens at the chapter", target.pageIndex, open(portrait).ready.pageIndex)
     }
@@ -123,6 +127,26 @@ class ReadingPositionTest {
         val vm = open(portrait)
         runBlocking { withContext(Dispatchers.Main) { vm.previousPage() } }
         assertEquals(0, vm.ready.pageIndex)
-        assertEquals(0, db.books().getById(bookId)!!.positionBlock)
+        assertNull(db.books().getById(bookId)!!.positionOffset)
+    }
+
+    /** A position saved by M1 (block index) opens at its page and is converted to v3. */
+    @Test
+    fun legacyPositionIsConvertedOnOpen() {
+        bookId = importBook()
+        val probe = open(portrait)
+        val anchor = probe.ready.pagination.pages[12].start
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE books SET positionBlock = ${anchor.blockIndex}, positionChar = ${anchor.charOffset}, " +
+                        "positionOffset = NULL, positionContext = NULL, readingProgress = NULL WHERE id = $bookId",
+                )
+            }
+        }
+        val vm = open(portrait)
+        assertEquals("opens at the legacy position", 12, vm.ready.pageIndex)
+        awaitSaved(vm, anchor)
+        assertEquals("reopens there from the v3 position", 12, open(portrait).ready.pageIndex)
     }
 }

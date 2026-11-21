@@ -145,7 +145,7 @@ The table describes the library of `com.hintreader.app` (recreated after the ren
 - Read the database: there is no `sqlite3` on the device — copy and query locally:
   ```
   for f in library.db library.db-wal; do adb exec-out run-as com.hintreader.app cat databases/$f > /tmp/x/$f; done
-  sqlite3 /tmp/x/library.db "SELECT id, title, positionBlock, datetime(lastOpenedAt/1000,'unixepoch','localtime') FROM books"
+  sqlite3 /tmp/x/library.db "SELECT id, title, positionOffset, readingProgress, datetime(lastOpenedAt/1000,'unixepoch','localtime') FROM books"
   ```
   `lastOpenedAt` tells whether the PM has been reading — check it before assuming who changed
   what.

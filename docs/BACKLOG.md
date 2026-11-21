@@ -12,7 +12,7 @@ Priority is set by the PM when a milestone is planned.
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
 | B-1 | Open large books faster | improvement | planned | — |
-| B-2 | Stable reading positions across app updates | bug | planned | — |
+| B-2 | Stable reading positions across app updates | bug | done | — |
 | B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | planned | — |
 | B-4 | Phone-width layout polish | improvement | planned | — |
 | B-5 | Nested levels in the table of contents | feature | planned | — |
@@ -54,7 +54,7 @@ numbers and the table of contents work once pagination finishes.
 
 ## B-2 · Stable reading positions across app updates
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F11, 2026-11-21
 
 **Problem.** Saved positions are block indices of the styled book. App updates that change how

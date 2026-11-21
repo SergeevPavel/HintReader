@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import com.hintreader.app.data.BookDao
 import com.hintreader.app.data.BookEntity
+import com.hintreader.app.reader.position.BookPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -52,8 +53,8 @@ class LibraryRepository(private val context: Context, private val dao: BookDao) 
         result
     }
 
-    suspend fun savePosition(id: Long, block: Int, offset: Int) =
-        withContext(Dispatchers.IO) { dao.savePosition(id, block, offset) }
+    suspend fun savePosition(id: Long, position: BookPosition) =
+        withContext(Dispatchers.IO) { dao.savePosition(id, position.offset, position.context, position.progress) }
 
     suspend fun markOpened(id: Long) = withContext(Dispatchers.IO) { dao.markOpened(id, System.currentTimeMillis()) }
 

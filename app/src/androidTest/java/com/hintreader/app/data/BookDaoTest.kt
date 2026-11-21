@@ -56,10 +56,49 @@ class BookDaoTest {
     @Test
     fun savesPosition() {
         val id = dao.insert(book("p", 1))
-        assertEquals(0, dao.getById(id)!!.positionBlock)
-        dao.savePosition(id, block = 12, offset = 345)
+        assertNull(dao.getById(id)!!.positionOffset)
+        dao.savePosition(id, offset = 345, context = "abc", progress = 0.25f)
         val saved = dao.getById(id)!!
-        assertEquals(12, saved.positionBlock)
-        assertEquals(345, saved.positionChar)
+        assertEquals(345, saved.positionOffset)
+        assertEquals("abc", saved.positionContext)
+        assertEquals(0.25f, saved.readingProgress!!, 0f)
+    }
+
+    /** A v2 database (M1) keeps its books and legacy positions; the new columns start empty. */
+    @Test
+    fun migratesFromVersion2() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "migration-test.db"
+        context.deleteDatabase(name)
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null).use { v2 ->
+            // Schema exactly as Room created it for version 2.
+            v2.execSQL(
+                "CREATE TABLE IF NOT EXISTS `books` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, " +
+                    "`authors` TEXT NOT NULL, `seriesName` TEXT, `seriesNumber` INTEGER, `filePath` TEXT NOT NULL, `coverPath` TEXT, " +
+                    "`fileHash` TEXT NOT NULL, `fileSize` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, `lastOpenedAt` INTEGER, " +
+                    "`positionBlock` INTEGER NOT NULL DEFAULT 0, `positionChar` INTEGER NOT NULL DEFAULT 0)",
+            )
+            v2.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_books_fileHash` ON `books` (`fileHash`)")
+            v2.execSQL(
+                "INSERT INTO books (title, authors, filePath, fileHash, fileSize, addedAt, positionBlock, positionChar) " +
+                    "VALUES ('Old', 'A', '/x/old', 'h', 1, 5, 42, 7)",
+            )
+            v2.version = 2
+        }
+        val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .build()
+        try {
+            val book = migrated.books().findByHash("h")!!
+            assertEquals("Old", book.title)
+            assertEquals(42, book.positionBlock)
+            assertEquals(7, book.positionChar)
+            assertNull(book.positionOffset)
+            assertNull(book.positionContext)
+            assertNull(book.readingProgress)
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
     }
 }
