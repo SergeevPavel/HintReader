@@ -39,6 +39,7 @@ Priority is set by the PM when a milestone is planned.
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-28 | Same line spacing for every font | improvement | done | — |
+| B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 
 ---
 
@@ -487,3 +488,20 @@ font. The layout scales the line-spacing multiplier by the font's own metrics.
 
 **Done when.** A device test shows equal line pitch (±1 px) for all four fonts at the same size;
 on the tablet the serif page looks as before and Literata/PT Serif pages are as dense.
+
+## B-29 · Chapter hierarchy from titles in flat books
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 T8 analysis (agreed by the PM), 2026-11-21
+
+**Problem.** Many real FB2 files have no nesting: in War and Peace (az.lib.ru) "ТОМ ПЕРВЫЙ",
+"ЧАСТЬ ПЕРВАЯ." and the chapters "I.", "II." are sibling sections, so the table of contents is
+one long list (143 entries in vol. 4) and nested levels (B-5) cannot help.
+
+**Proposal.** Infer levels from title patterns among sibling sections: volume (ТОМ / Книга /
+Volume), part (ЧАСТЬ / Part), chapter (Глава / Chapter / Roman or Arabic numerals), and show
+the TOC with those levels (as B-5 would). Only when the pattern is consistent; front matter
+stays at the top level. Proven on the corpus (no false hierarchy in books without such titles).
+
+**Done when.** War and Peace vol. 4 shows Том → Часть → chapters with page numbers; Chekhov,
+HPMOR and the other corpus books keep their flat lists.
