@@ -40,7 +40,8 @@ import java.util.Base64
  * - common HTML entities (`&nbsp;`, `&mdash;`, ...) are resolved;
  * - whitespace inside paragraphs is collapsed as in HTML, except in "preformatted" paragraphs
  *   (plain-text editions wrapped in one `<p>`), which are rebuilt into paragraphs and poems;
- * - footnotes kept as plain text (glued digits + a "Notes" section) become note links.
+ * - footnotes kept as plain text (glued digits + a "Notes" section) become note links;
+ * - books converted line by line (one `<p>` per printed line) get their paragraphs re-joined.
  */
 class PullFb2Parser(
     private val factory: XmlPullParserFactory = XmlPullParserFactory.newInstance().apply {
@@ -58,7 +59,7 @@ class PullFb2Parser(
             if (xml.name != "FictionBook") {
                 throw Fb2ParseException("Root element is <${xml.name}>, expected <FictionBook>")
             }
-            return PlainFootnotes.link(Session(xml, options).readFictionBook())
+            return PlainFootnotes.link(LineSplitParagraphs.join(Session(xml, options).readFictionBook()))
         } catch (e: XmlPullParserException) {
             throw Fb2ParseException("Malformed FB2: ${e.message}", e)
         } catch (e: IOException) {

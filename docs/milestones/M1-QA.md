@@ -27,7 +27,7 @@ downloads are behind a CAPTCHA); English is covered by the PM's own books.
 | Check | Result |
 |---|---|
 | JVM tests (`:fb2`, `:app`), incl. `CorpusTest`: every corpus book parses and styles; no body text lost (source vs styled character counts) | ✅ |
-| Device tests (`scripts/device.sh instrumented`): parser on Android's XML parser, DAO, 11 pagination invariants, reading position, TOC jump | ✅ 64/64 |
+| Device tests (`scripts/device.sh instrumented`): parser on Android's XML parser, DAO, 11 pagination invariants, reading position, TOC jump | ✅ 66/66 |
 
 ### Manual (tablet unless noted)
 
@@ -49,7 +49,7 @@ downloads are behind a CAPTCHA); English is covered by the PM's own books.
 |---|---|---|---|---|
 | War and Peace vol. 1 | 609 K | 540 | 0.1 s | 2.2 s |
 | War and Peace vol. 4 | 1.09 M | 1045 | 0.2 s | 3.8 s |
-| Chekhov stories | 672 K | 855 | 0.1 s | 2.9 s |
+| Chekhov stories | 661 K | 626 | 0.1 s | 2.6 s |
 | Dead Souls | 480 K | 381 | < 0.1 s | 1.7 s |
 | Generated, 17 M chars (~8× War and Peace) | 17 M | 10 000 | 0.9 s | 7.1 s |
 
@@ -72,7 +72,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F7 | Dark reading colours not checked (the tablet ignores `cmd uimode`) | C | PM check |
 | F8 | Unexpected `amp;` text in some English books ("REGISTRY OF MISDEEDS amp; REDRESS", King) | PM | ✅ Fixed. Cause: the source file itself contains `amp;` without `&` (a converter bug; the file has no entities). Typography now repairs stand-alone `amp;` `quot;` `apos;` `lt;` `gt;` `nbsp;` (not inside words). Verified on the PM's book: 0 left |
 | F9 | Strange numbers after French phrases in War and Peace | PM | ✅ Fixed. Cause: footnotes kept as plain text — reference digits glued to words (`Charmant,61`), notes as a last "Примечания" section (`61 Прелестно,`). The parser now links them (`PlainFootnotes`): references → note links shown as superscript marks; note paragraphs get ids. Matching follows reading order and the notes' own numbers (vol. 4 starts at 879). Linked: vol. 1 393/393, vol. 4 252/252; no false links in other books. Also: leading NBSPs (lib.ru paragraph indent) are trimmed |
-| F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | PM | **Open, must fix.** Hypothesis: F1 recovery splitting paragraphs, or line breaks / empty lines in the source |
+| F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | PM | ✅ Fixed. Cause: the source was converted line by line — every printed line is a `<p>`, real paragraphs are separated by `<empty-line/>` (82 % of adjacent paragraph pairs split mid-sentence; ~0 % in other books). The parser re-joins such books (`LineSplitParagraphs`): 13 416 fragments → 4 440 paragraphs, no text lost. Side effects: saved positions in this book moved (F11); the footer shows the previous story's "Примечания" because story titles in this file are bold paragraphs, not titles (source) |
 | F11 | Saved positions are block indices: app updates changing how books split into blocks shift them | C | → M2 |
 
 ## PM feedback applied
