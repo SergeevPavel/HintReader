@@ -75,7 +75,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Dependency injection | Manual `AppContainer` in the `Application` | Small app; no DI framework needed yet |
 | Threading | Coroutines; parsing and pagination off the main thread | Large books (3–5 MB) must not block the UI |
 | Reader screen | Page drawn on a Compose `Canvas` via `PageRenderer`; page geometry from the screen size (40 dp side margins, 18 sp text, footer 40 dp); reading colours `#9E9E9E` on `#232323` (dark, 5.9:1) / `#4A3F33` on `#F2E7D3` (light sepia, 8.4:1), chosen by the PM from candidates on the tablet (B-11), following the app theme (`LocalDarkTheme`); system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading; page size stable while reading |
-| Reader bottom bar (B-15) | Shown with the top bar: chapter, a `Slider` over all pages (page = round(fraction × (N−1))), `X / N` opening "Go to page"; while dragging, a bubble shows the target page and chapter, the jump happens on release (`goToPage`, saves the position); disabled until the whole book is paginated; consumes taps so they do not reach the page | M2 T7 starting point; final layout settled with the PM on the tablet |
+| Reader bottom bar (B-15) | Shown with the top bar: chapter, a `Slider` over all pages (page = round(fraction × (N−1))), `X / N` opening "Go to page"; while dragging, a bubble shows the target page and chapter, the jump happens on release (`goToPage`, saves the position); disabled until the whole book is paginated; the bar's `Surface` keeps touches from the page (no manual consuming, see pitfalls) | M2 T7 starting point; final layout settled with the PM on the tablet |
 | Reading position in reader | `Anchor` of the current page start; re-pagination maps it to the new page index | Rotation/resize keep the place |
 | Visual reference | Reference apps chosen by the PM: one for behaviour and default styles, one for the look: looser line spacing, 0.5 em between paragraphs, soft colours | PM decisions in M1 |
 | Typography | At display time (styler): stand-alone `--`/`---` → em dash bound to the previous word with NBSP (no line starts with a dash; dialogue dashes are *not* bound to the next word — justification stretched that unit); lost-`&` entities repaired | Real-world sources; reversible, files untouched |
@@ -101,6 +101,9 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 - **AGP built-in Kotlin:** Kotlin source dirs added to a source set must go to
   `kotlin.directories`, not `java` — otherwise they are silently not compiled (the shared
   `:fb2` tests vanished from the device run: 21 instead of 66 tests).
+- **Consuming pointer events in a parent** cancels the children's tap and drag detectors
+  (they check for consumption in the final pass): the T7 slider could not be dragged and taps
+  were lost. To keep touches from views below, rely on `Surface` (it blocks them already).
 - **Measuring line widths:** `Layout.getDesiredWidth` on text with a `LeadingMarginSpan` adds
   the indent to every measured range; `getLineLeft/Right/Width` ignore indents or justification.
   Measure on text without margin spans; in tests, check what is drawn (render to a bitmap).

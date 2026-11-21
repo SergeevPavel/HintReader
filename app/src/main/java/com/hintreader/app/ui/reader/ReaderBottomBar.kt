@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -60,10 +59,10 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        // Taps on the bar must not reach the page below (they would toggle the bars).
-        modifier = Modifier.fillMaxWidth().pointerInput(Unit) {
-            awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-        },
+        // A Material Surface already keeps touches from reaching the page below. Do not
+        // consume events here: tap and drag detectors of the children cancel themselves when an
+        // ancestor consumes their events (the slider could not be dragged, taps were lost).
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
             Text(
