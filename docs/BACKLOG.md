@@ -37,6 +37,7 @@ Priority is set by the PM when a milestone is planned.
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-25 | Show preparation progress instead of "…" in the footer | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
+| B-27 | Read with fonts installed on the device | feature | planned | — |
 
 ---
 
@@ -450,3 +451,18 @@ T5b. The current palettes stay the defaults. Stored with the other settings; app
 
 **Done when.** On the tablet, choosing another light and another dark scheme changes the
 reading colours of the matching theme immediately, and both choices survive an app restart.
+
+## B-27 · Read with fonts installed on the device
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request (M2 T6 proposal, question T6-Q2), 2026-11-21
+
+**Problem.** The font choice of M2 T6a offers only the system serif and sans and the fonts
+bundled with the app; other fonts on the device cannot be used for reading.
+
+**Proposal.** List the device's font families (`SystemFonts`, Android 10+) that cover Latin and
+Cyrillic text, named after their family, next to the built-in choices; a chosen device font
+is used for the book text like the bundled ones. On Android 8–9 the list is not available.
+
+**Done when.** On the tablet, the font list shows the device's Latin/Cyrillic families; choosing
+one re-flows the page in it and the choice survives an app restart.
