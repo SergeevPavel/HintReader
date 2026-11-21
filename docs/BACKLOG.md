@@ -1,0 +1,131 @@
+# Backlog
+
+Open work not yet assigned to a milestone. Read the index, then only the item you need: each
+item is a `## B-<n> · <title>` section with the same fields.
+
+Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) · `planned`
+(assigned to a milestone) · `in progress` · `done` · `won't do`. IDs are never reused.
+Priority is set by the PM when a milestone is planned.
+
+## Index
+
+| ID | Title | Type | Status | Priority |
+|---|---|---|---|---|
+| B-1 | Open large books faster | improvement | open | — |
+| B-2 | Stable reading positions across app updates | bug | open | — |
+| B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | open | — |
+| B-4 | Phone-width layout polish | improvement | open | — |
+| B-5 | Nested levels in the table of contents | feature | open | — |
+| B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
+| B-7 | Footnote popups | feature | proposed | — |
+| B-8 | Upgrade the toolchain | tech debt | open | — |
+
+---
+
+## B-1 · Open large books faster
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** M1 QA finding F2, 2026-11-21
+
+**Problem.** The reader opens a book only after the whole book is paginated: 2–4 s for real
+books on the baseline tablet, 7 s for a 17 MB book.
+
+**Proposal.** Show the first page (or the saved position) immediately; paginate the rest in
+the background; show the total page count when ready. Revisits the M1 decision of full
+pagination before opening.
+
+**Done when.** The first page appears in < 1 s for War and Peace vol. 4 on the tablet; page
+numbers and the table of contents work once pagination finishes.
+
+## B-2 · Stable reading positions across app updates
+
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** M1 QA finding F11, 2026-11-21
+
+**Problem.** Saved positions are block indices of the styled book. App updates that change how
+a book is split into blocks move them (seen: Chekhov after F10, War and Peace vol. 4 after the
+T9 title fix).
+
+**Proposal.** Store a position that survives styling changes, e.g. an offset in the book's
+text plus a short text fingerprint to re-anchor; migrate existing positions.
+
+**Done when.** A test changes the block structure of a book (e.g. joins paragraphs) and the
+saved position still opens at the same text.
+
+## B-3 · Correct chapter name in the footer for bold-paragraph titles
+
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** M1 QA finding F12 (PM: a real issue), 2026-11-21
+
+**Problem.** In books whose chapter titles are bold paragraphs instead of `<title>` (e.g.
+az.lib.ru's Chekhov), the footer shows the last real title — the previous story's
+"Примечания" — instead of the current story.
+
+**Proposal.** Detect title-like paragraphs (short, bold, followed by empty lines) as section
+titles; or make the footer prefer top-level TOC entries.
+
+**Done when.** In the Chekhov corpus book the footer shows the current story's title; other
+corpus books are unchanged (`CorpusTest`).
+
+## B-4 · Phone-width layout polish
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** M1 QA finding F6, 2026-11-21
+
+**Problem.** On a phone, short justified lines (front matter) stretch widely and long verses
+wrap without a hanging indent. Not visible on the baseline tablet.
+
+**Proposal.** Do not justify lines that are much shorter than the page; hanging indent for
+wrapped verse lines.
+
+**Done when.** Phone emulator screenshots of War and Peace front matter and Onegin show no
+stretched short lines and indented verse continuations.
+
+## B-5 · Nested levels in the table of contents
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
+
+**Problem.** The table of contents shows top-level chapters only; parts → chapters structures
+lose the chapter level.
+
+**Proposal.** Show nested levels indented (possibly collapsible, as in FBReader).
+
+**Done when.** A book with parts and chapters shows both levels with page numbers; jumps work
+at every level.
+
+## B-6 · "Back to page N" after a table-of-contents jump
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** M1 T9 PM decision (no way back in M1), 2026-11-21
+
+**Problem.** After jumping to a chapter there is no way to return to where the reader was.
+
+**Proposal.** After a jump, offer "Back to page N" (e.g. a snackbar or a top-bar action) until
+the reader turns a page or dismisses it.
+
+**Done when.** Jump → "Back to page N" → returns to the previous page and saves that position.
+
+## B-7 · Footnote popups
+
+- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, after M1 F9, 2026-11-21
+
+**Problem.** Footnote marks are shown, but the notes can only be read at the end of the book.
+
+**Proposal.** Tapping a note mark shows the note in a popup (note ids exist since F9:
+`#note-N`, real FB2 `<a type="note">` links).
+
+**Done when.** Tapping a mark in War and Peace shows its note; the page does not change.
+
+## B-8 · Upgrade the toolchain
+
+- **Status:** open · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Origin:** M1 T0 scaffolding (versions taken from the local cache), 2026-11-20
+
+**Problem.** Gradle 8.13, AGP 8.11.1, Kotlin 2.0.21 and Compose BOM 2024.09.00 were chosen
+because they were cached locally; they are about a year old.
+
+**Proposal.** Upgrade to current stable versions in one step; fix deprecations.
+
+**Done when.** Build, JVM and device tests green on the new versions.

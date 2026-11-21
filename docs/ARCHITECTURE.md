@@ -67,5 +67,5 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 
 ## Toolchain
 Gradle 8.13, AGP 8.11.1, Kotlin 2.0.21, Compose BOM 2024.09.00 (see
-`gradle/libs.versions.toml`). Chosen because they were already cached locally; upgrading is
-a known, low-priority technical-debt item.
+`gradle/libs.versions.toml`). Chosen because they were already cached locally; the upgrade is
+backlog item [B-8](BACKLOG.md#b-8--upgrade-the-toolchain).

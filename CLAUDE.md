@@ -6,6 +6,10 @@
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); brings product questions to the PM.
 - Work is organised in milestones: `docs/milestones/M<n>.md` holds scope, tasks and status.
   Keep task status up to date there as work progresses.
+- Work not in a milestone lives in [docs/BACKLOG.md](docs/BACKLOG.md): read its index first and
+  only the items you need. New findings and ideas become backlog items (next free `B-<n>`, same
+  fields as the others; `proposed` until the PM agrees). When a milestone is planned, its items
+  get status `planned` and the milestone name; keep the index in sync with the sections.
 
 ## Workflow
 - Every app code change is verified on the connected baseline device before it is reported
