@@ -12,7 +12,9 @@
   done or committed: install, run the scenario, inspect screenshots, check crashes.
   Follow [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) and use `scripts/device.sh`.
 - Never send raw `adb shell input` — use `scripts/device.sh`, which aborts unless the expected
-  app is in the foreground. The device is personal: touch only `br_*` test files.
+  app is in the foreground. The device is personal: touch only `br_*` test files, and never
+  delete or modify books in the app's library that Claude did not import (the PM reads real
+  books in it). Installs and `start` restart the app — check the PM is not using the tablet.
 - Parser changes come with unit tests in `fb2/src/test`; they run on the JVM
   (`./gradlew :fb2:test`) and on the device (`scripts/device.sh instrumented`).
   Test names are camelCase identifiers (no backtick names with spaces).

@@ -1,5 +1,6 @@
 package com.bookreader.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -22,4 +23,7 @@ data class BookEntity(
     val fileSize: Long,
     val addedAt: Long,
     val lastOpenedAt: Long? = null,
+    /** Reading position: block index in the styled book and char offset in it (see Anchor). */
+    @ColumnInfo(defaultValue = "0") val positionBlock: Int = 0,
+    @ColumnInfo(defaultValue = "0") val positionChar: Int = 0,
 )

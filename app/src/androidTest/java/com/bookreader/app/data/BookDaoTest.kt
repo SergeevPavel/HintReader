@@ -52,4 +52,14 @@ class BookDaoTest {
         dao.delete(id)
         assertNull(dao.getById(id))
     }
+
+    @Test
+    fun savesPosition() {
+        val id = dao.insert(book("p", 1))
+        assertEquals(0, dao.getById(id)!!.positionBlock)
+        dao.savePosition(id, block = 12, offset = 345)
+        val saved = dao.getById(id)!!
+        assertEquals(12, saved.positionBlock)
+        assertEquals(345, saved.positionChar)
+    }
 }

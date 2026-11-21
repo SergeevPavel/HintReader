@@ -24,7 +24,9 @@ installed via ADB* in Developer options.
 
 ## Before each run
 - Tablet connected, **unlocked and awake**.
-- Nobody uses the tablet during a run — the script taps and swipes on it.
+- Nobody uses the tablet during a run — the script taps and swipes on it, and installs or
+  `start` restart the app. The app's library also holds the PM's own books: never delete or
+  change them (only books imported by tests).
 
 ## The loop
 

@@ -52,6 +52,9 @@ class LibraryRepository(private val context: Context, private val dao: BookDao) 
         result
     }
 
+    suspend fun savePosition(id: Long, block: Int, offset: Int) =
+        withContext(Dispatchers.IO) { dao.savePosition(id, block, offset) }
+
     suspend fun markOpened(id: Long) = withContext(Dispatchers.IO) { dao.markOpened(id, System.currentTimeMillis()) }
 
     suspend fun delete(book: BookEntity) = withContext(Dispatchers.IO) { library.delete(book) }

@@ -16,6 +16,7 @@ import com.bookreader.app.reader.layout.Paginator
 import com.bookreader.app.reader.style.BlockStyler
 import com.bookreader.app.reader.style.StyledBook
 import com.bookreader.fb2.PullFb2Parser
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,7 +25,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -47,7 +47,12 @@ sealed interface ReaderState {
  * Loads a book (parse + style once) and paginates it for the current page geometry.
  * The reading position is kept as an [Anchor], so re-pagination (rotation, resize) keeps it.
  */
-class ReaderViewModel(private val bookId: Long, private val repository: LibraryRepository) : ViewModel() {
+class ReaderViewModel(
+    private val bookId: Long,
+    private val repository: LibraryRepository,
+    /** Serial scope that outlives the ViewModel, so the last position write is not cancelled. */
+    private val saveScope: CoroutineScope,
+) : ViewModel() {
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading("", null))
     val state: StateFlow<ReaderState> = _state.asStateFlow()
@@ -62,6 +67,7 @@ class ReaderViewModel(private val bookId: Long, private val repository: LibraryR
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
+        anchor = Anchor(entity?.positionBlock ?: 0, entity?.positionChar ?: 0)
         _state.value = ReaderState.Loading(title, null)
         if (entity == null) return fail("book #$bookId not found", null)
         return try {
@@ -117,13 +123,18 @@ class ReaderViewModel(private val bookId: Long, private val repository: LibraryR
 
     fun previousPage() = goTo { it - 1 }
 
+    /** Main thread only (UI events), like all other state writes of a Ready state. */
     private inline fun goTo(change: (Int) -> Int) {
-        _state.update { s ->
-            if (s !is ReaderState.Ready) return@update s
-            val target = change(s.pageIndex).coerceIn(0, s.pagination.pageCount - 1)
-            anchor = s.pagination.pages[target].start
-            s.copy(pageIndex = target)
-        }
+        val s = _state.value as? ReaderState.Ready ?: return
+        val target = change(s.pageIndex).coerceIn(0, s.pagination.pageCount - 1)
+        if (target == s.pageIndex) return
+        anchor = s.pagination.pages[target].start
+        _state.value = s.copy(pageIndex = target)
+        savePosition(anchor)
+    }
+
+    private fun savePosition(position: Anchor) {
+        saveScope.launch { repository.savePosition(bookId, position.blockIndex, position.charOffset) }
     }
 
     companion object {
@@ -133,7 +144,7 @@ class ReaderViewModel(private val bookId: Long, private val repository: LibraryR
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as BookReaderApplication
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
-                ReaderViewModel(bookId, app.container.library)
+                ReaderViewModel(bookId, app.container.library, app.container.backgroundScope)
             }
         }
     }

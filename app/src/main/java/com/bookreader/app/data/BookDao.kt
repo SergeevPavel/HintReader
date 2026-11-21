@@ -25,4 +25,8 @@ interface BookDao {
 
     @Query("UPDATE books SET lastOpenedAt = :time WHERE id = :id")
     fun markOpened(id: Long, time: Long)
+
+    // Note: parameter names end up in generated Java, so no Java keywords (e.g. "char").
+    @Query("UPDATE books SET positionBlock = :block, positionChar = :offset WHERE id = :id")
+    fun savePosition(id: Long, block: Int, offset: Int)
 }
