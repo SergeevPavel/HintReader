@@ -168,4 +168,22 @@ class PaginatorTest {
         assertEquals(slice.blockIndex, first.blockIndex)
         assertEquals(secondLine, first.lineStart)
     }
+
+    /** The pages of one segment equal the full pagination's pages of that segment. */
+    @Test
+    fun segmentPagesMatchTheFullPagination() {
+        for (book in listOf(generated, constructs)) {
+            val full = paginate(book).pages
+            val middle = book.blocks.size / 2
+            val segment = runBlocking { Paginator(book, geometry).paginateSegmentOf(middle) }
+            val first = full.indexOf(segment.first())
+            assertTrue("segment's first page is a page of the book", first >= 0)
+            assertEquals(full.subList(first, first + segment.size), segment)
+            assertTrue("holds the block", segment.any { p -> p.slices.any { it.blockIndex >= middle } })
+            // Pagination after the segment reuses its layout and still equals a fresh one.
+            val p = Paginator(book, geometry)
+            runBlocking { p.paginateSegmentOf(middle) }
+            assertEquals(full, runBlocking { p.paginate() }.pages)
+        }
+    }
 }

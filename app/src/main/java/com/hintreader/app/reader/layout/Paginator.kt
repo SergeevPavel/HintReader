@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 
 /**
  * Splits a [StyledBook] into pages of [PageGeometry] size.
@@ -85,20 +86,38 @@ class Paginator(
         return result
     }
 
+    /**
+     * The whole book. Blocks already laid out by [paginateSegmentOf] are not laid out again.
+     * Not concurrently with other calls on this instance.
+     */
     suspend fun paginate(): Pagination = coroutineScope {
-        // Phase 1: lay out all text blocks in parallel chunks.
-        val textIndices = book.blocks.indices.filter { book.blocks[it] is TextBlock }
-        val chunks = textIndices.chunked(64)
-        chunks.map { chunk ->
+        layOut(book.blocks.indices) // phase 1
+        // Phase 2: page breaking per segment.
+        val pages = segments().map { range -> async(Dispatchers.Default) { SegmentPaginator(range).run() } }
+            .awaitAll().flatten()
+        Pagination(pages)
+    }
+
+    /**
+     * Exact pages of the segment holding block [blockIndex] (from its forced page break to the
+     * next one): the pages around a reading position, before and after it, without the rest
+     * of the book. Not concurrently with other calls on this instance.
+     */
+    suspend fun paginateSegmentOf(blockIndex: Int): List<Page> {
+        val range = segments().firstOrNull { blockIndex in it } ?: return emptyList()
+        layOut(range)
+        return withContext(Dispatchers.Default) { SegmentPaginator(range).run() }
+    }
+
+    /** Phase 1: lays out the text blocks of [range] not laid out yet, in parallel chunks. */
+    private suspend fun layOut(range: IntRange) = coroutineScope {
+        val todo = range.filter { book.blocks[it] is TextBlock && metrics[it] == null }
+        todo.chunked(64).map { chunk ->
             async(layoutDispatcher) {
                 val factory = TextLayoutFactory(geometry)
                 for (i in chunk) metrics[i] = LineMetrics.of(factory.layout(book.blocks[i] as TextBlock))
             }
         }.awaitAll()
-        // Phase 2: page breaking per segment.
-        val pages = segments().map { range -> async(Dispatchers.Default) { SegmentPaginator(range).run() } }
-            .awaitAll().flatten()
-        Pagination(pages)
     }
 
     /** Index ranges split before every block with a forced page break. */

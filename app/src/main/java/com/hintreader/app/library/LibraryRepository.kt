@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import com.hintreader.app.data.BookDao
 import com.hintreader.app.data.BookEntity
+import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.position.BookPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,12 @@ import java.io.IOException
 import java.io.InputStream
 
 /** Android-facing entry point to the library: Room + app-private files. */
-class LibraryRepository(private val context: Context, private val dao: BookDao) {
+class LibraryRepository(
+    private val context: Context,
+    private val dao: BookDao,
+    /** Deleted together with a book; null in tests. */
+    private val paginationCache: PaginationCache? = null,
+) {
 
     private val library = BookLibrary(
         booksDir = File(context.filesDir, "books"),
@@ -58,7 +64,10 @@ class LibraryRepository(private val context: Context, private val dao: BookDao) 
 
     suspend fun markOpened(id: Long) = withContext(Dispatchers.IO) { dao.markOpened(id, System.currentTimeMillis()) }
 
-    suspend fun delete(book: BookEntity) = withContext(Dispatchers.IO) { library.delete(book) }
+    suspend fun delete(book: BookEntity) = withContext(Dispatchers.IO) {
+        library.delete(book)
+        paginationCache?.delete(book.fileHash)
+    }
 
     /** User-visible file name of a picker document. */
     fun displayName(uri: Uri): String =

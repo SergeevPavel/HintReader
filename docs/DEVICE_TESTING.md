@@ -188,6 +188,9 @@ The table describes the library of `com.hintreader.app` (recreated after the ren
 - **macOS shell:** no `timeout` command; in zsh quote logcat filters (`-s 'Reader:*'`).
 - **App data survives reinstall and `instrumented`.** Schema changes need a Room migration
   (no destructive fallback since `M1`).
-- Inspect app-private files: `adb shell run-as com.hintreader.app ls -l files/books files/covers`.
+- Inspect app-private files: `adb shell run-as com.hintreader.app ls -l files/books files/covers files/pagination`.
+- **Saved paginations** make a reopened book complete at once; to test the first-open path
+  (partial pages, current chapter, background pagination) clear them:
+  `adb shell run-as com.hintreader.app rm -r files/pagination` (every install clears them too).
 
 Timings when opening a book are logged by the reader: `adb logcat -d -s Reader:I`.

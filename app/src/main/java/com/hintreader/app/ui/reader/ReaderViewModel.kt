@@ -12,6 +12,7 @@ import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.Anchor
 import com.hintreader.app.reader.layout.Page
 import com.hintreader.app.reader.layout.PageGeometry
+import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
 import com.hintreader.app.reader.position.BookPosition
@@ -62,12 +63,15 @@ class ReaderViewModel(
     private val repository: LibraryRepository,
     /** Serial scope that outlives the ViewModel, so the last position write is not cancelled. */
     private val saveScope: CoroutineScope,
+    /** Paginations saved between runs; null = always paginate (tests). */
+    private val paginationCache: PaginationCache? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
     val state: StateFlow<ReaderState> = _state.asStateFlow()
 
     private var title = ""
+    private var fileHash: String? = null
     private var anchor = Anchor.START
     private var geometry: PageGeometry? = null
     private var paginateJob: Job? = null
@@ -80,6 +84,7 @@ class ReaderViewModel(
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
+        fileHash = entity?.fileHash
         _state.value = ReaderState.Loading(title)
         if (entity == null) return fail("book #$bookId not found", null)
         repository.markOpened(bookId) // library order: last opened first
@@ -139,6 +144,20 @@ class ReaderViewModel(
             val book = styled.await() ?: return@launch
             val g = newGeometry.copy(locale = book.language?.let(Locale::forLanguageTag) ?: newGeometry.locale)
             val t = System.nanoTime()
+            val hash = fileHash
+
+            // 0. A pagination saved by an earlier run: complete at once.
+            val cached = if (hash != null && paginationCache != null) {
+                withContext(Dispatchers.IO) { paginationCache.load(hash, g, book) }
+            } else {
+                null
+            }
+            ensureActive()
+            if (cached != null) {
+                _state.value = ReaderState.Ready(title, book, cached, g, cached.pageFor(anchor), complete = true)
+                Log.i(TAG, "Pagination #$bookId from cache: ${cached.pageCount} pages in ${(System.nanoTime() - t) / 1_000_000} ms")
+                return@launch
+            }
 
             // 1. The page at the reading position and a few after it, at once.
             val start = anchor
@@ -151,8 +170,15 @@ class ReaderViewModel(
                 Log.i(TAG, "First page #$bookId in ${(System.nanoTime() - t) / 1_000_000} ms")
             }
 
-            // 2. The whole book, for page numbers, the table of contents and turning back.
-            val pagination = Paginator(book, g).paginate()
+            // 2. The exact pages of the current segment (usually a chapter): turning back works.
+            val full = Paginator(book, g)
+            val segment = full.paginateSegmentOf(start.blockIndex)
+            ensureActive()
+            addSegmentPages(segment)
+            Log.i(TAG, "Segment #$bookId: ${segment.size} pages in ${(System.nanoTime() - t) / 1_000_000} ms")
+
+            // 3. The whole book (segment layout reused): page numbers, the table of contents.
+            val pagination = full.paginate()
             ensureActive()
             extendJob?.cancel()
             Log.i(
@@ -170,6 +196,35 @@ class ReaderViewModel(
                 anchor = pagination.pages[target].start
                 savePosition(anchor)
             }
+            if (hash != null && paginationCache != null) {
+                saveScope.launch { paginationCache.save(hash, g, book, pagination) }
+            }
+        }
+    }
+
+    /**
+     * Puts the exact pages of the current segment in front of the partial pages: the pages
+     * before the reading position become available. Applies queued back turns.
+     */
+    private fun addSegmentPages(segment: List<Page>) {
+        val s = _state.value as? ReaderState.Ready ?: return
+        val p = partial ?: return
+        if (s.complete || segment.isEmpty()) return
+        val current = s.pagination.pages[s.pageIndex].start
+        val lastSegmentStart = segment.last().start
+        val pages = segment + p.pages.filter { it.start > lastSegmentStart }
+        val merged = Pagination(pages)
+        // Equal pages when the position was a page start of this geometry; otherwise (a position
+        // saved at another page size) the page holding it.
+        var index = pages.indexOfFirst { it.start == current }.takeIf { it >= 0 } ?: merged.pageFor(current)
+        val back = minOf(pendingBackTurns, index)
+        index -= back
+        pendingBackTurns -= back
+        partial = PartialPages(p.paginator, pages, p.reachedEnd)
+        _state.value = s.copy(pagination = merged, pageIndex = index)
+        if (back > 0) {
+            anchor = pages[index].start
+            savePosition(anchor)
         }
     }
 
@@ -251,7 +306,7 @@ class ReaderViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as HintReaderApplication
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
-                ReaderViewModel(bookId, app.container.library, app.container.backgroundScope)
+                ReaderViewModel(bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache)
             }
         }
     }

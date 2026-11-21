@@ -19,9 +19,21 @@ position in the middle of the book (p. 163).
 
 Target "first page < 1 s" met. The remaining time is mostly XML parsing.
 
+### Opening with saved paginations and the current chapter first (T3, extended)
+
+| Book | Case | Intent → first page | Turning back possible after | Page numbers, TOC after |
+|---|---|---|---|---|
+| War and Peace vol. 4, p. 161 | first open after install (no saved pagination) | 0.70 s | 0.11 s more (chapter XV: 4 pages) | 3.7 s more |
+| War and Peace vol. 4 | saved pagination | 0.67 s | at once | at once (cache read 34 ms) |
+| Onegin (one 240 K-char segment) | no saved pagination | 0.44 s | 1.0 s more (whole book is one segment) | 1.0 s more |
+| Onegin | saved pagination | 0.24 s | at once | at once (37 ms) |
+
+Saved pagination of War and Peace vol. 4: 0.4 MB.
+
 ## Findings
 
 By: C = found by Claude, PM = reported by the PM.
 
 | # | Finding | By | Status |
 |---|---|---|---|
+| F1 | Once, during T3 testing, War and Peace vol. 4 opened in chapter XIV although page 161 (start of XV) had been the last page shown; repeated the same sequence (install, open, early back turn) three times without it happening again. Watch in QA | C | Not reproduced |

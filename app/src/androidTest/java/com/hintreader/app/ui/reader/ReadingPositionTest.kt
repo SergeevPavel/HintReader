@@ -55,9 +55,9 @@ class ReadingPositionTest {
     }
 
     /** Creates a ViewModel on the main thread and waits until the whole book is paginated. */
-    private fun open(geometry: PageGeometry): ReaderViewModel = runBlocking {
+    private fun open(geometry: PageGeometry, cache: com.hintreader.app.reader.layout.PaginationCache? = null): ReaderViewModel = runBlocking {
         val vm = withContext(Dispatchers.Main) {
-            ReaderViewModel(bookId, repository, saveScope).also { it.onGeometry(geometry) }
+            ReaderViewModel(bookId, repository, saveScope, cache).also { it.onGeometry(geometry) }
         }
         withTimeout(30_000) { vm.state.first { it is ReaderState.Ready && it.complete } }
         vm
@@ -148,5 +148,23 @@ class ReadingPositionTest {
         assertEquals("opens at the legacy position", 12, vm.ready.pageIndex)
         awaitSaved(vm, anchor)
         assertEquals("reopens there from the v3 position", 12, open(portrait).ready.pageIndex)
+    }
+
+    /** A saved pagination is used on reopening (a deliberately short one proves it). */
+    @Test
+    fun reopeningUsesTheSavedPagination() {
+        bookId = importBook()
+        val dir = java.io.File(context.cacheDir, "pagination-test").apply { deleteRecursively() }
+        val cache = com.hintreader.app.reader.layout.PaginationCache(dir, "test")
+        val hash = db.books().getById(bookId)!!.fileHash
+        val first = open(portrait, cache)
+        assertTrue(first.ready.pagination.pageCount > 10)
+        runBlocking { withTimeout(5_000) { while (dir.resolve(hash).listFiles().isNullOrEmpty()) kotlinx.coroutines.delay(20) } }
+        assertEquals(first.ready.pagination.pages, cache.load(hash, first.ready.geometry, first.ready.book)!!.pages)
+
+        val marker = com.hintreader.app.reader.layout.Pagination(first.ready.pagination.pages.take(3))
+        cache.save(hash, first.ready.geometry, first.ready.book, marker)
+        assertEquals("pagination from the cache", 3, open(portrait, cache).ready.pagination.pageCount)
+        dir.deleteRecursively()
     }
 }

@@ -1,16 +1,32 @@
 package com.hintreader.app
 
 import android.app.Application
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.library.LibraryRepository
+import com.hintreader.app.reader.layout.PaginationCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 
 /** Manual dependency container; one instance per process. */
 class AppContainer(app: Application) {
     val database: AppDatabase = AppDatabase.create(app)
-    val library = LibraryRepository(app, database.books())
+
+    /**
+     * Saved paginations. The key includes this install (version code + install time, so even
+     * development builds with an unchanged version never reuse a stale layout) and the Android
+     * build (system fonts and text engine).
+     */
+    val paginationCache = PaginationCache(
+        File(app.filesDir, "pagination"),
+        environment = app.packageManager.getPackageInfo(app.packageName, 0).let {
+            "${PackageInfoCompat.getLongVersionCode(it)}-${it.lastUpdateTime}-${Build.FINGERPRINT}"
+        },
+    )
+    val library = LibraryRepository(app, database.books(), paginationCache)
 
     /** Outlives screens: for writes that must finish after a screen closes (reading position). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
