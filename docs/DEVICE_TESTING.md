@@ -149,8 +149,8 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 - **Coordinates come from screenshots**, which are 1:1 with screen pixels. `uiautomator dump`
   returns stale trees inside the system picker on this device. Calibrated points can be
   overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars.
-- **App data survives reinstall and `instrumented`.** Until the `M1` tag, a DB schema change
-  wipes the library (destructive migration).
+- **App data survives reinstall and `instrumented`.** Schema changes need a Room migration
+  (no destructive fallback since `M1`).
 - Inspect app-private files: `adb shell run-as com.bookreader.app ls -l files/books files/covers`.
 
 ## Planned improvements (M1)

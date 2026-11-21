@@ -22,10 +22,9 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "library.db")
+                // Since M1 users' libraries must survive updates: every schema change needs a
+                // migration here (no destructive fallback).
                 .addMigrations(MIGRATION_1_2)
-                // Safety net until the first release (tag M1): an unforeseen schema mismatch
-                // wipes the library instead of crashing.
-                .fallbackToDestructiveMigration()
                 .build()
     }
 }

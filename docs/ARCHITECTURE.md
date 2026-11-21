@@ -57,7 +57,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Position model | `(blockIndex, charOffset)` anchor, not page number | Survives re-pagination (rotation, future font settings) |
 | Storage | Imported file copied to `filesDir/books/<sha256>.fb2[.zip]`, cover to `filesDir/covers/<sha256>.<ext>`; metadata in Room | File-picker URI permissions can be revoked; a private copy is reliable |
 | Duplicates | Same SHA-256 of file content = same book (unique index) | Re-importing a renamed copy must not duplicate the book |
-| DB migrations | Real migrations (`MIGRATION_1_2`: position columns); destructive fallback kept as a safety net until the `M1` tag | The tablet's library already holds the PM's own books |
+| DB migrations | Every schema change ships a migration (`MIGRATION_1_2`: position columns); no destructive fallback since `M1` | Users' libraries must survive app updates |
 | Reading position | Stored per book as an anchor (`positionBlock`, `positionChar`), saved on each page turn on a serial app-wide scope | Independent of page size; the last write is not lost when the reader closes |
 | Dependency injection | Manual `AppContainer` in the `Application` | Small app; no DI framework needed yet |
 | Threading | Coroutines; parsing and pagination off the main thread | Large books (3–5 MB) must not block the UI |
