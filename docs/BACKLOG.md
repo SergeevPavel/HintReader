@@ -20,7 +20,7 @@ Priority is set by the PM when a milestone is planned.
 | B-7 | Footnote popups | feature | done | — |
 | B-8 | Upgrade the toolchain | tech debt | done | — |
 | B-9 | No dot at the end of the loading progress bar | bug | done | — |
-| B-10 | Page-turn animation on swipe | feature | planned | — |
+| B-10 | Page-turn animation on swipe | feature | done | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | done | — |
 | B-12 | Settings screen, starting with the colour theme | feature | done | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
@@ -175,7 +175,7 @@ the end; the library's import progress bar has no dot either.
 
 ## B-10 · Page-turn animation on swipe
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** A swipe switches pages instantly; the page does not follow the finger. M1

@@ -42,6 +42,18 @@ Paragraphs whose worst word gap would be stretched by more than 2.5 em are set r
 At 1.5 em it would have been ~15 % on the phone; ordinary prose there stretches gaps up to
 ~2 em on lines of 2–3 words.
 
+### Page-turn animation (T10, B-10) — tablet, War and Peace vol. 4, 10 turns
+
+`dumpsys gfxinfo` over 10 swipes of 700 px / 400 ms:
+
+| Drawing | Frames | Janky | 50th / 90th / 95th / 99th percentile |
+|---|---|---|---|
+| Both pages redrawn every frame | 388 | 18.3 % | 11 / 18 / 20 / 24 ms |
+| Each page in its own graphics layer | 397 | 3.8 % | 9 / 14 / 15 / 30 ms |
+
+The remaining slow frames (≈ 1.5 per turn) come when a turn has finished and the new neighbour
+page is drawn; the page is at rest then.
+
 ## Findings
 
 By: C = found by Claude, PM = reported by the PM.

@@ -2,6 +2,8 @@ package com.hintreader.app.ui.reader
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,6 +56,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,16 +68,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,7 +118,9 @@ import kotlinx.coroutines.launch
 private val HorizontalMargin = 40.dp
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
-private val SwipeThreshold = 48.dp
+/** A release faster than this turns the page even after a short drag (B-10). */
+private val FlingVelocity = 600.dp
+private const val TURN_MILLIS = 220
 
 /** Note marks are small superscripts: taps this close to one still open the note (B-7). */
 private val NoteTouchSlop = 20.dp
@@ -358,7 +368,7 @@ private fun PageContent(
     val density = LocalDensity.current
     val left = with(density) { HorizontalMargin.toPx() }
     val top = with(density) { TopMargin.toPx() }
-    val threshold = with(density) { SwipeThreshold.toPx() }
+    val flingVelocity = with(density) { FlingVelocity.toPx() }
     val next by rememberUpdatedState(onNext)
     val previous by rememberUpdatedState(onPrevious)
     val toggle by rememberUpdatedState(onToggleBars)
@@ -368,21 +378,68 @@ private fun PageContent(
     val currentRenderer by rememberUpdatedState(renderer)
     val noteSlop = with(density) { NoteTouchSlop.toPx() }
 
+    // Slide page turn (B-10): the page follows the finger; [turnOffset] is relative to the page
+    // [turnBase]. When a turn completes, the next/previous page is already shown at rest, so
+    // the screen does not change when the reader's page index catches up.
+    val currentState by rememberUpdatedState(state)
+    var turnOffset by remember { mutableFloatStateOf(0f) }
+    var turnBase by remember { mutableIntStateOf(state.pageIndex) }
+    var animating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(state.pageIndex) {
+        if (!animating) {
+            turnBase = state.pageIndex
+            turnOffset = 0f
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
-        Canvas(
+        Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .clipToBounds()
                 .pointerInput(Unit) {
-                    var total = 0f
+                    val velocity = VelocityTracker()
+                    fun settle(target: Float, then: () -> Unit = {}) {
+                        animating = true
+                        scope.launch {
+                            animate(turnOffset, target, animationSpec = tween(TURN_MILLIS)) { value, _ -> turnOffset = value }
+                            then()
+                            animating = false
+                            if (currentState.pageIndex != turnBase) {
+                                turnBase = currentState.pageIndex
+                                turnOffset = 0f
+                            }
+                        }
+                    }
                     detectHorizontalDragGestures(
-                        onDragStart = { total = 0f },
+                        onDragStart = { velocity.resetTracking() },
+                        onDragCancel = { if (!animating) settle(0f) },
                         onDragEnd = {
-                            if (total <= -threshold) next() else if (total >= threshold) previous()
+                            if (animating) return@detectHorizontalDragGestures
+                            val s = currentState
+                            val hasNext = s.pageIndex < s.pagination.pageCount - 1
+                            val hasPrevious = s.pageIndex > 0
+                            val width = size.width.toFloat()
+                            when (pageTurn(turnOffset, velocity.calculateVelocity().x, width, flingVelocity)) {
+                                Turn.Next -> if (hasNext) settle(-width) { next() } else settle(0f)
+                                // No previous page yet (first pages of a first open): queued.
+                                Turn.Previous -> if (hasPrevious) settle(width) { previous() } else settle(0f) { previous() }
+                                Turn.Stay -> settle(0f)
+                            }
                         },
                     ) { change, dx ->
                         change.consume()
-                        total += dx
+                        velocity.addPosition(change.uptimeMillis, change.position)
+                        if (animating) return@detectHorizontalDragGestures
+                        val s = currentState
+                        turnBase = s.pageIndex
+                        turnOffset = dragOffset(
+                            turnOffset, dx, size.width.toFloat(),
+                            hasNext = s.pageIndex < s.pagination.pageCount - 1,
+                            hasPrevious = s.pageIndex > 0,
+                        )
                     }
                 }
                 .pointerInput(Unit) {
@@ -395,8 +452,23 @@ private fun PageContent(
                     }
                 },
         ) {
-            drawIntoCanvas { canvas ->
-                canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, page) }
+            // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
+            // only move the layers. The neighbours are laid out and drawn before a drag starts.
+            for (delta in -1..1) {
+                val index = state.pageIndex + delta
+                val shown = state.pagination.pages.getOrNull(index) ?: continue
+                key(index) {
+                    Canvas(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val offset = if (turnBase == state.pageIndex) turnOffset else 0f
+                                translationX = offset + delta * size.width
+                            },
+                    ) {
+                        drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                    }
+                }
             }
         }
         Footer(
