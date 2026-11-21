@@ -22,7 +22,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,11 +66,22 @@ import com.bookreader.app.reader.layout.PageRenderer
 import com.bookreader.app.reader.style.chapterAt
 import kotlin.math.abs
 
+/**
+ * Reading colours (Lingva-like): soft grey text on near-black, or dark text on warm paper.
+ * Pure black/white text is avoided for comfort in long reading.
+ */
+private data class ReaderColors(val background: Color, val text: Color)
+
+@Composable
+private fun readerColors(): ReaderColors =
+    if (isSystemInDarkTheme()) ReaderColors(Color(0xFF121212), Color(0xFFCDCDCD))
+    else ReaderColors(Color(0xFFFAF7F0), Color(0xFF262626))
+
 /** Page layout constants (dp/sp); see [PageGeometry]. */
 private val HorizontalMargin = 40.dp
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
-private val TextSize = 20.sp
+private val TextSize = 18.sp
 private val SwipeThreshold = 48.dp
 
 /**
@@ -87,7 +101,8 @@ fun ReaderScreen(
 
     val density = LocalDensity.current
     // Surface sets the content color (onBackground) for all texts of the reader.
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    val colors = readerColors()
+    Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize()) {
     Box(
         Modifier
             .fillMaxSize()
@@ -132,7 +147,7 @@ private fun PageContent(
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
 ) {
-    val textColor = MaterialTheme.colorScheme.onBackground.toArgb()
+    val textColor = LocalContentColor.current.toArgb()
     val renderer = remember(state.book, state.geometry, textColor) { PageRenderer(state.book, state.geometry, textColor) }
     val page = state.pagination.pages[state.pageIndex]
     val density = LocalDensity.current
@@ -192,7 +207,7 @@ private fun Footer(chapter: String, position: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         val style = MaterialTheme.typography.labelMedium
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        val color = LocalContentColor.current.copy(alpha = 0.6f)
         Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
         Text(position, style = style, color = color, maxLines = 1)

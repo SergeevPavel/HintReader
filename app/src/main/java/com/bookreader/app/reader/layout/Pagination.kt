@@ -23,7 +23,7 @@ data class PageGeometry(
     val textSizePx: Float,
     val density: Float,
     val locale: Locale = Locale.getDefault(),
-    val lineSpacingMultiplier: Float = 1.15f,
+    val lineSpacingMultiplier: Float = 1.35f,
 ) {
     /** `em` → px (1 em = base text size). */
     fun em(value: Float): Int = (value * textSizePx).roundToInt()
