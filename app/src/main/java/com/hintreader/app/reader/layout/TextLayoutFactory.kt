@@ -8,9 +8,9 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.LeadingMarginSpan
+import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
-import android.text.style.StyleSpan
 import android.text.style.SubscriptSpan
 import android.text.style.SuperscriptSpan
 import android.text.style.TypefaceSpan
@@ -26,7 +26,7 @@ import com.hintreader.app.reader.style.TextBlock
 class TextLayoutFactory(
     private val geometry: PageGeometry,
     private val textColor: Int = 0xFF000000.toInt(),
-    private val baseTypeface: Typeface = Typeface.SERIF,
+    private val faces: FontFaces = ReaderFonts.faces(geometry.fontId),
 ) {
     private data class PaintKey(val scale: Float, val bold: Boolean, val italic: Boolean)
 
@@ -40,6 +40,7 @@ class TextLayoutFactory(
                 text.setSpan(what, span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
+        applyFaces(text, block)
         if (style.firstLineIndentEm > 0f || style.hangingIndentEm > 0f) {
             val margin = LeadingMarginSpan.Standard(geometry.em(style.firstLineIndentEm), geometry.em(style.hangingIndentEm))
             text.setSpan(margin, 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
@@ -114,19 +115,37 @@ class TextLayoutFactory(
             textSize = geometry.textSizePx * style.fontScale
             color = textColor
             textLocale = geometry.locale
-            val typefaceStyle = when {
-                style.bold && style.italic -> Typeface.BOLD_ITALIC
-                style.bold -> Typeface.BOLD
-                style.italic -> Typeface.ITALIC
-                else -> Typeface.NORMAL
-            }
-            typeface = Typeface.create(baseTypeface, typefaceStyle)
+            typeface = faces.get(style.bold, style.italic)
         }
     }
 
+    /**
+     * Bold/italic runs get the matching face of the reading font (the real bold and italic
+     * files of bundled fonts, not synthesized ones): each run's style is the block's plus the
+     * spans covering it.
+     */
+    private fun applyFaces(text: SpannableString, block: TextBlock) {
+        val marks = block.spans.filter { it.style == SpanStyle.Bold || it.style == SpanStyle.Italic }
+        if (marks.isEmpty()) return
+        val cuts = (marks.flatMap { listOf(it.start, it.end) } + 0 + text.length).distinct().sorted()
+        for ((from, to) in cuts.zipWithNext()) {
+            if (from >= to) continue
+            val covering = marks.filter { it.start <= from && it.end >= to }
+            val bold = block.style.bold || covering.any { it.style == SpanStyle.Bold }
+            val italic = block.style.italic || covering.any { it.style == SpanStyle.Italic }
+            if (bold == block.style.bold && italic == block.style.italic) continue
+            text.setSpan(FaceSpan(faces.get(bold, italic)), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    /** Sets the typeface of a run (TypefaceSpan(Typeface) needs API 28). */
+    private class FaceSpan(private val face: Typeface) : MetricAffectingSpan() {
+        override fun updateMeasureState(paint: TextPaint) { paint.typeface = face }
+        override fun updateDrawState(paint: TextPaint) { paint.typeface = face }
+    }
+
     private fun SpanStyle.toAndroidSpans(): List<Any> = when (this) {
-        SpanStyle.Bold -> listOf(StyleSpan(Typeface.BOLD))
-        SpanStyle.Italic -> listOf(StyleSpan(Typeface.ITALIC))
+        SpanStyle.Bold, SpanStyle.Italic -> emptyList() // see applyFaces
         SpanStyle.Strikethrough -> listOf(StrikethroughSpan())
         SpanStyle.Subscript -> listOf(SubscriptSpan(), RelativeSizeSpan(SCRIPT_SCALE))
         SpanStyle.Superscript -> listOf(SuperscriptSpan(), RelativeSizeSpan(SCRIPT_SCALE))

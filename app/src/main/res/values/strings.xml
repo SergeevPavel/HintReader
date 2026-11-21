@@ -23,4 +23,12 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">Device</string>
     <string name="theme_system_hint">Device: follows the dark mode of the device</string>
+    <string name="settings_font_size">Font size</string>
+    <string name="settings_font">Font</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_sans">Sans</string>
+    <string name="settings_preview_text">— Eh bien, mon prince. Gênes et Lucques ne sont plus que des apanages, des поместья, de la famille Buonaparte. Князь Василий говорил всегда лениво, как актер говорит роль старой пиесы.</string>
+    <string name="reading_settings_title">Reading settings</string>
+    <string name="all_settings">All settings</string>
+    <string name="close">Close</string>
 </resources>

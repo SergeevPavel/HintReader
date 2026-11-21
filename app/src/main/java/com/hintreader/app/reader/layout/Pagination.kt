@@ -1,5 +1,6 @@
 package com.hintreader.app.reader.layout
 
+import com.hintreader.app.settings.FontIds
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -24,6 +25,8 @@ data class PageGeometry(
     val density: Float,
     val locale: Locale = Locale.getDefault(),
     val lineSpacingMultiplier: Float = 1.35f,
+    /** Reading font (`FontIds` / `ReaderFonts`). */
+    val fontId: String = FontIds.DEFAULT,
 ) {
     /** `em` → px (1 em = base text size). */
     fun em(value: Float): Int = (value * textSizePx).roundToInt()

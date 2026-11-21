@@ -167,4 +167,23 @@ class ReadingPositionTest {
         assertEquals("pagination from the cache", 3, open(portrait, cache).ready.pagination.pageCount)
         dir.deleteRecursively()
     }
+
+    /** Changing the text size or font while reading re-paginates and keeps the reading position (T6a). */
+    @Test
+    fun textSettingsChangeKeepsThePosition() {
+        bookId = importBook()
+        val vm = open(portrait)
+        turn(vm, 10)
+        val anchor = vm.ready.pagination.pages[vm.ready.pageIndex].start
+        for (g in listOf(portrait.copy(textSizePx = 56f), portrait.copy(textSizePx = 28f, fontId = "pt-serif"))) {
+            runBlocking {
+                withContext(Dispatchers.Main) { vm.onGeometry(g) }
+                withTimeout(30_000) { vm.state.first { it is ReaderState.Ready && it.complete && it.geometry.textSizePx == g.textSizePx } }
+            }
+            val pages = vm.ready.pagination.pages
+            val page = pages[vm.ready.pageIndex]
+            val next = pages.getOrNull(vm.ready.pageIndex + 1)
+            assertTrue("$g: the page holds the reading position", page.start <= anchor && (next == null || anchor < next.start))
+        }
+    }
 }

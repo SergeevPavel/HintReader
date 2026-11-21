@@ -24,7 +24,7 @@ Priority is set by the PM when a milestone is planned.
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | done | — |
 | B-12 | Settings screen, starting with the colour theme | feature | done | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
-| B-14 | Adjustable font size and font family | feature | planned | — |
+| B-14 | Adjustable font size and font family | feature | done | — |
 | B-15 | Go to any place in the book | feature | planned | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-17 | Reading progress in the library | feature | planned | — |
@@ -246,7 +246,7 @@ small size next to other reader apps.
 
 ## B-14 · Adjustable font size and font family
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** Text is fixed at 18 sp. Readers need larger or smaller text depending on the

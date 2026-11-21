@@ -46,6 +46,7 @@ class PaginationCacheTest {
         cache().save("hash", geometry, book, pagination)
         assertNull("text size", cache().load("hash", geometry.copy(textSizePx = 40f), book))
         assertNull("page size", cache().load("hash", geometry.copy(heightPx = 900), book))
+        assertNull("font", cache().load("hash", geometry.copy(fontId = "literata"), book))
         assertNull("new app install", cache("app2-android1").load("hash", geometry, book))
         assertNull("other book", cache().load("other", geometry, book))
         assertNull("restyled book", cache().load("hash", geometry, book.copy(blocks = book.blocks.dropLast(1))))

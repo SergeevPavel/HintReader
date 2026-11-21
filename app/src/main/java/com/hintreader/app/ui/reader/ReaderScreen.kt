@@ -1,12 +1,16 @@
 package com.hintreader.app.ui.reader
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,54 +19,49 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import com.hintreader.app.reader.layout.TocItem
-import com.hintreader.app.reader.layout.currentTocIndex
-import com.hintreader.app.reader.layout.tableOfContents
-import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -71,6 +70,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -85,26 +85,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hintreader.app.R
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PageRenderer
+import com.hintreader.app.reader.layout.TocItem
+import com.hintreader.app.reader.layout.currentTocIndex
+import com.hintreader.app.reader.layout.tableOfContents
 import com.hintreader.app.reader.style.chapterAt
+import com.hintreader.app.settings.TextSettings
+import com.hintreader.app.settings.ThemeMode
+import com.hintreader.app.ui.settings.ReadingSettingsControls
+import com.hintreader.app.ui.settings.SettingsViewModel
 import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlin.math.abs
-
-/**
- * Reading colours, chosen by the PM from candidates on the tablet (B-11): dim grey on dark grey
- * (5.9:1) and sepia (8.4:1). Softer than plain dark/light themes for long reading.
- */
-private data class ReaderColors(val background: Color, val text: Color)
-
-@Composable
-private fun readerColors(): ReaderColors =
-    if (LocalDarkTheme.current) ReaderColors(Color(0xFF232323), Color(0xFF9E9E9E))
-    else ReaderColors(Color(0xFFF2E7D3), Color(0xFF4A3F33))
+import kotlinx.coroutines.launch
 
 /** Page layout constants (dp/sp); see [PageGeometry]. */
 private val HorizontalMargin = 40.dp
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
-private val TextSize = 18.sp
 private val SwipeThreshold = 48.dp
 private val TocPanelWidth = 400.dp
 
@@ -121,6 +117,11 @@ fun ReaderScreen(
     viewModel: ReaderViewModel = viewModel(factory = ReaderViewModel.Factory, key = "reader-$bookId"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
+    val textSettings by settings.text.collectAsStateWithLifecycle()
+    val theme by settings.theme.collectAsStateWithLifecycle()
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var pageArea by remember { mutableStateOf<IntSize?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -128,6 +129,12 @@ fun ReaderScreen(
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
     val density = LocalDensity.current
+    // (Re)paginate when the page area or the text settings change; the reading position is kept.
+    LaunchedEffect(pageArea, textSettings) {
+        val area = pageArea ?: return@LaunchedEffect
+        val text = textSettings ?: return@LaunchedEffect
+        viewModel.onGeometry(geometryFor(area, density, text))
+    }
     // Surface sets the content color (onBackground) for all texts of the reader.
     val colors = readerColors()
     Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize()) {
@@ -151,7 +158,7 @@ fun ReaderScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .onSizeChanged { size -> viewModel.onGeometry(geometryFor(size, density)) },
+            .onSizeChanged { size -> pageArea = size },
     ) {
         when (val s = state) {
             is ReaderState.Loading -> LoadingContent(s)
@@ -169,11 +176,60 @@ fun ReaderScreen(
                 onBack = onBack,
                 tocEnabled = (state as? ReaderState.Ready)?.complete == true,
                 onToc = { scope.launch { drawerState.open() } },
-                onSettings = onSettings,
+                onSettings = {
+                    barsVisible = false
+                    settingsOpen = true
+                },
+            )
+        }
+        val text = textSettings
+        val mode = theme
+        if (settingsOpen && text != null && mode != null) {
+            ReadingSettingsSheet(
+                text = text,
+                theme = mode,
+                settings = settings,
+                onAllSettings = {
+                    settingsOpen = false
+                    onSettings()
+                },
+                onClose = { settingsOpen = false },
             )
         }
     }
     }
+    }
+}
+
+/**
+ * Reading settings over the lower part of the page (M2 T6a): the page stays visible above and
+ * re-flows at once on every change. No scrim, so the page is seen as it will be read.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReadingSettingsSheet(
+    text: TextSettings,
+    theme: ThemeMode,
+    settings: SettingsViewModel,
+    onAllSettings: () -> Unit,
+    onClose: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        // No half-open state: the sheet is short.
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        scrimColor = Color.Transparent,
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.reading_settings_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close)) }
+            }
+            ReadingSettingsControls(text, theme, settings::setFontSize, settings::setFont, settings::setTheme)
+            TextButton(onClick = onAllSettings, modifier = Modifier.padding(top = 8.dp)) {
+                Text(stringResource(R.string.all_settings) + " ›")
+            }
+        }
     }
 }
 
@@ -254,12 +310,13 @@ private fun stateTitle(state: ReaderState) = when (state) {
     is ReaderState.Ready -> state.title
 }
 
-private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density): PageGeometry = with(density) {
+private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density, text: TextSettings): PageGeometry = with(density) {
     PageGeometry(
         widthPx = size.width - 2 * HorizontalMargin.roundToPx(),
         heightPx = size.height - TopMargin.roundToPx() - FooterHeight.roundToPx(),
-        textSizePx = TextSize.toPx(),
+        textSizePx = text.fontSizeSp.sp.toPx(),
         density = this.density,
+        fontId = text.fontId,
     )
 }
 

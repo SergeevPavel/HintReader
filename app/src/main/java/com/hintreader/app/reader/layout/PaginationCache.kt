@@ -72,7 +72,7 @@ class PaginationCache(
     }
 
     private fun key(g: PageGeometry): String =
-        "$FORMAT|$environment|${g.widthPx}x${g.heightPx}|${g.textSizePx}|${g.density}|${g.locale.toLanguageTag()}|${g.lineSpacingMultiplier}"
+        "$FORMAT|$environment|${g.widthPx}x${g.heightPx}|${g.textSizePx}|${g.density}|${g.locale.toLanguageTag()}|${g.lineSpacingMultiplier}|${g.fontId}"
 
     private fun fileFor(bookHash: String, key: String): File {
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())

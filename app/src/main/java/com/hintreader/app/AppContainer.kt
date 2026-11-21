@@ -6,6 +6,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.PaginationCache
+import com.hintreader.app.reader.layout.ReaderFonts
 import com.hintreader.app.settings.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,7 @@ class HintReaderApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ReaderFonts.init(this)
         container = AppContainer(this)
     }
 }

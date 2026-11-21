@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -37,11 +38,25 @@ class Settings(context: Context) {
 
     val theme: Flow<ThemeMode> = store.data.map { ThemeMode.parse(it[THEME]) }.distinctUntilChanged()
 
+    val text: Flow<TextSettings> = store.data
+        .map { TextSettings(FontSizes.coerce(it[FONT_SIZE]), FontIds.coerce(it[FONT])) }
+        .distinctUntilChanged()
+
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[THEME] = mode.name }
     }
 
+    suspend fun setFontSize(sp: Int) {
+        store.edit { it[FONT_SIZE] = FontSizes.coerce(sp) }
+    }
+
+    suspend fun setFont(id: String) {
+        store.edit { it[FONT] = FontIds.coerce(id) }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme")
+        val FONT_SIZE = intPreferencesKey("fontSize")
+        val FONT = stringPreferencesKey("font")
     }
 }
