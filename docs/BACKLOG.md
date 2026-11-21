@@ -11,24 +11,35 @@ Priority is set by the PM when a milestone is planned.
 
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
-| B-1 | Open large books faster | improvement | open | — |
-| B-2 | Stable reading positions across app updates | bug | open | — |
-| B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | open | — |
-| B-4 | Phone-width layout polish | improvement | open | — |
-| B-5 | Nested levels in the table of contents | feature | open | — |
-| B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
-| B-7 | Footnote popups | feature | open | — |
-| B-8 | Upgrade the toolchain | tech debt | open | — |
-| B-9 | No dot at the end of the loading progress bar | bug | open | — |
-| B-10 | Page-turn animation on swipe | feature | open | — |
-| B-11 | Softer reading contrast, especially in the dark theme | improvement | open | — |
-| B-12 | Settings screen, starting with the colour theme | feature | open | — |
+| B-1 | Open large books faster | improvement | planned | — |
+| B-2 | Stable reading positions across app updates | bug | planned | — |
+| B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | planned | — |
+| B-4 | Phone-width layout polish | improvement | planned | — |
+| B-5 | Nested levels in the table of contents | feature | planned | — |
+| B-6 | "Back to page N" after a table-of-contents jump | feature | planned | — |
+| B-7 | Footnote popups | feature | planned | — |
+| B-8 | Upgrade the toolchain | tech debt | planned | — |
+| B-9 | No dot at the end of the loading progress bar | bug | planned | — |
+| B-10 | Page-turn animation on swipe | feature | planned | — |
+| B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
+| B-12 | Settings screen, starting with the colour theme | feature | planned | — |
+| B-13 | Distinguishable app icon | feature | planned | — |
+| B-14 | Adjustable font size | feature | planned | — |
+| B-15 | Go to any place in the book | feature | planned | — |
+| B-16 | Bookmarks | feature | planned | — |
+| B-17 | Reading progress in the library | feature | planned | — |
+| B-18 | Open FB2 files from other apps | feature | planned | — |
+| B-19 | Book details | feature | planned | — |
+| B-20 | Installable release build | tech debt | proposed | — |
+| B-21 | Keep the screen on while reading | improvement | proposed | — |
+| B-22 | Turn pages by tapping the page edges | feature | proposed | — |
+| B-23 | Search and sort in the library | feature | proposed | — |
 
 ---
 
 ## B-1 · Open large books faster
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F2, 2026-11-21
 
 **Problem.** The reader opens a book only after the whole book is paginated: 2–4 s for real
@@ -43,7 +54,7 @@ numbers and the table of contents work once pagination finishes.
 
 ## B-2 · Stable reading positions across app updates
 
-- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F11, 2026-11-21
 
 **Problem.** Saved positions are block indices of the styled book. App updates that change how
@@ -58,7 +69,7 @@ saved position still opens at the same text.
 
 ## B-3 · Correct chapter name in the footer for bold-paragraph titles
 
-- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F12 (PM: a real issue), 2026-11-21
 
 **Problem.** In books whose chapter titles are bold paragraphs instead of `<title>` (e.g.
@@ -73,7 +84,7 @@ corpus books are unchanged (`CorpusTest`).
 
 ## B-4 · Phone-width layout polish
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F6, 2026-11-21
 
 **Problem.** On a phone, short justified lines (front matter) stretch widely and long verses
@@ -87,7 +98,7 @@ stretched short lines and indented verse continuations.
 
 ## B-5 · Nested levels in the table of contents
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
 
 **Problem.** The table of contents shows top-level chapters only; parts → chapters structures
@@ -100,7 +111,7 @@ at every level.
 
 ## B-6 · "Back to page N" after a table-of-contents jump
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 T9 PM decision (no way back in M1), 2026-11-21
 
 **Problem.** After jumping to a chapter there is no way to return to where the reader was.
@@ -112,7 +123,7 @@ the reader turns a page or dismisses it.
 
 ## B-7 · Footnote popups
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** Claude, after M1 F9, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** Footnote marks are shown, but the notes can only be read at the end of the book.
@@ -124,7 +135,7 @@ the reader turns a page or dismisses it.
 
 ## B-8 · Upgrade the toolchain
 
-- **Status:** open · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 T0 scaffolding (versions taken from the local cache), 2026-11-20
 
 **Problem.** Gradle 8.13, AGP 8.11.1, Kotlin 2.0.21 and Compose BOM 2024.09.00 were chosen
@@ -136,7 +147,7 @@ because they were cached locally; they are about a year old.
 
 ## B-9 · No dot at the end of the loading progress bar
 
-- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** PM report, 2026-11-21
 
 **Problem.** The progress bar shown while a book is being prepared ("Preparing pages…") draws a
@@ -152,7 +163,7 @@ the end; the library's import progress bar has no dot either.
 
 ## B-10 · Page-turn animation on swipe
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** A swipe switches pages instantly; the page does not follow the finger. M1
@@ -171,7 +182,7 @@ and saved position change only for completed turns.
 
 ## B-11 · Softer reading contrast, especially in the dark theme
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** The reader's themes are too contrasty. The light theme is almost fine; the dark
@@ -191,7 +202,7 @@ the chosen values and their contrast ratios are recorded in `docs/ARCHITECTURE.m
 
 ## B-12 · Settings screen, starting with the colour theme
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** The app has no settings. The colour theme always follows the device's dark mode
@@ -209,3 +220,171 @@ tunes. Entry point, layout and wording go into the design proposal when the item
 **Done when.** On the tablet, with the device in light mode, choosing Dark turns the library
 and an open book dark at once; the choice survives an app restart; Same as device follows a
 change of the device's dark mode without restarting the app.
+
+## B-13 · Distinguishable app icon
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** The app has no launcher icon of its own: it shows Android's default icon, which is
+easy to confuse with other apps and debug builds.
+
+**Proposal.** An adaptive icon (foreground + background layers, monochrome layer for themed
+icons) that says "book + hint", e.g. an open book with a small speech-bubble or a highlighted
+word. Two or three sketches shown to the PM first; the chosen one drawn as vector drawables.
+
+**Done when.** The tablet's launcher and recents show the new icon; it is recognisable at
+small size next to other reader apps.
+
+## B-14 · Adjustable font size
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** Text is fixed at 18 sp. Readers need larger or smaller text depending on the
+device, the book and their eyes.
+
+**Proposal.** A font size setting (Settings screen, [B-12](#b-12--settings-screen-starting-with-the-colour-theme), and a quick control in the
+reader menu) in steps around today's 18 sp. Changing it re-paginates and keeps the reading
+position (anchors already survive re-pagination). Line spacing and margins may follow as
+further settings (PM decision when planned). Revisits the M1 "no font settings" decision.
+
+**Done when.** On the tablet, changing the font size while reading re-paginates, the page
+still starts at the same text, and the size survives an app restart.
+
+## B-15 · Go to any place in the book
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** The only ways to move through a book are page-by-page swipes and the table of
+contents. Jumping to the middle of a long book, or to a page number, is impossible.
+
+**Proposal.** A progress slider in the reader's bottom bar (shown with the top bar) with the
+page number under the thumb while dragging, plus "Go to page N" by tapping the page number.
+Every jump (slider, page number, TOC, footnote, bookmark) offers "Back to page N"
+([B-6](#b-6--back-to-page-n-after-a-table-of-contents-jump)).
+
+**Done when.** On War and Peace vol. 4 the slider and "Go to page" reach any page; the saved
+position follows; "Back" returns to the page before the jump.
+
+## B-16 · Bookmarks
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** A reader cannot mark a place to come back to; only the last reading position is
+kept.
+
+**Proposal.** Add a bookmark for the current page from the reader menu; a bookmark list
+(next to the table of contents) shows each one with its chapter, page number and the first
+words of the page; tap to jump, swipe or long-press to delete. Bookmarks store stable positions,
+so they need [B-2](#b-2--stable-reading-positions-across-app-updates) first.
+
+**Done when.** Add three bookmarks, restart the app, change the font size: all three are
+listed and open at their text; deleting one removes it.
+
+## B-17 · Reading progress in the library
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** The library shows title, author and cover, but not how far each book has been
+read; started and finished books look the same as new ones.
+
+**Proposal.** Each book row shows its progress (e.g. a thin bar and "34 %", or "Finished").
+Progress = position in the book's text, so it does not depend on page size and is known
+without paginating the book.
+
+**Done when.** After reading a few pages of a book and returning to the library, its row shows
+the new percentage; a book read to the last page shows as finished.
+
+## B-18 · Open FB2 files from other apps
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** Books can be added only from the library's + button. Opening an `.fb2` from a
+file manager, a browser download or a messenger does not offer HintReader.
+
+**Proposal.** Register for `ACTION_VIEW` (and `ACTION_SEND`) on FB2 MIME types and file
+extensions (`.fb2`, `.fb2.zip`; file managers report them inconsistently). The file is
+imported like any other (duplicates detected) and opened in the reader.
+
+**Done when.** On the tablet, tapping an `.fb2` and an `.fb2.zip` in the file manager offers
+HintReader; the book opens; doing it again opens the same library entry (no duplicate).
+
+## B-19 · Book details
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, M2 planning, 2026-11-21
+
+**Problem.** The library row shows little about a book; the annotation, genres and language
+are parsed but never shown.
+
+**Proposal.** A details screen opened from the library (long-press menu or an info action):
+large cover, title, authors, series, annotation, genres, language, file size and added date;
+translator and publisher / year need small parser additions (`title-info`, `publish-info`).
+Actions: Read, Delete.
+
+**Done when.** The details of a corpus book show its annotation and metadata; Read opens it at
+the saved position; Delete works as from the library.
+
+## B-20 · Installable release build
+
+- **Status:** proposed · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21
+
+**Problem.** The PM reads on a debug build: slower (no R8, debuggable), signed with the debug
+key, and the version never changes (`0.1.0`, code 1), so it is unclear which build is
+installed.
+
+**Proposal.** A signed release build (release key kept outside the repo), R8 enabled with keep
+rules checked on the device, version name/code bumped per milestone (`0.2.0` for M2); a
+`scripts/` command that builds and installs it. Debug tooling stays in the debug build only.
+
+**Done when.** The release APK installs on the tablet over nothing lost (library and positions
+kept), all M2 scenarios pass on it, and the version shows in the app (e.g. on the Settings
+screen).
+
+## B-21 · Keep the screen on while reading
+
+- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21
+
+**Problem.** While reading, the tablet's screen timeout dims and turns off the screen between
+page turns on slow pages.
+
+**Proposal.** Keep the screen on while the reader is in the foreground, with a timeout after
+the last interaction (e.g. 10 min) so a forgotten tablet still sleeps. Possibly a setting.
+
+**Done when.** On the tablet, with a 1-minute system timeout, the screen stays on for 5 minutes
+of reading without touches and turns off after the reader's timeout.
+
+## B-22 · Turn pages by tapping the page edges
+
+- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21
+
+**Problem.** Pages turn only by swipe; many readers expect taps on the left / right side of
+the page (and sometimes volume keys) to turn pages.
+
+**Proposal.** Tap zones (left third = back, right third = forward, middle = menu) and,
+optionally, volume keys. Must be designed together with tap-to-translate (M3): taps on words
+will be needed for translation.
+
+**Done when.** On the tablet, taps on the edges turn pages and do not conflict with word taps.
+
+## B-23 · Search and sort in the library
+
+- **Status:** proposed · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, M2 planning, 2026-11-21
+
+**Problem.** With many books the library is a single list ordered by last opened; there is no
+way to find a book by title or author.
+
+**Proposal.** A search field (title, author, series) and sort options (recent, title,
+author, series).
+
+**Done when.** With 50+ books, searching a part of a title or author finds them; sorting
+changes the order and is remembered.

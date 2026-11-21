@@ -21,5 +21,6 @@ scripts/device.sh smoke       # install + launch + screenshot + crash check
 | [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Baseline device, its setup, automated test loop (`scripts/device.sh`) |
 | [docs/EMULATOR.md](docs/EMULATOR.md) | Optional emulator setup |
 | [docs/milestones/M1.md](docs/milestones/M1.md) | Milestone #1: scope, tasks, status, definition of done; QA report: [M1-QA.md](docs/milestones/M1-QA.md) |
+| [docs/milestones/M2.md](docs/milestones/M2.md) | Milestone #2 (planning): stabilization and essential reader features |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Backlog: open work not yet in a milestone (index + one section per item) |
 | [CLAUDE.md](CLAUDE.md) | Working agreements: roles, workflow, git conventions |
