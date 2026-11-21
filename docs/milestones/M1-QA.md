@@ -70,7 +70,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F5 | Book title page before chapter 1 (also the cover) | C | By design, kept (PM) |
 | F6 | Phone width: short justified lines stretch; long verses wrap without hanging indent | C | → M2 |
 | F7 | Dark reading colours not checked (the tablet ignores `cmd uimode`) | C | PM check |
-| F8 | Unexpected `amp;` text in some English books | PM | **Open, must fix.** Hypothesis: double-escaped entities in the source (`&amp;amp;`) or an Android XML parser difference. Needs a sample (book, passage) |
+| F8 | Unexpected `amp;` text in some English books ("REGISTRY OF MISDEEDS amp; REDRESS", King) | PM | ✅ Fixed. Cause: the source file itself contains `amp;` without `&` (a converter bug; the file has no entities). Typography now repairs stand-alone `amp;` `quot;` `apos;` `lt;` `gt;` `nbsp;` (not inside words). Verified on the PM's book: 0 left |
 | F9 | Strange numbers after some names in War and Peace | PM | **Open, must fix.** Cause: footnote numbers stored as plain digits glued to words (`Charmant,61`). Options: superscript note marks or hide — PM to choose |
 | F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | PM | **Open, must fix.** Hypothesis: F1 recovery splitting paragraphs, or line breaks / empty lines in the source |
 | F11 | Saved positions are block indices: app updates changing how books split into blocks shift them | C | → M2 |

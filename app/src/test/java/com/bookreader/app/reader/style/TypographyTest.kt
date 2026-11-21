@@ -37,4 +37,19 @@ class TypographyTest {
         assertEquals("— Сейчас,$nbsp— прибавила она.", block.text)
         assertEquals("она", block.text.substring(block.spans.single().start, block.spans.single().end))
     }
+
+    @Test
+    fun entityNamesWithoutAmpersandAreRepaired() {
+        assertEquals("REGISTRY OF MISDEEDS & REDRESS", typography("REGISTRY OF MISDEEDS amp; REDRESS"))
+        assertEquals("said \"Hi!\" twice", typography("said quot;Hi!quot; twice"))
+        assertEquals("a < b > c", typography("a lt; b gt; c"))
+        // Limitation: right after a letter it is not repaired (indistinguishable from a word).
+        assertEquals("'quotedapos;", typography("apos;quotedapos;"))
+        assertEquals("${nbsp}x", typography("nbsp;x"))
+    }
+
+    @Test
+    fun entityLikeTextInsideWordsIsKept() {
+        assertEquals("camp; lamp; 5amp; &amp;", typography("camp; lamp; 5amp; &amp;"))
+    }
 }

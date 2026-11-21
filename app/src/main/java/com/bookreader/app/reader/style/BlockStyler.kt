@@ -278,16 +278,23 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
 private val ASCII_DASH = Regex("(?<=^|\\s)-{2,3}(?=\\s|$)")
 private val DASH_AFTER_SPACE = Regex(" ([—–])(?=\\s|$)")
 
+/** Entity names whose `&` was lost by a broken converter ("MISDEEDS amp; REDRESS"); not inside words. */
+private val BROKEN_ENTITY = Regex("(?<![\\p{L}\\p{N}&])(amp|quot|apos|lt|gt|nbsp);")
+private val BROKEN_ENTITY_CHARS = mapOf("amp" to "&", "quot" to "\"", "apos" to "'", "lt" to "<", "gt" to ">", "nbsp" to "\u00A0")
+
 /**
  * Book typography, as e-book converters do (e.g. Calibre's "smarten punctuation"):
  * - a stand-alone `--` / `---` (typewriter dash, common in lib.ru texts) becomes an em dash `—`;
- * - a dash is bound to the preceding word with a no-break space, so a line never starts with it.
+ * - a dash is bound to the preceding word with a no-break space, so a line never starts with it;
+ * - entity names left without their `&` by broken converters (`amp;`, `quot;`, …) become the
+ *   characters they stand for (M1 finding F8).
  * A dialogue dash at a paragraph start is not bound to the next word: Android stretches no-break
  * spaces when justifying, which made "— Word," a wide unbreakable unit; a break right after the
  * opening dash practically never happens.
  */
 internal fun typography(text: String): String {
-    var s = text.replace(ASCII_DASH, "—")
+    var s = text.replace(BROKEN_ENTITY) { BROKEN_ENTITY_CHARS.getValue(it.groupValues[1]) }
+    s = s.replace(ASCII_DASH, "—")
     s = s.replace(DASH_AFTER_SPACE, "\u00A0$1")
     return s
 }
