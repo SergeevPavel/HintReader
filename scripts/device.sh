@@ -27,6 +27,7 @@ Usage: scripts/device.sh <command> [args]
   push <file>...     copy test files (name must start with br_) to $DL
   pick <query>       tap "+", search the picker for <query>, pick the first result
   import <file>...   debug-only import without the picker; prints RESULT imported/duplicate/invalid
+  open <id>          open a book in the reader by library id
   tap <x> <y>        tap a screen point
   swipe <x1> <y1> <x2> <y2>  swipe
   back               press Back
@@ -59,12 +60,25 @@ expect_fg() {
 }
 
 cmd_check() {
-  local n; n=$(adb devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')
-  [[ "$n" == 1 ]] || { echo "Expected 1 connected device, found $n:"; adb devices; exit 1; }
+  # With several devices connected, select one with ANDROID_SERIAL=<serial> (standard adb variable).
+  if [[ -n "${ANDROID_SERIAL:-}" ]]; then
+    adb devices | awk 'NR>1 && $2=="device" {print $1}' | grep -qx "$ANDROID_SERIAL" \
+      || { echo "Device $ANDROID_SERIAL not connected:"; adb devices; exit 1; }
+  else
+    local n; n=$(adb devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')
+    [[ "$n" == 1 ]] || { echo "Expected 1 connected device, found $n (set ANDROID_SERIAL):"; adb devices; exit 1; }
+  fi
   adb shell dumpsys power | grep -q "mWakefulness=Awake" || { echo "Device screen is off — wake and unlock it"; exit 1; }
   echo "OK: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
 }
-cmd_install() { (cd "$ROOT" && ./gradlew -q :app:installDebug --console=plain) && echo "Installed"; }
+cmd_install() {
+  # Gradle installs on every connected device; with ANDROID_SERIAL install only there.
+  if [[ -n "${ANDROID_SERIAL:-}" ]]; then
+    (cd "$ROOT" && ./gradlew -q :app:assembleDebug --console=plain) && adb install -r "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null && echo "Installed"
+  else
+    (cd "$ROOT" && ./gradlew -q :app:installDebug --console=plain) && echo "Installed"
+  fi
+}
 cmd_start() {
   # Close a picker left open by a previous run before restarting the app.
   [[ "$(fg)" == "$PICKER_PKG" ]] && adb shell input keyevent KEYCODE_BACK && sleep 1
@@ -122,6 +136,11 @@ cmd_import() {
     if [[ "$after" -gt "$before" ]]; then echo "$line"; else echo "RESULT timeout: $name"; exit 1; fi
   done
 }
+cmd_open() {
+  # Opens a book in the reader by library id (as printed by `import`).
+  adb shell am start -n "$PKG/.MainActivity" --el bookId "${1:?book id}" >/dev/null 2>&1
+  sleep 1; expect_fg "$PKG"; echo "Opened book ${1}"
+}
 cmd_crashes() {
   local out; out=$(adb logcat -d -b crash | grep -v "^--------- beginning" || true)
   if [[ -n "$out" ]]; then echo "$out"; exit 1; else echo "No crashes"; fi
@@ -149,7 +168,7 @@ cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 
 c="${1:-}"; shift || true
 case "$c" in
-  check|install|start|shot|push|pick|import|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
+  check|install|start|shot|push|pick|import|open|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
   longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;

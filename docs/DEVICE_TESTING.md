@@ -78,6 +78,7 @@ to the app — "targets O+, restricted" in logcat.)
 | `shot <name>` | Screenshot to `build/device-shots/<name>.png` |
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |
 | `pick <query>` | Tap "+", search the system file picker for `<query>`, pick the first result |
+| `open <id>` | Open a book in the reader by library id (as printed by `import`) |
 | `import <file>...` | Debug-only import without the picker; prints `RESULT imported id=N` / `duplicate id=N` / `invalid` |
 | `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back` | Raw input (guarded, see below) |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
@@ -109,6 +110,9 @@ adb pull /sdcard/Android/data/com.bookreader.app/files/render-dump build/
 ```
 Pages are 1200×2000 with the content area outlined in pink.
 
+Several devices connected (e.g. tablet + emulator): select one with the standard adb variable,
+`ANDROID_SERIAL=<serial> scripts/device.sh ...` (`install` then installs only there).
+
 ## Test data
 - `testdata/device/` — files pushed to the device: `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
@@ -116,6 +120,9 @@ Pages are 1200×2000 with the content area outlined in pink.
   `br_cover.fb2` (real PNG cover, long title, series).
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
+- `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
+  `scripts/fetch-corpus.sh`; checked by `CorpusTest` (JVM, skipped if absent) and used for manual
+  QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
 
 ## Rules and known pitfalls
 - **Library order changes when a book is opened** (last opened first). Take tap positions from
