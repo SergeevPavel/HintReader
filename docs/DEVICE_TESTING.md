@@ -118,7 +118,8 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 `ANDROID_SERIAL=<serial> scripts/device.sh ...` (`install` then installs only there).
 
 ## Test data
-- `testdata/device/` — files pushed to the device: `br_test_cp1251.fb2` (Cyrillic,
+- `testdata/device/` — files pushed to the device: `br_long_note.fb2` (a short and a long
+  footnote, B-7), `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
   `br_cover.fb2` (real PNG cover, long title, series).
@@ -135,7 +136,7 @@ The library mixes the PM's own books with test books; ids are stable.
 | Ids | Books | Use in tests |
 |---|---|---|
 | 3 | PM's own book (HPMOR) | **Never open, turn pages or delete** |
-| 1, 2 | Test books (cover test, Война и мир test) | Free to use |
+| 1, 2, 8 | Test books (cover test, Война и мир test, long-note test `br_long_note.fb2`) | Free to use |
 | 4–7 | Corpus, imported by Claude in M2 (War and Peace vol. 1, vol. 4, Chekhov, Onegin) | Free to use unless the PM starts reading them — check `lastOpenedAt` |
 
 The table describes the library of `com.hintreader.app` (recreated after the rename on

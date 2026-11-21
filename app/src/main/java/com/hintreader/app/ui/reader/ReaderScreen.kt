@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -513,7 +514,7 @@ private fun SystemBars(visible: Boolean) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: () -> Unit) {
+internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: () -> Unit) {
     val blocks = remember(book, href) { book.note(href) }
     if (blocks == null) {
         LaunchedEffect(href) { onClose() } // a link without a note: nothing to show
@@ -526,6 +527,7 @@ private fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: 
         val family = rememberFontFamily(fontId ?: FontIds.DEFAULT)
         Column(
             Modifier
+                .testTag(NOTE_TAG)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp)
                 .padding(bottom = 32.dp),
@@ -545,3 +547,5 @@ private fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: 
     }
 }
 
+/** Test tag of the scrollable note text (UI tests). */
+internal const val NOTE_TAG = "note"
