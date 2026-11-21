@@ -74,4 +74,17 @@ class CorpusTest {
         }
         println(report)
     }
+
+    /** B-3: Chekhov's stories (all titled "Примечания" in the file) are named after their bold titles. */
+    @Test
+    fun chekhovChaptersAreNamedAfterTheStories() {
+        val file = books.firstOrNull { it.name.startsWith("br_ru_chekhov") }
+        assumeTrue("corpus not downloaded (scripts/fetch-corpus.sh)", file != null)
+        val styled = file!!.inputStream().buffered().use { BlockStyler().style(PullFb2Parser().parse(it)) }
+        val titles = styled.toc.map { it.title }
+        assertTrue(titles.toString(), titles.containsAll(listOf("НЕРВЫ", "ДАЧНИКИ", "ВЕДЬМА")))
+        // Left: the real notes section and "Брак через 10-15 лет", whose title paragraph has broken
+        // markup (stray `color=darkred>` text between the bold parts), so it is not all bold.
+        assertEquals(2, titles.count { it.equals("Примечания", ignoreCase = true) })
+    }
 }

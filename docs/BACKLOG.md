@@ -13,7 +13,7 @@ Priority is set by the PM when a milestone is planned.
 |---|---|---|---|---|
 | B-1 | Open large books faster | improvement | done | — |
 | B-2 | Stable reading positions across app updates | bug | done | — |
-| B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | planned | — |
+| B-3 | Correct chapter name in the footer for bold-paragraph titles | bug | done | — |
 | B-4 | Phone-width layout polish | improvement | planned | — |
 | B-5 | Nested levels in the table of contents | feature | planned | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
@@ -71,7 +71,7 @@ saved position still opens at the same text.
 
 ## B-3 · Correct chapter name in the footer for bold-paragraph titles
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M2
 - **Origin:** M1 QA finding F12 (PM: a real issue), 2026-11-21
 
 **Problem.** In books whose chapter titles are bold paragraphs instead of `<title>` (e.g.

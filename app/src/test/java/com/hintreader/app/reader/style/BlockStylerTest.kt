@@ -229,4 +229,31 @@ class BlockStylerTest {
         assertEquals(listOf(Role.SectionTitle, Role.Paragraph), styled.blocks.map { it.role })
         assertEquals(0, styled.toc.single().blockIndex)
     }
+
+    // ---- chapter names for placeholder titles (B-3) -----------------------------------
+
+    private fun story(title: String, lead: String) =
+        "<section><title><p>$title</p></title><empty-line/><p></p><empty-line/>$lead<empty-line/><p>Текст рассказа.</p></section>"
+
+    @Test
+    fun repeatedPlaceholderTitlesAreNamedByTheBoldLeadParagraph() {
+        val book = BlockStyler().style(parse(doc(
+            story("Примечания", "<p><strong>САПОГИ</strong></p>") +
+                story("Примечания", "<p><strong>Стража под стражей. <emphasis>(Сценка)</emphasis></strong></p>") +
+                story("Примечания", "<p><strong>НЕРВЫ</strong></p>"),
+        )))
+        assertEquals(listOf("САПОГИ", "Стража под стражей. (Сценка)", "НЕРВЫ"), book.toc.map { it.title })
+        assertEquals("the page still shows the file's title", 3, book.texts(Role.SectionTitle).count { it == "Примечания" })
+        assertEquals("НЕРВЫ", book.chapterAt(book.blocks.lastIndex))
+    }
+
+    @Test
+    fun distinctTitlesOrNonBoldLeadsAreKept() {
+        val two = BlockStyler().style(parse(doc(story("Примечания", "<p><strong>А</strong></p>") + story("Примечания", "<p><strong>Б</strong></p>"))))
+        assertEquals("fewer than 3 equal titles", listOf("Примечания", "Примечания"), two.toc.map { it.title })
+        val plain = BlockStyler().style(parse(doc((1..3).joinToString("") { story("* * *", "<p>Обычный абзац $it.</p>") })))
+        assertEquals("lead paragraph not bold", List(3) { "* * *" }, plain.toc.map { it.title })
+        val mixed = BlockStyler().style(parse(doc((1..3).joinToString("") { story("* * *", "<p><strong>Жирное</strong> и обычное.</p>") })))
+        assertEquals("lead paragraph only partly bold", List(3) { "* * *" }, mixed.toc.map { it.title })
+    }
 }

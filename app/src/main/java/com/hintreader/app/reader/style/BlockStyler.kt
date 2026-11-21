@@ -71,21 +71,24 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
             body.epigraphs.forEach(::emitEpigraph)
             // In a notes body, notes are short sections: no page break between them.
             val sectionDepth = if (isNotes) 2 else 1
-            for (section in body.sections) emitSection(section, sectionDepth, breakBefore = !isNotes)
+            val names = chapterNames(body.sections)
+            for (section in body.sections) emitSection(section, sectionDepth, breakBefore = !isNotes, names[section])
         }
 
-        private fun emitSection(section: Section, depth: Int, breakBefore: Boolean) {
+        /** [name]: the chapter name for the TOC and footer when it is not the title (see [chapterNames]). */
+        private fun emitSection(section: Section, depth: Int, breakBefore: Boolean, name: String? = null) {
             if (breakBefore && depth == 1) breakPage()
             val start = blocks.size
             section.title?.let { title ->
                 val index = emitTitle(title, sheet.sectionTitle(depth), Role.SectionTitle)
-                if (index != null) toc += TocEntry(title.plainText(), depth, index)
+                if (index != null) toc += TocEntry(name ?: title.plainText(), depth, index)
             }
             section.epigraphs.forEach(::emitEpigraph)
             section.image?.let(::emitImage)
             section.annotation.forEach(::emitBlock)
+            val names = chapterNames(section.content.filterIsInstance<Section>())
             for (block in section.content) {
-                if (block is Section) emitSection(block, depth + 1, breakBefore) else emitBlock(block)
+                if (block is Section) emitSection(block, depth + 1, breakBefore, names[block]) else emitBlock(block)
             }
             section.id?.let { id -> if (blocks.size > start) anchors.putIfAbsent(id, start) }
         }
@@ -274,6 +277,32 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
     walk(inlines)
     return text.toString() to spans.sortedWith(compareBy({ it.start }, { -it.end }))
 }
+
+/**
+ * Chapter names for sibling sections whose titles are a converter's placeholder (B-3): when 3+
+ * siblings share one title (az.lib.ru's Chekhov: every story is titled "Примечания") and a
+ * section starts with a short all-bold paragraph (the real title, "САПОГИ"), that paragraph names
+ * the chapter in the table of contents and the footer. The page itself is unchanged.
+ */
+internal fun chapterNames(sections: List<Section>): Map<Section, String> {
+    val titles = sections.map { it.title?.plainText()?.trim().orEmpty() }
+    val repeated = titles.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().filterValues { it >= 3 }.keys
+    if (repeated.isEmpty()) return emptyMap()
+    val names = java.util.IdentityHashMap<Section, String>()
+    for ((section, title) in sections.zip(titles)) {
+        if (title !in repeated) continue
+        val lead = section.content.asSequence()
+            .takeWhile { it is EmptyLine || it is Paragraph }
+            .filterIsInstance<Paragraph>()
+            .firstOrNull { flatten(it.inlines).first.isNotBlank() } ?: continue
+        val bold = lead.inlines.all { it is Styled && it.style == Styled.Style.Strong || it is Text && it.text.isBlank() }
+        val text = flatten(lead.inlines).first.replace(Regex("[\\s\u00A0]+"), " ").trim()
+        if (bold && text.length <= MAX_CHAPTER_NAME) names[section] = text
+    }
+    return names
+}
+
+private const val MAX_CHAPTER_NAME = 120
 
 // NBSP spelled out in the patterns: `\s` matches it on Android (ICU regex) but not on the JVM.
 
