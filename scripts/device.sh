@@ -29,7 +29,7 @@ Usage: scripts/device.sh <command> [args]
   import <file>...   debug-only import without the picker; prints RESULT imported/duplicate/invalid
   open <id>          open a book in the reader by library id
   tap <x> <y>        tap a screen point
-  swipe <x1> <y1> <x2> <y2>  swipe
+  swipe <x1> <y1> <x2> <y2> [ms]  swipe (default 300 ms; longer = a slow drag)
   back               press Back
   type <text>        type into the focused field, one character at a time
   longpress <x> <y>  long-press a screen point
@@ -172,7 +172,7 @@ c="${1:-}"; shift || true
 case "$c" in
   check|install|start|shot|push|pick|import|open|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
-  swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
+  swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" "${5:-300}" ;;
   longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
   type) expect_fg "${EXPECT:-$PKG}"; t="${1:?text}"; for ((i = 0; i < ${#t}; i++)); do adb shell input text "${t:$i:1}"; sleep 0.3; done ;;
