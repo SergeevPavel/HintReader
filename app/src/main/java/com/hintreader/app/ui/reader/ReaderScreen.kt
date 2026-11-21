@@ -90,15 +90,15 @@ import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlin.math.abs
 
 /**
- * Reading colours: soft grey text on near-black, or dark text on warm paper.
- * Pure black/white text is avoided for comfort in long reading.
+ * Reading colours, chosen by the PM from candidates on the tablet (B-11): dim grey on dark grey
+ * (5.9:1) and sepia (8.4:1). Softer than plain dark/light themes for long reading.
  */
 private data class ReaderColors(val background: Color, val text: Color)
 
 @Composable
 private fun readerColors(): ReaderColors =
-    if (LocalDarkTheme.current) ReaderColors(Color(0xFF121212), Color(0xFFCDCDCD))
-    else ReaderColors(Color(0xFFFAF7F0), Color(0xFF262626))
+    if (LocalDarkTheme.current) ReaderColors(Color(0xFF232323), Color(0xFF9E9E9E))
+    else ReaderColors(Color(0xFFF2E7D3), Color(0xFF4A3F33))
 
 /** Page layout constants (dp/sp); see [PageGeometry]. */
 private val HorizontalMargin = 40.dp

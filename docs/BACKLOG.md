@@ -21,7 +21,7 @@ Priority is set by the PM when a milestone is planned.
 | B-8 | Upgrade the toolchain | tech debt | done | — |
 | B-9 | No dot at the end of the loading progress bar | bug | done | — |
 | B-10 | Page-turn animation on swipe | feature | planned | — |
-| B-11 | Softer reading contrast, especially in the dark theme | improvement | planned | — |
+| B-11 | Softer reading contrast, especially in the dark theme | improvement | done | — |
 | B-12 | Settings screen, starting with the colour theme | feature | done | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
 | B-14 | Adjustable font size and font family | feature | planned | — |
@@ -186,7 +186,7 @@ and saved position change only for completed turns.
 
 ## B-11 · Softer reading contrast, especially in the dark theme
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, 2026-11-21
 
 **Problem.** The reader's themes are too contrasty. The light theme is almost fine; the dark
