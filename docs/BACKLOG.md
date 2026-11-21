@@ -36,6 +36,7 @@ Priority is set by the PM when a milestone is planned.
 | B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-25 | Show preparation progress instead of "…" in the footer | improvement | open | — |
+| B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 
 ---
 
@@ -432,3 +433,20 @@ reader is in the book (PM, 2026-11-21).
 
 **Done when.** On the tablet, the first open of War and Peace vol. 4 without a saved
 pagination shows the indicator growing in the footer and then `X / N`; no "…" appears.
+
+## B-26 · Choose among several reading colour schemes for each theme
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request (after M2 T5b), 2026-11-21
+
+**Problem.** Each theme has one fixed reading palette (since M2 T5b: dark `#9E9E9E` on
+`#232323`, light sepia `#4A3F33` on `#F2E7D3`). Readers differ: some want plain white paper by
+day or deeper black at night, and the right choice depends on the room light.
+
+**Proposal.** In Settings, under the colour theme, a choice of reading colour schemes for the
+light theme and for the dark theme separately (e.g. light: sepia, warm paper, white; dark: dim
+grey, soft grey, warm, black), shown as swatches with a sample line, like the trial picker of
+T5b. The current palettes stay the defaults. Stored with the other settings; applies at once.
+
+**Done when.** On the tablet, choosing another light and another dark scheme changes the
+reading colours of the matching theme immediately, and both choices survive an app restart.
