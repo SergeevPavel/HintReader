@@ -10,6 +10,7 @@
   only the items you need. New findings and ideas become backlog items (next free `B-<n>`, same
   fields as the others; `proposed` until the PM agrees). When a milestone is planned, its items
   get status `planned` and the milestone name; keep the index in sync with the sections.
+  To add an item, use the `add-to-backlog` skill (`.claude/skills/add-to-backlog`).
 
 ## Milestone lifecycle
 1. Plan in `docs/milestones/M<n>.md`: goal, scope, PM decisions log, tasks, Definition of Done.
