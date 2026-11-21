@@ -14,6 +14,8 @@
 
 ## Milestone lifecycle
 1. Plan in `docs/milestones/M<n>.md`: goal, scope, PM decisions log, tasks, Definition of Done.
+   One issue (backlog item) per task: never bundle several issues into one task; each is
+   implemented, verified and committed on its own.
 2. New features: write a design proposal (user story, mockup, behaviour, questions for the PM)
    in the milestone doc **before** implementing; implement after the PM answers.
 3. QA in `docs/milestones/M<n>-QA.md`: corpus, results, measurements, findings `F<n>`
@@ -43,6 +45,7 @@ Product references and similar apps are not named in the repo; Claude keeps them
   the evidence (logcat, `lastOpenedAt` in the DB) — test taps have caused such changes before.
 
 ## Git
-- Claude commits on its own judgment; keep a logical history, one concern per commit.
+- Claude commits on its own judgment; keep a logical history, one concern per commit (one issue
+  per commit; docs that several issues touch are split along with them).
 - Tag the commit that completes a milestone: `M1`, `M2`, ...
 - Docs are updated in the same commit as the change they describe.
