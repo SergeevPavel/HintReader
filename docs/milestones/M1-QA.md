@@ -59,12 +59,20 @@ engine does not scale beyond 2 threads. The fast mode (`BREAK_STRATEGY_SIMPLE`, 
 | # | Finding | Kind | Status |
 |---|---|---|---|
 | F1 | Plain-text editions wrapped in one `<p>` (lib.ru; here Pushkin) showed verse as one wall of text | Robustness | ✅ Fixed (PM: critical): such paragraphs are rebuilt into paragraphs and poem stanzas (`Preformatted`, 4 tests). Onegin: 1 paragraph → 6265 verses + 346 paragraphs |
-| F2 | Opening a very large book takes 3–4 s (8 s for a 17 MB book) | Performance | Accepted for M1; M2 candidate: first page immediately, rest in background |
+| F2 | Opening a very large book takes 3–4 s (8 s for a 17 MB book) | Performance | PM: moved to M2 |
 | F3 | After rotating to portrait via settings commands the status bar stays visible | Known issue (T6) | PM to check with a physical rotation |
-| F4 | Source artefacts in az.lib.ru books: footnote numbers as plain digits, editorial front matter | Source content | None |
-| F5 | Main-body title gets its own page before chapter 1 (also the cover) | By design (FBReader-like) | PM to confirm |
-| F6 | Phone width: short justified lines (front matter) stretch widely; long verses wrap without hanging indent | Layout on narrow screens | Not on the tablet; M2 candidate (e.g. no justification for short lines, hanging indent for verse) |
+| F4 | Source artefacts in az.lib.ru books: editorial front matter | Source content | None (footnote numbers: see F9) |
+| F5 | Main-body title gets its own page before chapter 1 (also the cover) | By design (FBReader-like) | PM: keep |
+| F6 | Phone width: short justified lines (front matter) stretch widely; long verses wrap without hanging indent | Layout on narrow screens | PM: moved to M2 |
 | F7 | Dark reading colours could not be checked on the tablet (it ignores `cmd uimode`) | Test gap | PM checklist |
+
+## PM verification round 1 (2026-11-21) — open, must be fixed before the M1 quality gate
+
+| # | Finding (PM) | First hypothesis (to verify) |
+|---|---|---|
+| F8 | Unexpected `amp;` text in some English books | Double-escaped entities in the source (`&amp;amp;`, `&amp;nbsp;`) or an entity-handling difference in Android's XML parser; need a sample (which book / passage) |
+| F9 | Strange numbers after some names in War and Peace | Footnote reference numbers stored as plain digits glued to words (`Charmant,61`) in the az.lib.ru file; the notes text is elsewhere. Options: render them as superscript note marks, or hide them |
+| F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | Possibly the new preformatted-paragraph recovery (F1) splitting paragraphs that contain line breaks, or `<empty-line/>`s / line breaks in the source; compare against the source |
 
 ## PM feedback round 1 (2026-11-21) — done
 

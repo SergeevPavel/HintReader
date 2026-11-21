@@ -20,5 +20,6 @@ scripts/device.sh smoke       # install + launch + screenshot + crash check
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, components, technical decisions |
 | [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Baseline device, its setup, automated test loop (`scripts/device.sh`) |
 | [docs/EMULATOR.md](docs/EMULATOR.md) | Optional emulator setup |
-| [docs/milestones/M1.md](docs/milestones/M1.md) | Milestone #1: scope, tasks, status, definition of done |
+| [docs/milestones/M1.md](docs/milestones/M1.md) | Milestone #1: scope, tasks, status, definition of done; QA report: [M1-QA.md](docs/milestones/M1-QA.md) |
+| [docs/milestones/M2.md](docs/milestones/M2.md) | Milestone #2 backlog |
 | [CLAUDE.md](CLAUDE.md) | Working agreements: roles, workflow, git conventions |
