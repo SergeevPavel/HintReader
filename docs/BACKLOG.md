@@ -21,6 +21,7 @@ Priority is set by the PM when a milestone is planned.
 | B-8 | Upgrade the toolchain | tech debt | open | — |
 | B-9 | No dot at the end of the loading progress bar | bug | open | — |
 | B-10 | Page-turn animation on swipe | feature | open | — |
+| B-11 | Softer reading contrast, especially in the dark theme | improvement | open | — |
 
 ---
 
@@ -166,3 +167,23 @@ decision.
 **Done when.** On the tablet, a swipe turns the page with a smooth slide (no dropped frames
 on War and Peace); a short or cancelled swipe returns the page to place; the page number
 and saved position change only for completed turns.
+
+## B-11 · Softer reading contrast, especially in the dark theme
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-21
+
+**Problem.** The reader's themes are too contrasty. The light theme is almost fine; the dark
+theme is far too harsh: light-grey text on a near-black background glares and tires the eyes
+in long reading sessions. Current colours (`ReaderScreen.kt`, `readerColors`): dark
+`#CDCDCD` on `#121212` (≈ 11.8:1), light `#262626` on `#FAF7F0` (≈ 14:1).
+
+**Proposal.** Dark theme: lift the background to a dark grey (around `#1E1E1E`–`#232323`)
+and dim the text to a soft grey, possibly slightly warm (around `#A8A8A8`–`#B4B4B4`), aiming
+at ≈ 7–8:1 (still above WCAG AAA 7:1). Light theme: a small step only, e.g. text around
+`#333333`. Pick the final values from two or three candidates shown to the PM on the tablet.
+Colours stay in one place (`readerColors`) so a future theme setting can reuse them; the
+library and other screens follow the same palette if they look equally harsh.
+
+**Done when.** The PM reads a few pages in both themes on the tablet and approves the colours;
+the chosen values and their contrast ratios are recorded in `docs/ARCHITECTURE.md`.
