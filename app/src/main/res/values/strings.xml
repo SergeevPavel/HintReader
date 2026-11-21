@@ -31,4 +31,7 @@
     <string name="reading_settings_title">Reading settings</string>
     <string name="all_settings">All settings</string>
     <string name="close">Close</string>
+    <string name="go_to_page">Go to page</string>
+    <string name="go_to_page_hint">Page (1–%1$d)</string>
+    <string name="go">Go</string>
 </resources>

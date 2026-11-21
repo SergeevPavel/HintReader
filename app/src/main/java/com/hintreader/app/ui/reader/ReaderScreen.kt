@@ -182,6 +182,12 @@ fun ReaderScreen(
                 },
             )
         }
+        val ready = state as? ReaderState.Ready
+        if (barsVisible && ready != null) {
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                ReaderBottomBar(ready, onGoToPage = viewModel::goToPage)
+            }
+        }
         val text = textSettings
         val mode = theme
         if (settingsOpen && text != null && mode != null) {

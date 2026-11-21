@@ -25,7 +25,7 @@ Priority is set by the PM when a milestone is planned.
 | B-12 | Settings screen, starting with the colour theme | feature | done | — |
 | B-13 | Distinguishable app icon | feature | planned | — |
 | B-14 | Adjustable font size and font family | feature | done | — |
-| B-15 | Go to any place in the book | feature | planned | — |
+| B-15 | Go to any place in the book | feature | in progress | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-17 | Reading progress in the library | feature | planned | — |
 | B-18 | Open FB2 files from other apps | feature | planned | — |
@@ -266,7 +266,7 @@ starts at the same text, and both survive an app restart.
 
 ## B-15 · Go to any place in the book
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** in progress · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** The only ways to move through a book are page-by-page swipes and the table of
