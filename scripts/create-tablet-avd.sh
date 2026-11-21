@@ -4,7 +4,7 @@
 set -euo pipefail
 
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-AVD_NAME="${AVD_NAME:-BookReader_Tablet_10}"
+AVD_NAME="${AVD_NAME:-HintReader_Tablet_10}"
 IMAGE="${IMAGE:-system-images/android-37.0/google_apis_playstore/x86_64/}"
 AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 AVD_DIR="$AVD_HOME/$AVD_NAME.avd"
@@ -29,7 +29,7 @@ INI
 
 cat > "$AVD_DIR/config.ini" <<INI
 AvdId=$AVD_NAME
-avd.ini.displayname=BookReader Tablet 10in API 37
+avd.ini.displayname=HintReader Tablet 10in API 37
 avd.ini.encoding=UTF-8
 PlayStore.enabled=true
 abi.type=$ABI

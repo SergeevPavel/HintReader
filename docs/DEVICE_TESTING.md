@@ -166,9 +166,6 @@ The library mixes the PM's own books with test books; ids are stable.
   and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's
   search, not by scrolling through Downloads.
-- **The old `com.bookreader.app` install is the PM's.** The app was renamed to HintReader
-  (`com.hintreader.app`) on 2026-11-21; the old install keeps the PM's library and is never
-  uninstalled, cleared or launched by scripts. The PM removes it when they no longer need it.
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
   expected app is in the foreground. (Without this guard, a failed launch once made taps
   land on the home screen.) For input into another app set `EXPECT=<package>`.

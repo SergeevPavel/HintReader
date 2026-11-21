@@ -5,7 +5,7 @@ The emulator is noticeably slower. Configuration: 10" tablet, portrait, 1600×25
 
 ## Create the AVD
 
-One-time setup — create the AVD `BookReader_Tablet_10` (1600×2560, 320 dpi, API 37):
+One-time setup — create the AVD `HintReader_Tablet_10` (1600×2560, 320 dpi, API 37):
 ```
 ./scripts/create-tablet-avd.sh
 ```
@@ -18,7 +18,7 @@ Alternatively, create it in Android Studio's Device Manager: *Medium Tablet*, AP
 
 Start the emulator in interactive mode (with a window you can click and swipe in):
 ```
-~/Library/Android/sdk/emulator/emulator -avd BookReader_Tablet_10 &
+~/Library/Android/sdk/emulator/emulator -avd HintReader_Tablet_10 &
 ```
 Useful flags: `-no-snapshot-load` (cold boot), `-wipe-data` (factory reset).
 You can also start it from Android Studio → Device Manager → ▶.
