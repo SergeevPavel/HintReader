@@ -27,7 +27,7 @@ downloads are behind a CAPTCHA); English is covered by the PM's own books.
 | Check | Result |
 |---|---|
 | JVM tests (`:fb2`, `:app`), incl. `CorpusTest`: every corpus book parses and styles; no body text lost (source vs styled character counts) | ✅ |
-| Device tests (`scripts/device.sh instrumented`): parser on Android's XML parser, DAO, 11 pagination invariants, reading position, TOC jump | ✅ 55/55 |
+| Device tests (`scripts/device.sh instrumented`): parser on Android's XML parser, DAO, 11 pagination invariants, reading position, TOC jump | ✅ 64/64 |
 
 ### Manual (tablet unless noted)
 
@@ -71,7 +71,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F6 | Phone width: short justified lines stretch; long verses wrap without hanging indent | C | → M2 |
 | F7 | Dark reading colours not checked (the tablet ignores `cmd uimode`) | C | PM check |
 | F8 | Unexpected `amp;` text in some English books ("REGISTRY OF MISDEEDS amp; REDRESS", King) | PM | ✅ Fixed. Cause: the source file itself contains `amp;` without `&` (a converter bug; the file has no entities). Typography now repairs stand-alone `amp;` `quot;` `apos;` `lt;` `gt;` `nbsp;` (not inside words). Verified on the PM's book: 0 left |
-| F9 | Strange numbers after some names in War and Peace | PM | **Open, must fix.** Cause: footnote numbers stored as plain digits glued to words (`Charmant,61`). Options: superscript note marks or hide — PM to choose |
+| F9 | Strange numbers after French phrases in War and Peace | PM | ✅ Fixed. Cause: footnotes kept as plain text — reference digits glued to words (`Charmant,61`), notes as a last "Примечания" section (`61 Прелестно,`). The parser now links them (`PlainFootnotes`): references → note links shown as superscript marks; note paragraphs get ids. Matching follows reading order and the notes' own numbers (vol. 4 starts at 879). Linked: vol. 1 393/393, vol. 4 252/252; no false links in other books. Also: leading NBSPs (lib.ru paragraph indent) are trimmed |
 | F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | PM | **Open, must fix.** Hypothesis: F1 recovery splitting paragraphs, or line breaks / empty lines in the source |
 | F11 | Saved positions are block indices: app updates changing how books split into blocks shift them | C | → M2 |
 

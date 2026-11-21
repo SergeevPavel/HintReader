@@ -142,4 +142,10 @@ class Fb2RobustnessTest {
     fun emptyInputFails() {
         parse("")
     }
+
+    @Test
+    fun nonBreakingSpacesTrimmedAtParagraphEdgesOnly() {
+        val p = firstSection(fb2("<p>\u00A0\u00A0a\u00A0b\u00A0</p>")).content.single() as Paragraph
+        assertEquals("a\u00A0b", p.plain())
+    }
 }

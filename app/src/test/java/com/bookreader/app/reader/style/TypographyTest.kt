@@ -52,4 +52,10 @@ class TypographyTest {
     fun entityLikeTextInsideWordsIsKept() {
         assertEquals("camp; lamp; 5amp; &amp;", typography("camp; lamp; 5amp; &amp;"))
     }
+
+    @Test
+    fun dashesNextToNonBreakingSpaces() {
+        assertEquals("a$nbsp— b", typography("a$nbsp-- b"))
+        assertEquals("— Я", typography("-- Я"))
+    }
 }

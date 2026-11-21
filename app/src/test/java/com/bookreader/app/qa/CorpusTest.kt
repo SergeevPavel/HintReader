@@ -61,10 +61,11 @@ class CorpusTest {
             val styledChars = text.sumOf { b -> b.text.count(::counted) }
             val sourceChars = sourceBodyChars(file)
             val roles = styled.blocks.groupingBy { it.role }.eachCount()
+            val noteRefs = text.sumOf { b -> b.spans.count { (it.style as? com.bookreader.app.reader.style.SpanStyle.Link)?.isNote == true } }
             report.append(
-                "%-34s %-28s %6d blocks %8d chars %4d toc %3d img | %s | %d ms%n".format(
+                "%-34s %-28s %6d blocks %8d chars %4d toc %3d img %4d note refs | %s | %d ms%n".format(
                     file.name, fb2.description.title.take(28), styled.blocks.size, styledChars, styled.toc.size,
-                    styled.blocks.count { it is ImageBlock },
+                    styled.blocks.count { it is ImageBlock }, noteRefs,
                     Role.entries.filter { (roles[it] ?: 0) > 0 }.joinToString(" ") { "${it.name}=${roles[it]}" }, ms,
                 ),
             )

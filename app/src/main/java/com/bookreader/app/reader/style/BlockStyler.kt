@@ -275,8 +275,9 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
     return text.toString() to spans.sortedWith(compareBy({ it.start }, { -it.end }))
 }
 
-private val ASCII_DASH = Regex("(?<=^|\\s)-{2,3}(?=\\s|$)")
-private val DASH_AFTER_SPACE = Regex(" ([—–])(?=\\s|$)")
+// NBSP spelled out in the patterns: `\s` matches it on Android (ICU regex) but not on the JVM.
+private val ASCII_DASH = Regex("(?<=^|[\\s\u00A0])-{2,3}(?=[\\s\u00A0]|$)")
+private val DASH_AFTER_SPACE = Regex("[ \u00A0]([—–])(?=[\\s\u00A0]|$)")
 
 /** Entity names whose `&` was lost by a broken converter ("MISDEEDS amp; REDRESS"); not inside words. */
 private val BROKEN_ENTITY = Regex("(?<![\\p{L}\\p{N}&])(amp|quot|apos|lt|gt|nbsp);")

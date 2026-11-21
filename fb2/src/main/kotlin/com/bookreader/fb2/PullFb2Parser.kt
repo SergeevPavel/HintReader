@@ -39,7 +39,8 @@ import java.util.Base64
  * - `<v>` outside a stanza and `<p>` inside a stanza are accepted as verses;
  * - common HTML entities (`&nbsp;`, `&mdash;`, ...) are resolved;
  * - whitespace inside paragraphs is collapsed as in HTML, except in "preformatted" paragraphs
- *   (plain-text editions wrapped in one `<p>`), which are rebuilt into paragraphs and poems.
+ *   (plain-text editions wrapped in one `<p>`), which are rebuilt into paragraphs and poems;
+ * - footnotes kept as plain text (glued digits + a "Notes" section) become note links.
  */
 class PullFb2Parser(
     private val factory: XmlPullParserFactory = XmlPullParserFactory.newInstance().apply {
@@ -57,7 +58,7 @@ class PullFb2Parser(
             if (xml.name != "FictionBook") {
                 throw Fb2ParseException("Root element is <${xml.name}>, expected <FictionBook>")
             }
-            return Session(xml, options).readFictionBook()
+            return PlainFootnotes.link(Session(xml, options).readFictionBook())
         } catch (e: XmlPullParserException) {
             throw Fb2ParseException("Malformed FB2: ${e.message}", e)
         } catch (e: IOException) {
@@ -473,16 +474,20 @@ class PullFb2Parser(
 
 /**
  * Collapses XML whitespace (space, tab, CR, LF) inside a paragraph to single spaces — across
- * styled spans too — and trims the paragraph's start and end. Non-breaking spaces are kept.
+ * styled spans too — and trims the paragraph's start and end. Non-breaking spaces are kept
+ * inside the text but trimmed at the paragraph's edges (lib.ru uses a leading NBSP as indent).
  * Empty text nodes and empty styled spans are dropped.
  */
 internal fun normalizeWhitespace(inlines: List<Inline>): List<Inline> {
     var prevSpace = true // true at the start => leading whitespace is dropped
+    var atStart = true // nothing visible emitted yet => leading NBSPs are dropped too
     fun collapse(list: List<Inline>): List<Inline> = list.mapNotNull { node ->
         when (node) {
             is Text -> {
                 val sb = StringBuilder(node.text.length)
                 for (c in node.text) {
+                    if (atStart && c == '\u00A0') continue
+                    if (c != ' ' && c != '\n' && c != '\t' && c != '\r') atStart = false
                     if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
                         if (!prevSpace) { sb.append(' '); prevSpace = true }
                     } else {
@@ -493,7 +498,7 @@ internal fun normalizeWhitespace(inlines: List<Inline>): List<Inline> {
             }
             is Styled -> collapse(node.children).takeIf { it.isNotEmpty() }?.let { node.copy(children = it) }
             is Link -> node.copy(children = collapse(node.children))
-            is InlineImage -> node.also { prevSpace = false }
+            is InlineImage -> node.also { prevSpace = false; atStart = false }
         }
     }
 
@@ -501,7 +506,7 @@ internal fun normalizeWhitespace(inlines: List<Inline>): List<Inline> {
     fun trimEnd(list: List<Inline>): List<Inline> {
         val last = list.lastOrNull() ?: return list
         val trimmed: Inline? = when (last) {
-            is Text -> last.text.trimEnd(' ').takeIf { it.isNotEmpty() }?.let(::Text)
+            is Text -> last.text.trimEnd(' ', '\u00A0').takeIf { it.isNotEmpty() }?.let(::Text)
             is Styled -> trimEnd(last.children).takeIf { it.isNotEmpty() }?.let { last.copy(children = it) }
             is Link -> last.copy(children = trimEnd(last.children))
             is InlineImage -> last
