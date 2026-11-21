@@ -1,6 +1,5 @@
 package com.bookreader.app.reader.layout
 
-import android.text.StaticLayout
 import com.bookreader.app.reader.style.Align
 import com.bookreader.app.reader.style.ImageBlock
 import com.bookreader.app.reader.style.LayoutBlock
@@ -17,8 +16,13 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Splits a [StyledBook] into pages of [PageGeometry] size.
  *
- * The book is cut into segments at forced page breaks (cover, top-level sections, notes);
- * segments are independent, so they are paginated in parallel and concatenated.
+ * Two phases, both parallel:
+ * 1. every text block is laid out ([TextLayoutFactory]) in chunks on [LAYOUT_THREADS] threads;
+ *    only compact [LineMetrics] are kept (laying out is the expensive part). Android's text
+ *    engine serialises much of the work internally: on the baseline tablet 2 threads are
+ *    fastest, more threads are slower (contention);
+ * 2. the book is cut into segments at forced page breaks (cover, top-level sections, notes);
+ *    segments are independent, so their page breaking runs in parallel; results are concatenated.
  *
  * Rules within a segment:
  * - pages are filled line by line; paragraphs split across pages;
@@ -38,14 +42,25 @@ class Paginator(
     private val images: ImageMetrics = ImageMetrics(book.images),
 ) {
 
+    private val metrics = arrayOfNulls<LineMetrics>(book.blocks.size)
+    private val geometryOnly = TextLayoutFactory(geometry) // left()/contentWidth() only: thread-safe
+
     suspend fun paginate(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Pagination = coroutineScope {
-        val segments = segments()
+        // Phase 1: lay out all text blocks in parallel chunks (progress is reported for this phase).
+        val textIndices = book.blocks.indices.filter { book.blocks[it] is TextBlock }
+        val chunks = textIndices.chunked(64)
         val done = AtomicInteger()
-        val pages = segments.map { range ->
-            async(Dispatchers.Default) {
-                SegmentPaginator(range).run().also { onProgress(done.incrementAndGet(), segments.size) }
+        chunks.map { chunk ->
+            async(layoutDispatcher) {
+                val factory = TextLayoutFactory(geometry)
+                for (i in chunk) metrics[i] = LineMetrics.of(factory.layout(book.blocks[i] as TextBlock))
+                onProgress(done.incrementAndGet(), chunks.size)
             }
-        }.awaitAll().flatten()
+        }.awaitAll()
+        // Phase 2: page breaking per segment.
+        val pages = segments().map { range -> async(Dispatchers.Default) { SegmentPaginator(range).run() } }
+            .awaitAll().flatten()
+        if (chunks.isEmpty()) onProgress(1, 1)
         Pagination(pages)
     }
 
@@ -64,8 +79,7 @@ class Paginator(
     }
 
     private inner class SegmentPaginator(private val range: IntRange) {
-        private val factory = TextLayoutFactory(geometry)
-        private val layouts = HashMap<Int, StaticLayout>() // look-ahead cache, entries removed once placed
+        private val factory = geometryOnly
         private val pages = mutableListOf<Page>()
         private var slices = mutableListOf<Slice>()
         private var y = 0
@@ -99,7 +113,7 @@ class Paginator(
         }
 
         private fun placeText(index: Int, block: TextBlock) {
-            val layout = layouts.remove(index) ?: factory.layout(block)
+            val layout = metrics[index]!!
             val left = factory.left(block.style)
             val lineCount = layout.lineCount
             var line = 0
@@ -186,7 +200,7 @@ class Paginator(
                 val follower = !b.style.keepWithNext
                 val height = when (b) {
                     is TextBlock -> {
-                        val layout = layouts.getOrPut(i) { factory.layout(b) }
+                        val layout = metrics[i]!!
                         if (follower) layout.getLineBottom(minOf(1, layout.lineCount - 1)) else layout.height
                     }
                     // An image after a title may shrink to MIN_IMAGE_SCALE to stay on the page.
@@ -219,6 +233,11 @@ class Paginator(
     }
 
     private companion object {
+        const val LAYOUT_THREADS = 2
+
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        val layoutDispatcher = Dispatchers.Default.limitedParallelism(LAYOUT_THREADS)
+
         /** Smallest scale an image may be shrunk to in order to fit the rest of a page. */
         const val MIN_IMAGE_SCALE = 0.5f
     }

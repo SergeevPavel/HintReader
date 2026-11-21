@@ -27,6 +27,11 @@ class TextLayoutFactory(
     private val geometry: PageGeometry,
     private val textColor: Int = 0xFF000000.toInt(),
     private val baseTypeface: Typeface = Typeface.SERIF,
+    // HIGH_QUALITY is required for hyphenation: with BREAK_STRATEGY_SIMPLE the baseline tablet
+    // (Android 10) does not hyphenate at all, leaving wide gaps in justified Russian text.
+    // Cost: ~2.3 s vs ~0.9 s (SIMPLE) for 723K chars of Russian text.
+    private val breakStrategy: Int = Layout.BREAK_STRATEGY_HIGH_QUALITY,
+    private val hyphenationFrequency: Int = Layout.HYPHENATION_FREQUENCY_NORMAL,
 ) {
     private data class PaintKey(val scale: Float, val bold: Boolean, val italic: Boolean)
 
@@ -53,8 +58,8 @@ class TextLayoutFactory(
             )
             .setLineSpacing(0f, geometry.lineSpacingMultiplier)
             .setIncludePad(false)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
-            .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL)
+            .setBreakStrategy(breakStrategy)
+            .setHyphenationFrequency(hyphenationFrequency)
         if (style.align == Align.Justify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
         }

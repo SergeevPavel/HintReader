@@ -50,7 +50,8 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Text layout | Android `StaticLayout` per paragraph (serif, justified, hyphenated in the book language, line spacing 1.15) built by one `TextLayoutFactory` for both measuring and drawing | Line breaking, hyphenation and justification for free; measured and drawn lines are identical |
 | Pagination | Line-by-line page filling; collapsed block spacing; keep titles with the next lines; no orphans/widows; images shrink to ≥ 50 % to fit the page rest | Book-like pages, FBReader-style behaviour |
 | Pagination memory | Pages store only slices (block, line range, position); layouts rebuilt on demand by `PageRenderer` (LRU cache) | Large books stay light in memory |
-| Pagination speed | Book split into segments at forced page breaks; segments paginated in parallel | ~2.1 M chars in 1.45 s on the baseline tablet (8 cores) |
+| Pagination speed | Phase 1: all text blocks laid out on 2 threads, keeping only `LineMetrics`; phase 2: page breaking per segment (split at forced breaks) in parallel | Android 10's text engine serialises layout internally: 2 threads are fastest on the tablet, 8 are slower. Real Russian books: ~0.6 M chars in ~2 s |
+| Line breaking | `BREAK_STRATEGY_HIGH_QUALITY` + hyphenation | `BREAK_STRATEGY_SIMPLE` is ~3× faster but does not hyphenate on the baseline tablet (wide gaps in justified Russian text) |
 | Page rendering | Pages drawn on a Canvas | Exact match between measured and drawn text |
 | Position model | `(blockIndex, charOffset)` anchor, not page number | Survives re-pagination (rotation, future font settings) |
 | Storage | Imported file copied to `filesDir/books/<sha256>.fb2[.zip]`, cover to `filesDir/covers/<sha256>.<ext>`; metadata in Room | File-picker URI permissions can be revoked; a private copy is reliable |
