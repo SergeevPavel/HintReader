@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -40,14 +42,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.withTranslation
 import androidx.core.view.WindowCompat
@@ -88,11 +91,16 @@ import com.hintreader.app.reader.layout.PageRenderer
 import com.hintreader.app.reader.layout.TocItem
 import com.hintreader.app.reader.layout.currentTocIndex
 import com.hintreader.app.reader.layout.tableOfContents
+import com.hintreader.app.reader.style.Role
+import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.chapterAt
+import com.hintreader.app.reader.style.note
+import com.hintreader.app.settings.FontIds
 import com.hintreader.app.settings.TextSettings
 import com.hintreader.app.settings.ThemeMode
 import com.hintreader.app.ui.settings.ReadingSettingsControls
 import com.hintreader.app.ui.settings.SettingsViewModel
+import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -102,6 +110,9 @@ private val HorizontalMargin = 40.dp
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 private val SwipeThreshold = 48.dp
+
+/** Note marks are small superscripts: taps this close to one still open the note (B-7). */
+private val NoteTouchSlop = 20.dp
 private val TocPanelWidth = 400.dp
 
 /**
@@ -121,6 +132,7 @@ fun ReaderScreen(
     val textSettings by settings.text.collectAsStateWithLifecycle()
     val theme by settings.theme.collectAsStateWithLifecycle()
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var openNote by rememberSaveable { mutableStateOf<String?>(null) }
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
@@ -168,6 +180,7 @@ fun ReaderScreen(
                 onNext = viewModel::nextPage,
                 onPrevious = viewModel::previousPage,
                 onToggleBars = { barsVisible = !barsVisible },
+                onNote = { href -> openNote = href },
             )
         }
         if (barsVisible || state is ReaderState.Error) {
@@ -187,6 +200,10 @@ fun ReaderScreen(
             Box(Modifier.align(Alignment.BottomCenter)) {
                 ReaderBottomBar(ready, onGoToPage = viewModel::goToPage)
             }
+        }
+        val noteHref = openNote
+        if (noteHref != null && ready != null) {
+            NoteSheet(ready.book, noteHref, fontId = textSettings?.fontId, onClose = { openNote = null })
         }
         val text = textSettings
         val mode = theme
@@ -332,6 +349,7 @@ private fun PageContent(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
+    onNote: (href: String) -> Unit,
 ) {
     val textColor = LocalContentColor.current.toArgb()
     val renderer = remember(state.book, state.geometry, textColor) { PageRenderer(state.book, state.geometry, textColor) }
@@ -343,6 +361,11 @@ private fun PageContent(
     val next by rememberUpdatedState(onNext)
     val previous by rememberUpdatedState(onPrevious)
     val toggle by rememberUpdatedState(onToggleBars)
+    val openNote by rememberUpdatedState(onNote)
+    // The tap handler is created once: it reads the current page and renderer through these.
+    val currentPage by rememberUpdatedState(page)
+    val currentRenderer by rememberUpdatedState(renderer)
+    val noteSlop = with(density) { NoteTouchSlop.toPx() }
 
     Column(Modifier.fillMaxSize()) {
         Canvas(
@@ -363,7 +386,11 @@ private fun PageContent(
                 }
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
-                        if (offset.x > size.width / 3f && offset.x < size.width * 2f / 3f) toggle()
+                        val note = currentRenderer.noteAt(currentPage, offset.x - left, offset.y - top, noteSlop)
+                        when {
+                            note != null -> openNote(note)
+                            offset.x > size.width / 3f && offset.x < size.width * 2f / 3f -> toggle()
+                        }
                     }
                 },
         ) {
@@ -479,3 +506,42 @@ private fun SystemBars(visible: Boolean) {
         }
     }
 }
+
+/**
+ * A footnote over the page (B-7): opens at half height at most, a long note can be swiped up
+ * to full height and scrolled; swipe down or tap outside to close. The page does not change.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: () -> Unit) {
+    val blocks = remember(book, href) { book.note(href) }
+    if (blocks == null) {
+        LaunchedEffect(href) { onClose() } // a link without a note: nothing to show
+        return
+    }
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)),
+    ) {
+        val family = rememberFontFamily(fontId ?: FontIds.DEFAULT)
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            for (block in blocks) {
+                val title = block.role == Role.SectionTitle || block.role == Role.Subtitle
+                Text(
+                    block.text,
+                    fontFamily = family,
+                    fontSize = 18.sp,
+                    lineHeight = 1.4.em,
+                    fontWeight = if (title) FontWeight.Bold else null,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
+    }
+}
+

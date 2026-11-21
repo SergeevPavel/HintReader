@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.text.StaticLayout
 import android.util.LruCache
 import androidx.core.graphics.withTranslation
+import com.hintreader.app.reader.style.SpanStyle
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
 
@@ -38,6 +39,40 @@ class PageRenderer(
 
     fun layout(blockIndex: Int): StaticLayout =
         layouts.get(blockIndex) ?: factory.layout(book.blocks[blockIndex] as TextBlock).also { layouts.put(blockIndex, it) }
+
+    /**
+     * The note link under a tap at ([x], [y]) in content-area coordinates (B-7), or null. Note
+     * marks are small superscripts, so each mark's box is enlarged by [slopPx] on every side;
+     * the nearest mark wins when several boxes contain the tap.
+     */
+    fun noteAt(page: Page, x: Float, y: Float, slopPx: Float): String? {
+        var best: String? = null
+        var bestDistance = Float.MAX_VALUE
+        for (slice in page.slices) {
+            if (slice !is TextSlice) continue
+            if (y < slice.top - slopPx || y > slice.top + slice.height + slopPx) continue
+            val block = book.blocks[slice.blockIndex] as TextBlock
+            val notes = block.spans.filter { (it.style as? SpanStyle.Link)?.isNote == true && it.end > slice.charStart && it.start < slice.charEnd }
+            if (notes.isEmpty()) continue
+            val layout = layout(slice.blockIndex)
+            val dy = slice.top - layout.getLineTop(slice.lineStart)
+            for (span in notes) {
+                val line = layout.getLineForOffset(span.start)
+                if (line < slice.lineStart || line >= slice.lineEnd) continue
+                val left = slice.left + minOf(layout.getPrimaryHorizontal(span.start), layout.getPrimaryHorizontal(span.end))
+                val right = slice.left + maxOf(layout.getPrimaryHorizontal(span.start), layout.getPrimaryHorizontal(span.end))
+                val top = (layout.getLineTop(line) + dy).toFloat()
+                val bottom = (layout.getLineBottom(line) + dy).toFloat()
+                if (x < left - slopPx || x > right + slopPx || y < top - slopPx || y > bottom + slopPx) continue
+                val distance = maxOf(0f, left - x, x - right) + maxOf(0f, top - y, y - bottom)
+                if (distance < bestDistance) {
+                    bestDistance = distance
+                    best = (span.style as SpanStyle.Link).href
+                }
+            }
+        }
+        return best
+    }
 
     private fun drawText(canvas: Canvas, slice: TextSlice) {
         val layout = layout(slice.blockIndex)

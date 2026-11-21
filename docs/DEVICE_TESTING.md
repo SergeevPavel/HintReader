@@ -154,10 +154,11 @@ The table describes the library of `com.hintreader.app` (recreated after the ren
   it and never copy the book off the device.
 
 ## Rules and known pitfalls
-- **The PM uses the tablet in parallel.** Before each series of taps take a fresh screenshot and
-  check it shows what the script expects; app settings (theme, …) are the PM's: read them from
-  a screenshot before a scenario that changes them and restore exactly that value (in M2 T5b a
-  guessed "original" value was wrong, and taps ran while the PM was reading).
+- **The PM also uses the tablet.** When starting work Claude may take it over whatever is on
+  the screen (another app, a book open) and start HintReader (PM, 2026-11-21). Before each
+  series of taps take a fresh screenshot and check it shows what the script expects. App
+  settings (theme, font, …) are the PM's: read them before a scenario that changes them and
+  restore exactly that value (in M2 T5b a guessed "original" value was wrong).
 - **Library order changes when a book is opened** (last opened first). Take tap positions from
   a fresh screenshot before each tap on a book row.
 - **Rotation tests** change system settings; always restore the original values:
