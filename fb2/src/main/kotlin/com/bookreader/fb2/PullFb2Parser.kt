@@ -38,7 +38,8 @@ import java.util.Base64
  * - stray text directly inside a section/body becomes a paragraph;
  * - `<v>` outside a stanza and `<p>` inside a stanza are accepted as verses;
  * - common HTML entities (`&nbsp;`, `&mdash;`, ...) are resolved;
- * - whitespace inside paragraphs is collapsed as in HTML.
+ * - whitespace inside paragraphs is collapsed as in HTML, except in "preformatted" paragraphs
+ *   (plain-text editions wrapped in one `<p>`), which are rebuilt into paragraphs and poems.
  */
 class PullFb2Parser(
     private val factory: XmlPullParserFactory = XmlPullParserFactory.newInstance().apply {
@@ -174,7 +175,7 @@ class PullFb2Parser(
                     "title" -> if (title == null && sections.isEmpty() && loose.isEmpty()) title = readTitle() else loose += readTitle()
                     "epigraph" -> if (sections.isEmpty() && loose.isEmpty()) epigraphs += readEpigraph() else loose += readEpigraph()
                     "section" -> { flushLoose(); sections += readSection() }
-                    else -> readBlock(tag)?.let(loose::add)
+                    else -> loose += readBlocksFor(tag)
                 }
             }
             flushLoose()
@@ -195,10 +196,24 @@ class PullFb2Parser(
                     "image" -> if (image == null && content.isEmpty()) image = readImage() else content += readImage()
                     "annotation" -> annotation = readBlocks()
                     "section" -> content += readSection()
-                    else -> readBlock(tag)?.let(content::add)
+                    else -> content += readBlocksFor(tag)
                 }
             }
             return Section(id, title, epigraphs, image, annotation, content)
+        }
+
+        /**
+         * Reads a block element at the current START_TAG as zero or more blocks: a `<p>` holding a
+         * preformatted plain-text edition expands into many blocks (see [Preformatted]).
+         */
+        private fun readBlocksFor(tag: String): List<Block> =
+            if (tag == "p") readParagraphBlocks() else listOfNotNull(readBlock(tag))
+
+        private fun readParagraphBlocks(): List<Block> {
+            val id = attr("id")
+            val raw = readInlines()
+            if (Preformatted.detect(raw)) return Preformatted.toBlocks(raw)
+            return listOf(Paragraph(id, normalizeWhitespace(raw)))
         }
 
         /** Reads a block element at the current START_TAG; returns null (and skips it) if unsupported. */
@@ -221,7 +236,7 @@ class PullFb2Parser(
         private fun readBlocks(): List<Block> {
             val blocks = mutableListOf<Block>()
             forEachChild(onText = { strayParagraph(it)?.let(blocks::add) }) { tag ->
-                readBlock(tag)?.let(blocks::add)
+                blocks += readBlocksFor(tag)
             }
             return blocks
         }
