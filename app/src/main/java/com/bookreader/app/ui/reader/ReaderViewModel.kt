@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -134,8 +136,24 @@ class ReaderViewModel(
         savePosition(anchor)
     }
 
+    @Volatile private var latestPosition: Anchor? = null
+    private var savedPosition: Anchor? = null // guarded by saveLock
+    private val saveLock = Mutex()
+
+    /**
+     * Writes are launched per page turn and may run in any order on [saveScope]; each one saves
+     * the *latest* position under a lock, so the final stored value is always the newest.
+     */
     private fun savePosition(position: Anchor) {
-        saveScope.launch { repository.savePosition(bookId, position.blockIndex, position.charOffset) }
+        latestPosition = position
+        saveScope.launch {
+            saveLock.withLock {
+                val latest = latestPosition ?: return@withLock
+                if (latest == savedPosition) return@withLock
+                repository.savePosition(bookId, latest.blockIndex, latest.charOffset)
+                savedPosition = latest
+            }
+        }
     }
 
     companion object {
