@@ -117,6 +117,31 @@ class WordHitTest {
     }
 
     @Test
+    fun wordHyphenatedAcrossLinesIsFoundWholeFromEitherPart() {
+        val narrow = PageGeometry(360, 1700, 36f, 2f, Locale.ENGLISH)
+        val book = BlockStyler().style(
+            PullFb2Parser().parse(
+                ("""<FictionBook><description><title-info><book-title>T</book-title><lang>en</lang></title-info></description>""" +
+                    """<body><section><p>Such incomprehensibilities and characteristically uncharacteristic words.</p></section></body></FictionBook>""").byteInputStream(),
+            ),
+        )
+        val page = runBlocking { Paginator(book, narrow).paginate() }.pages.first()
+        val renderer = PageRenderer(book, narrow, 0xFF000000.toInt())
+        val slice = page.slices.filterIsInstance<TextSlice>().first()
+        val text = (book.blocks[slice.blockIndex] as TextBlock).text
+        val layout = renderer.layout(slice.blockIndex)
+        // A word that starts on one line and ends on the next (hyphenated).
+        val split = Words.all(text).first { r -> layout.getLineForOffset(r.first) != layout.getLineForOffset(r.last) }
+        val secondLine = layout.getLineForOffset(split.last)
+        val dy = slice.top - layout.getLineTop(slice.lineStart)
+        val y = (layout.getLineTop(secondLine) + layout.getLineBottom(secondLine)) / 2f + dy
+        val x = slice.left + layout.getPrimaryHorizontal(layout.getLineStart(secondLine)) + 4f
+        val hit = renderer.wordAt(page, x, y, 4f)!!
+        assertEquals(Words.text(text, split), hit.text)
+        assertEquals(2, renderer.wordRects(page, hit).size)
+    }
+
+    @Test
     fun highlightCoversTheWord() {
         val start = block.text.indexOf("contemptuously")
         val hit = wordAt(start)!!
