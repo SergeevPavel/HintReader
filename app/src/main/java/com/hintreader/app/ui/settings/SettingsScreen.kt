@@ -113,7 +113,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
     }
 }
 
-/** "Version 0.2.0" (M2 T15): which build is installed. */
+/** "Version 0.2.0": which build is installed; the dictionaries' credits and licences. */
 @Composable
 private fun AppVersion() {
     val context = LocalContext.current
@@ -124,7 +124,13 @@ private fun AppVersion() {
         stringResource(R.string.settings_version, version),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+        modifier = Modifier.padding(top = 32.dp),
+    )
+    Text(
+        stringResource(R.string.settings_dictionary_credits),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp).widthIn(max = 640.dp),
     )
 }
 

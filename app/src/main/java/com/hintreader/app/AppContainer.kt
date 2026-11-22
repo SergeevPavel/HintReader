@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import com.hintreader.app.data.AppDatabase
+import com.hintreader.app.dictionary.BundledWordLookup
 import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.ReaderFonts
@@ -30,6 +31,9 @@ class AppContainer(app: Application) {
     )
     val library = LibraryRepository(app, database.books(), paginationCache)
     val settings = Settings(app)
+
+    /** English → Russian lookup; the reader sees only the [com.hintreader.dict.WordLookup] interface. */
+    val wordLookup = BundledWordLookup(app)
 
     /** Outlives screens: for writes that must finish after a screen closes (reading position). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

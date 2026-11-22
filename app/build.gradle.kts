@@ -61,6 +61,8 @@ android {
         }
         getByName("androidTest") {
             kotlin.directories.add("../fb2/src/test/kotlin")
+            // :dict logic tests on Android's regex engine (its JDBC tests stay on the JVM).
+            kotlin.directories.add("../dict/src/test/kotlin")
             resources.directories.add("../fb2/src/test/resources")
         }
     }
@@ -68,6 +70,7 @@ android {
 
 dependencies {
     implementation(project(":fb2"))
+    implementation(project(":dict"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

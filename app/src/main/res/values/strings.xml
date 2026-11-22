@@ -16,6 +16,7 @@
     <string name="reading_finished">Finished</string>
     <string name="details">Details</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="settings_dictionary_credits">English–Russian dictionary: V. K. Mueller, 7th edition (mueller-dict, GNU GPL 2.0). Word forms: Wiktionary contributors, via kaikki.org (CC BY-SA).</string>
     <string name="book_details_title">Book details</string>
     <string name="read">Read</string>
     <string name="details_genre">Genre</string>

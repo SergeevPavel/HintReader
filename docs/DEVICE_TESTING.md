@@ -108,7 +108,9 @@ imported this way afterwards (long-press → Delete).
 ## Instrumented tests
 `app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the
 Android test APK so the parser is also verified against Android's built-in `XmlPullParser`
-(the JVM tests use kxml2). Test method names must be plain camelCase identifiers (no backtick
+(the JVM tests use kxml2), and the `:dict` logic tests (`dict/src/test`; the tests that read
+the dictionary file through JDBC, `dict/src/test-jdbc`, run on the JVM only:
+`./gradlew :dict:test`). Test method names must be plain camelCase identifiers (no backtick
 names with spaces — DEX before API 30 rejects them).
 
 Use `scripts/device.sh instrumented`, not `./gradlew connectedAndroidTest`: Gradle uninstalls
@@ -126,6 +128,8 @@ the app after the run, wiping the library.
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
+| `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
+| `:dict` logic tests (compiled in) | Lookup and Mueller formatting on Android's regex engine (`com.hintreader.dict.*`) |
 | `:fb2` test suite (compiled in) | Parser on Android's XML parser and regex engine |
 
 Visual review of rendering:

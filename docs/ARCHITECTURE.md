@@ -5,6 +5,8 @@
 | Module | Type | Responsibility |
 |---|---|---|
 | `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into an immutable document model (`Fb2Book`). No Android dependencies → fast JVM unit tests. |
+| `:dict` | Pure Kotlin/JVM library | Word lookup behind interfaces (`WordLookup`, `WordNormalizer`, `Dictionary`, `DictionaryStore`): English normalisation, Mueller's articles, the dictionary file format. No Android dependencies. |
+| `:dictbuilder` | JVM tool, run by hand | Builds the dictionary file from the downloaded sources (`scripts/build-dictionary.sh`). Not part of the app. |
 | `:app` | Android application | Library (storage, import, UI), styling, pagination, reader UI. |
 
 App name **HintReader**, application ID and code packages `com.hintreader.*`. Debug builds are a
@@ -16,7 +18,8 @@ Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` —
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
 `PaginationCache` — tested on device), `reader/position` (`BookPosition`, `PositionIndex`),
 `ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `AppContainer` (manual
-dependency injection), `debug` (debug-build-only tooling in `app/src/debug`).
+dependency injection), `dictionary` (`BundledWordLookup`: the bundled dictionary file on
+Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 
 ## Components
 
@@ -70,6 +73,17 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Styling | `BlockStyler` flattens the FB2 tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em`. `StyledBook.notesStart` marks where the notes bodies begin | Pure Kotlin, testable without a device; the paginator gets a flat list |
 | Reading order | Cover (own page) → main body → notes bodies (new page); each top-level section starts a page; tables as plain cells | Conventional e-reader order; no text is lost |
 | Placeholder section titles | When 3+ sibling sections share a title and a section starts with a short all-bold paragraph, that paragraph names the chapter in the TOC and footer; the page is unchanged | Some converters title every section alike (az.lib.ru Chekhov: "Примечания"); the real title is the bold first paragraph |
+
+### Dictionary
+
+| Area | Decision | Why |
+|---|---|---|
+| Boundaries | The app sees only `WordLookup.lookup(word) → LookupResult` (entries with headword, how the word led there, `ArticleText`, source name; plus a trace of the forms tried). `DictionaryLookup` combines a `WordNormalizer` (language) with `Dictionary`s (sources, in order of preference); `Dictionary` and the forms table read a `DictionaryStore` (storage). `AppContainer` wires `BundledWordLookup` | The dictionary and the normalisation can be improved or replaced (another source, better rules) without touching the UI (PM) |
+| Sources | Articles: V. K. Mueller's English–Russian dictionary, 7th edition (mueller-dict 3.1.1, GPL-2.0; 53.7k headwords incl. abbreviations, names, places). Word forms: English Wiktionary via kaikki.org (CC BY-SA), only pairs whose lemma is a Mueller headword (~102k). Credits in Settings | The only complete open English–Russian dictionary found; Wiktionary has the most complete inflection data |
+| Article model | `ArticleText`: paragraphs (indent level) of styled runs (plain, marker, transcription, label). The file stores each source's raw markup; `MuellerFormatter` converts at lookup time | The UI renders one model for any source; better formatting never needs a data rebuild |
+| Lookup policy | Candidates come as exact (cleaned word, lowercase), known (forms table, possessives, contractions) or guess (suffix rules). Every exact or known candidate with an article is shown (*went*: "went", then "go"), at most 3 headwords; a guess only when nothing else matched. Forms tagged archaic / obsolete / dialectal / nonstandard in Wiktionary are used only for words with no common reading (*went* → *go*, not *wend*) | Showing the word's own entry and its lemma covers ambiguous forms (*left*, *found*) without guessing which is meant |
+| Dictionary file | One SQLite file (format in `DictionaryFile`): articles raw-deflated, `headword` and `form` tables `WITHOUT ROWID`; 11.8 MB, +8.1 MB in the APK. Built deterministically by `:dictbuilder` (~30 s) and committed as `app/src/main/assets/dict/en-ru-<version>.db`; the version (in `scripts/build-dictionary.sh`) is bumped on any data or format change | Android's own SQLite: no new app dependency; rebuilding needs a 530 MB download, so the result is committed |
+| Installing the file | SQLite cannot open a file inside the APK: on first use `BundledWordLookup` copies the asset to `filesDir/dict/` (60 ms on the tablet), again when the app was updated after the copy, and deletes other versions. Lookups take ~4 ms on the tablet | Development builds change the data without a new version; nothing to compare but the install time |
 
 ### Layout and pagination
 
@@ -146,6 +160,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 ## Toolchain
 
 Gradle 9.9.2, AGP 9.5.2 with built-in Kotlin (no `kotlin-android` plugin), Kotlin 2.4.21,
-KSP 2.3.14, Compose BOM 2026.11.01, Room 2.8.5 (see `gradle/libs.versions.toml`); JDK 21 runs
+KSP 2.3.14, Compose BOM 2026.11.01, Room 2.8.5 (see `gradle/libs.versions.toml`); sqlite-jdbc
+and kotlinx-serialization-json only in `:dictbuilder` and `:dict` tests, never in the app; JDK 21 runs
 Gradle, bytecode targets Java 17. `./gradlew :app:lintDebug` reports one known warning
 (`ObsoleteSdkInt`).

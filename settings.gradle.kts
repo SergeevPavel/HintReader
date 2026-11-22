@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "HintReader"
-include(":app", ":fb2")
+include(":app", ":fb2", ":dict", ":dictbuilder")
