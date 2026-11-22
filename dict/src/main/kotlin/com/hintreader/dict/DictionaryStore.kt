@@ -9,11 +9,14 @@ import java.util.zip.Inflater
  * on Android's SQLite, tests and the build tool on JDBC.
  */
 interface DictionaryStore {
-    /** Articles of [source] whose lowercased headword is [key], in file order. */
-    fun articles(source: String, key: String): List<StoredArticle>
+    /**
+     * Articles of [source] whose lowercased headword is [key] or, if [loose], whose
+     * [DictionaryFile.looseKey] is [key] (and differs from the headword), in file order.
+     */
+    fun articles(source: String, key: String, loose: Boolean = false): List<StoredArticle>
 
-    /** Whether [source] has an article whose lowercased headword is [key]. */
-    fun hasHeadword(source: String, key: String): Boolean
+    /** Whether [source] has an article for [key] (see [articles]). */
+    fun hasHeadword(source: String, key: String, loose: Boolean = false): Boolean
 
     /** Lemmas of the lowercase word form [form] (the forms table), common ones first. */
     fun lemmas(form: String): List<Lemma>
@@ -35,7 +38,8 @@ class StoreFormIndex(private val store: DictionaryStore) : FormIndex {
  * - `article(id, source, headword, body)`: `body` is the article's UTF-8 source markup,
  *   raw-deflate compressed ([compress] / [decompress]); `source` names the dictionary
  *   ([MuellerDictionary.SOURCE]), so several can share one file.
- * - `headword(key, article)`: lowercased headword → article id.
+ * - `headword(key, article, loose)`: lowercased headword → article id (`loose` = 0), and the
+ *   [looseKey] → article id when it differs (`loose` = 1): *pocketbook* → *pocket-book*.
  * - `form(form, lemma, uncommon)`: lowercase word form → lowercase lemma (only lemmas that
  *   are headwords); `uncommon` = 1 when the form is archaic, obsolete, dialectal or nonstandard.
  */
@@ -45,16 +49,20 @@ object DictionaryFile {
     val SCHEMA = listOf(
         "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
         "CREATE TABLE article(id INTEGER PRIMARY KEY, source TEXT NOT NULL, headword TEXT NOT NULL, body BLOB NOT NULL)",
-        "CREATE TABLE headword(key TEXT NOT NULL, article INTEGER NOT NULL, PRIMARY KEY(key, article)) WITHOUT ROWID",
+        "CREATE TABLE headword(key TEXT NOT NULL, loose INTEGER NOT NULL, article INTEGER NOT NULL, PRIMARY KEY(key, loose, article)) WITHOUT ROWID",
         "CREATE TABLE form(form TEXT NOT NULL, lemma TEXT NOT NULL, uncommon INTEGER NOT NULL, PRIMARY KEY(form, lemma)) WITHOUT ROWID",
     )
 
     const val SELECT_ARTICLES =
         "SELECT a.headword, a.body FROM headword h JOIN article a ON a.id = h.article " +
-            "WHERE h.key = ? AND a.source = ? ORDER BY a.id"
+            "WHERE h.key = ? AND h.loose = ? AND a.source = ? ORDER BY a.id"
     const val SELECT_HAS_HEADWORD =
-        "SELECT 1 FROM headword h JOIN article a ON a.id = h.article WHERE h.key = ? AND a.source = ? LIMIT 1"
+        "SELECT 1 FROM headword h JOIN article a ON a.id = h.article " +
+            "WHERE h.key = ? AND h.loose = ? AND a.source = ? LIMIT 1"
     const val SELECT_LEMMAS = "SELECT lemma, uncommon FROM form WHERE form = ? ORDER BY uncommon, lemma"
+
+    /** A headword without letter case and punctuation: only letters and digits. */
+    fun looseKey(headword: String): String = headword.lowercase().filter { it.isLetterOrDigit() }
 
     fun compress(text: String): ByteArray {
         val deflater = Deflater(Deflater.BEST_COMPRESSION, true)

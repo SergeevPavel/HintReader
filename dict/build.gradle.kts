@@ -9,12 +9,10 @@ java {
 
 kotlin {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-}
-
-// Tests that read the real dictionary file through JDBC: JVM only (the logic tests in
-// src/test also run on the device, compiled into the app's androidTest).
-sourceSets.test {
-    kotlin.srcDir("src/test-jdbc/kotlin")
+    // Tests that read the real dictionary file through JDBC: JVM only (the logic tests in
+    // src/test also run on the device, compiled into the app's androidTest). Must be the
+    // Kotlin source set: a directory added to Gradle's `sourceSets.test` is not compiled.
+    sourceSets.getByName("test").kotlin.srcDir("src/test-jdbc/kotlin")
 }
 
 dependencies {

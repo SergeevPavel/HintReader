@@ -1,15 +1,25 @@
 package com.hintreader.dict
 
-/** V. K. Mueller's English–Russian dictionary (mueller-dict, GPL-2.0) from a [DictionaryStore]. */
+/**
+ * V. K. Mueller's English–Russian dictionary (mueller-dict, GPL-2.0) from a [DictionaryStore].
+ *
+ * A word without an exact headword also matches a headword spelled with hyphens, spaces or
+ * dots (*pocketbook* → *pocket-book*, *phd* → *Ph.D.*): compound spellings vary between books
+ * and the dictionary.
+ */
 class MuellerDictionary(private val store: DictionaryStore) : Dictionary {
     override val name = NAME
 
-    override fun contains(headword: String) = store.hasHeadword(SOURCE, headword.lowercase())
+    override fun contains(headword: String): Boolean {
+        val key = headword.lowercase()
+        return store.hasHeadword(SOURCE, key) || store.hasHeadword(SOURCE, DictionaryFile.looseKey(key), loose = true)
+    }
 
-    override fun entries(headword: String): List<DictEntry> =
-        store.articles(SOURCE, headword.lowercase()).map {
-            DictEntry(it.headword, via = null, MuellerFormatter.format(it.body), NAME)
-        }
+    override fun entries(headword: String): List<DictEntry> {
+        val key = headword.lowercase()
+        val articles = store.articles(SOURCE, key).ifEmpty { store.articles(SOURCE, DictionaryFile.looseKey(key), loose = true) }
+        return articles.map { DictEntry(it.headword, via = null, MuellerFormatter.format(it.body), NAME) }
+    }
 
     companion object {
         const val SOURCE = "mueller"

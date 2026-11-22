@@ -62,13 +62,13 @@ class BundledWordLookup(private val context: Context) : WordLookup {
 
 /** [DictionaryStore] on Android's SQLite. */
 private class SqliteDictionaryStore(private val db: SQLiteDatabase) : DictionaryStore {
-    override fun articles(source: String, key: String): List<StoredArticle> =
-        db.rawQuery(DictionaryFile.SELECT_ARTICLES, arrayOf(key, source)).use { c ->
+    override fun articles(source: String, key: String, loose: Boolean): List<StoredArticle> =
+        db.rawQuery(DictionaryFile.SELECT_ARTICLES, arrayOf(key, if (loose) "1" else "0", source)).use { c ->
             buildList { while (c.moveToNext()) add(StoredArticle(c.getString(0), DictionaryFile.decompress(c.getBlob(1)))) }
         }
 
-    override fun hasHeadword(source: String, key: String): Boolean =
-        db.rawQuery(DictionaryFile.SELECT_HAS_HEADWORD, arrayOf(key, source)).use { it.moveToFirst() }
+    override fun hasHeadword(source: String, key: String, loose: Boolean): Boolean =
+        db.rawQuery(DictionaryFile.SELECT_HAS_HEADWORD, arrayOf(key, if (loose) "1" else "0", source)).use { it.moveToFirst() }
 
     override fun lemmas(form: String): List<Lemma> =
         db.rawQuery(DictionaryFile.SELECT_LEMMAS, arrayOf(form)).use { c ->

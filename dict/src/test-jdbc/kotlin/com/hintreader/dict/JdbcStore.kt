@@ -8,17 +8,17 @@ import java.sql.DriverManager
 class JdbcStore(file: File) : DictionaryStore, AutoCloseable {
     private val db: Connection = DriverManager.getConnection("jdbc:sqlite:${file.path}?open_mode=1")
 
-    override fun articles(source: String, key: String): List<StoredArticle> =
+    override fun articles(source: String, key: String, loose: Boolean): List<StoredArticle> =
         db.prepareStatement(DictionaryFile.SELECT_ARTICLES).use { st ->
-            st.setString(1, key); st.setString(2, source)
+            st.setString(1, key); st.setInt(2, if (loose) 1 else 0); st.setString(3, source)
             st.executeQuery().use { rs ->
                 buildList { while (rs.next()) add(StoredArticle(rs.getString(1), DictionaryFile.decompress(rs.getBytes(2)))) }
             }
         }
 
-    override fun hasHeadword(source: String, key: String): Boolean =
+    override fun hasHeadword(source: String, key: String, loose: Boolean): Boolean =
         db.prepareStatement(DictionaryFile.SELECT_HAS_HEADWORD).use { st ->
-            st.setString(1, key); st.setString(2, source)
+            st.setString(1, key); st.setInt(2, if (loose) 1 else 0); st.setString(3, source)
             st.executeQuery().use { it.next() }
         }
 

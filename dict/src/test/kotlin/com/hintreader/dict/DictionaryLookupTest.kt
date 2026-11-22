@@ -15,6 +15,9 @@ class DictionaryLookupTest {
             "leave" to "leave\n\n  [li:v] _v. оставлять",
             "Bank" to "Bank\n\n  _n. Банк",
             "bank" to "bank\n\n  [bæŋk] _n. берег",
+            "pocket-book" to "pocket-book\n\n  [ˈpɔkɪtbuk] _n. бумажник",
+            "he'll" to "he'll\n\n  _сокр. от he will",
+            "hell" to "hell\n\n  [hel] _n. ад",
         ),
         forms = mapOf(
             "went" to listOf(Lemma("go"), Lemma("wend", uncommon = true)),
@@ -54,6 +57,17 @@ class DictionaryLookupTest {
     @Test
     fun allArticlesOfAKeyAreReturned() {
         assertEquals(listOf("Bank", "bank"), lookup.lookup("bank").entries.map { it.headword })
+    }
+
+    @Test
+    fun compoundSpelledWithoutHyphenFindsHyphenatedHeadword() {
+        assertEquals(listOf("pocket-book"), lookup.lookup("pocketbook").entries.map { it.headword })
+    }
+
+    @Test
+    fun looseMatchOnlyWithoutExactOne() {
+        assertEquals(listOf("hell"), lookup.lookup("hell").entries.map { it.headword })
+        assertEquals(listOf("he'll"), lookup.lookup("he’ll").entries.map { it.headword })
     }
 
     @Test

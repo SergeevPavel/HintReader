@@ -82,7 +82,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 | Sources | Articles: V. K. Mueller's English–Russian dictionary, 7th edition (mueller-dict 3.1.1, GPL-2.0; 53.7k headwords incl. abbreviations, names, places). Word forms: English Wiktionary via kaikki.org (CC BY-SA), only pairs whose lemma is a Mueller headword (~102k). Credits in Settings | The only complete open English–Russian dictionary found; Wiktionary has the most complete inflection data |
 | Article model | `ArticleText`: paragraphs (indent level) of styled runs (plain, marker, transcription, label). The file stores each source's raw markup; `MuellerFormatter` converts at lookup time | The UI renders one model for any source; better formatting never needs a data rebuild |
 | Lookup policy | Candidates come as exact (cleaned word, lowercase), known (forms table, possessives, contractions) or guess (suffix rules). Every exact or known candidate with an article is shown (*went*: "went", then "go"), at most 3 headwords; a guess only when nothing else matched. Forms tagged archaic / obsolete / dialectal / nonstandard in Wiktionary are used only for words with no common reading (*went* → *go*, not *wend*) | Showing the word's own entry and its lemma covers ambiguous forms (*left*, *found*) without guessing which is meant |
-| Dictionary file | One SQLite file (format in `DictionaryFile`): articles raw-deflated, `headword` and `form` tables `WITHOUT ROWID`; 11.8 MB, +8.1 MB in the APK. Built deterministically by `:dictbuilder` (~30 s) and committed as `app/src/main/assets/dict/en-ru-<version>.db`; the version (in `scripts/build-dictionary.sh`) is bumped on any data or format change | Android's own SQLite: no new app dependency; rebuilding needs a 530 MB download, so the result is committed |
+| Dictionary file | One SQLite file (format in `DictionaryFile`): articles raw-deflated, `headword` and `form` tables `WITHOUT ROWID`; 12.1 MB, +8.1 MB in the APK. Articles are keyed by their real headword (lowercase) and, as a fallback used only when nothing matches exactly, by the headword without punctuation (*pocketbook* → *pocket-book*, *phd* → *Ph.D.*), so *hell* never shows *he'll*. Built deterministically by `:dictbuilder` (~30 s) and committed as `app/src/main/assets/dict/en-ru-<version>.db`; the version (in `scripts/build-dictionary.sh`) is bumped on any data or format change | Android's own SQLite: no new app dependency; rebuilding needs a 530 MB download, so the result is committed |
 | Installing the file | SQLite cannot open a file inside the APK: on first use `BundledWordLookup` copies the asset to `filesDir/dict/` (60 ms on the tablet), again when the app was updated after the copy, and deletes other versions. Lookups take ~4 ms on the tablet | Development builds change the data without a new version; nothing to compare but the install time |
 
 ### Layout and pagination
@@ -153,7 +153,11 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 - **Room:** DAO parameter names end up in generated Java — no Java keywords (`char`).
   `fallbackToDestructiveMigrationOnDowngrade` cancels an earlier `fallbackToDestructiveMigration`.
 - **AGP built-in Kotlin:** Kotlin source dirs added to a source set must go to
-  `kotlin.directories`, not `java` — otherwise they are silently not compiled.
+  `kotlin.directories`, not `java` — otherwise they are silently not compiled. In a plain
+  Kotlin/JVM module (`:dict`) use `kotlin { sourceSets.getByName("test").kotlin.srcDir(...) }`;
+  `sourceSets.test { kotlin.srcDir(...) }` is silently ignored too.
+- **DICT index words** (Mueller's `.index`) have case and punctuation stripped: *he'll* is
+  filed as "hell", *pocket-book* as "pocketbook". The real headword is the article's first line.
 - **Huawei:** may block broadcasts to the app ("targets O+, restricted") — debug hooks use an
   invisible activity instead of a receiver.
 

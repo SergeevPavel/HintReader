@@ -65,7 +65,7 @@ private val MUELLER_PARTS = listOf("mueller-base", "mueller-abbrev", "mueller-na
 private fun writeMueller(db: Connection, dir: File): Set<String> {
     val keys = HashSet<String>()
     val article = db.prepareStatement("INSERT INTO article(id, source, headword, body) VALUES (?, ?, ?, ?)")
-    val headword = db.prepareStatement("INSERT OR IGNORE INTO headword(key, article) VALUES (?, ?)")
+    val headword = db.prepareStatement("INSERT OR IGNORE INTO headword(key, loose, article) VALUES (?, ?, ?)")
     var id = 0L
     for (part in MUELLER_PARTS) {
         val data = GZIPInputStream(File(dir, "$part.dict.dz").inputStream()).use { it.readBytes() }
@@ -76,12 +76,19 @@ private fun writeMueller(db: Connection, dir: File): Set<String> {
             val at = decodeDictNumber(offset) to decodeDictNumber(length)
             if (!seen.add(at)) return@forEachLine
             val body = String(data, at.first.toInt(), at.second.toInt(), Charsets.UTF_8)
+            // The index word has case and punctuation stripped (he'll → "hell"); the real
+            // headword is the article's first line.
+            val real = body.substringBefore('\n').trim()
             id++
             article.setLong(1, id); article.setString(2, MuellerDictionary.SOURCE)
-            article.setString(3, word); article.setBytes(4, DictionaryFile.compress(body))
+            article.setString(3, real); article.setBytes(4, DictionaryFile.compress(body))
             article.executeUpdate()
-            val key = word.lowercase()
-            headword.setString(1, key); headword.setLong(2, id); headword.executeUpdate()
+            val key = real.lowercase()
+            val loose = DictionaryFile.looseKey(real)
+            headword.setString(1, key); headword.setInt(2, 0); headword.setLong(3, id); headword.executeUpdate()
+            if (loose != key && loose.isNotEmpty()) {
+                headword.setString(1, loose); headword.setInt(2, 1); headword.setLong(3, id); headword.executeUpdate()
+            }
             keys += key
         }
     }
