@@ -113,6 +113,7 @@ import com.hintreader.app.ui.settings.SettingsViewModel
 import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlin.math.abs
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Page layout constants (dp/sp); see [PageGeometry]. */
@@ -386,18 +387,24 @@ private fun PageContent(
 
     // Slide page turn (B-10): the page follows the finger; [turnOffset] is relative to the page
     // [turnBase]. When a turn completes, the next/previous page is already shown at rest, so
-    // the screen does not change when the reader's page index catches up.
+    // the screen does not change when the reader's page index catches up (a frame later).
+    // A swipe during a running turn completes that turn at once and continues from where the
+    // pages are, so fast flicking through the book never drops a swipe.
     val currentState by rememberUpdatedState(state)
     var turnOffset by remember { mutableFloatStateOf(0f) }
     var turnBase by remember { mutableIntStateOf(state.pageIndex) }
     var animating by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(state.pageIndex) {
-        if (!animating) {
+        // Jumps (contents, go to page, slider) move the page index while the pages are at rest.
+        if (!animating && !dragging) {
             turnBase = state.pageIndex
             turnOffset = 0f
         }
     }
+    // The page the turn is relative to: the reader's page, or a just-turned neighbour of it.
+    val base = if (abs(turnBase - state.pageIndex) <= 1) turnBase else state.pageIndex
 
     Column(Modifier.fillMaxSize()) {
         Box(
@@ -407,49 +414,64 @@ private fun PageContent(
                 .clipToBounds()
                 .pointerInput(Unit) {
                     val velocity = VelocityTracker()
+                    var settleJob: Job? = null
+                    var settleTarget = 0f
+                    var settleThen: () -> Unit = {}
+
+                    /** Ends a settle: the page index follows a turn; the pages come to rest. */
+                    fun finishSettle() {
+                        settleThen()
+                        if (settleTarget < 0f) turnBase++ else if (settleTarget > 0f) turnBase--
+                        turnOffset -= settleTarget // 0 at the end; a cut-short turn keeps the rest
+                        settleTarget = 0f
+                        settleThen = {}
+                        animating = false
+                    }
+
                     fun settle(target: Float, startVelocity: Float = 0f, then: () -> Unit = {}) {
                         animating = true
+                        settleTarget = target
+                        settleThen = then
                         val limit = size.width.toFloat()
-                        scope.launch {
+                        settleJob = scope.launch {
                             animate(turnOffset, target, startVelocity, TurnSpring) { value, _ ->
                                 turnOffset = value.coerceIn(-limit, limit) // a hard fling must not overshoot the neighbour
                             }
-                            then()
-                            animating = false
-                            if (currentState.pageIndex != turnBase) {
-                                turnBase = currentState.pageIndex
-                                turnOffset = 0f
-                            }
+                            finishSettle()
                         }
                     }
+
+                    fun hasNext() = turnBase < currentState.pagination.pageCount - 1
+                    fun hasPrevious() = turnBase > 0
+
                     detectHorizontalDragGestures(
-                        onDragStart = { velocity.resetTracking() },
-                        onDragCancel = { if (!animating) settle(0f) },
+                        onDragStart = {
+                            velocity.resetTracking()
+                            if (animating) {
+                                settleJob?.cancel()
+                                finishSettle()
+                            }
+                            dragging = true
+                        },
+                        onDragCancel = {
+                            dragging = false
+                            settle(0f)
+                        },
                         onDragEnd = {
-                            if (animating) return@detectHorizontalDragGestures
-                            val s = currentState
-                            val hasNext = s.pageIndex < s.pagination.pageCount - 1
-                            val hasPrevious = s.pageIndex > 0
+                            dragging = false
                             val width = size.width.toFloat()
                             val v = velocity.calculateVelocity().x
                             when (pageTurn(turnOffset, v, width, flingVelocity)) {
-                                Turn.Next -> if (hasNext) settle(-width, v) { next() } else settle(0f)
+                                Turn.Next -> if (hasNext()) settle(-width, v) { next() } else settle(0f)
                                 // No previous page yet (first pages of a first open): queued.
-                                Turn.Previous -> if (hasPrevious) settle(width, v) { previous() } else settle(0f) { previous() }
+                                Turn.Previous -> if (hasPrevious()) settle(width, v) { previous() } else settle(0f) { previous() }
                                 Turn.Stay -> settle(0f, v)
                             }
                         },
                     ) { change, dx ->
                         change.consume()
                         velocity.addPosition(change.uptimeMillis, change.position)
-                        if (animating) return@detectHorizontalDragGestures
-                        val s = currentState
-                        turnBase = s.pageIndex
-                        turnOffset = dragOffset(
-                            turnOffset, dx, size.width.toFloat(),
-                            hasNext = s.pageIndex < s.pagination.pageCount - 1,
-                            hasPrevious = s.pageIndex > 0,
-                        )
+                        turnOffset = dragOffset(turnOffset, dx, size.width.toFloat(), hasNext = hasNext(), hasPrevious = hasPrevious())
                     }
                 }
                 .pointerInput(Unit) {
@@ -465,14 +487,14 @@ private fun PageContent(
             // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
             // only move the layers. The neighbours are laid out and drawn before a drag starts.
             for (delta in -1..1) {
-                val index = state.pageIndex + delta
+                val index = base + delta
                 val shown = state.pagination.pages.getOrNull(index) ?: continue
                 key(index) {
                     Canvas(
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                val offset = if (turnBase == state.pageIndex) turnOffset else 0f
+                                val offset = if (base == turnBase) turnOffset else 0f
                                 translationX = offset + delta * size.width
                             },
                     ) {
