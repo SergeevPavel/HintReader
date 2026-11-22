@@ -1,6 +1,7 @@
 package com.hintreader.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.ComponentActivity
@@ -11,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hintreader.app.ui.HintReaderNavHost
 import com.hintreader.app.ui.theme.HintReaderTheme
@@ -21,6 +23,9 @@ class MainActivity : ComponentActivity() {
 
     /** Book requested via [EXTRA_BOOK_ID] (e.g. `adb shell am start ... --el bookId 5`), consumed once. */
     private val openRequest = mutableStateOf<Long?>(null)
+
+    /** A file from another app ("Open with", "Share to"), consumed once (M2 T12). */
+    private val fileRequest = mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +45,12 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             HintReaderTheme(darkTheme = dark) {
-                HintReaderNavHost(openBookRequest = openRequest.value, onOpenRequestHandled = { openRequest.value = null })
+                HintReaderNavHost(
+                    openBookRequest = openRequest.value,
+                    onOpenRequestHandled = { openRequest.value = null },
+                    openFileRequest = fileRequest.value,
+                    onOpenFileHandled = { fileRequest.value = null },
+                )
             }
         }
     }
@@ -51,7 +61,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
-        val id = intent?.getLongExtra(EXTRA_BOOK_ID, -1L) ?: -1L
+        if (intent == null) return
+        val file = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        }
+        if (file != null) {
+            fileRequest.value = file
+            return
+        }
+        val id = intent.getLongExtra(EXTRA_BOOK_ID, -1L)
         if (id > 0) openRequest.value = id
     }
 

@@ -28,7 +28,7 @@ Priority is set by the PM when a milestone is planned.
 | B-15 | Go to any place in the book | feature | done | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-17 | Reading progress in the library | feature | done | — |
-| B-18 | Open FB2 files from other apps | feature | planned | — |
+| B-18 | Open FB2 files from other apps | feature | done | — |
 | B-19 | Book details | feature | planned | — |
 | B-20 | Installable release build | tech debt | planned | — |
 | B-21 | Keep the screen on while reading | improvement | planned | — |
@@ -320,7 +320,7 @@ the new percentage; a book read to the last page shows as finished.
 
 ## B-18 · Open FB2 files from other apps
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** Books can be added only from the library's + button. Opening an `.fb2` from a

@@ -1,5 +1,7 @@
 package com.hintreader.app.ui.library
 
+import androidx.compose.runtime.rememberUpdatedState
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -49,12 +51,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hintreader.app.R
 import com.hintreader.app.data.BookEntity
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     onOpenBook: (Long) -> Unit,
     onSettings: () -> Unit,
+    openFileRequest: Uri? = null,
+    onOpenFileHandled: () -> Unit = {},
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
     val resources = LocalResources.current
@@ -66,13 +71,24 @@ fun LibraryScreen(
         if (uri != null) viewModel.import(uri)
     }
 
+    LaunchedEffect(openFileRequest) {
+        if (openFileRequest != null) {
+            viewModel.open(openFileRequest)
+            onOpenFileHandled()
+        }
+    }
+    val openBook by rememberUpdatedState(onOpenBook)
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val text = when (message) {
                 is LibraryMessage.NotFb2 -> resources.getString(R.string.error_not_fb2, message.fileName)
                 is LibraryMessage.AlreadyInLibrary -> resources.getString(R.string.already_in_library)
+                is LibraryMessage.Open -> {
+                    openBook(message.bookId)
+                    return@collect
+                }
             }
-            snackbar.showSnackbar(text)
+            launch { snackbar.showSnackbar(text) } // not blocking later messages (Open)
         }
     }
 

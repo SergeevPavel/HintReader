@@ -1,5 +1,6 @@
 package com.hintreader.app.ui
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
@@ -18,10 +19,22 @@ object Routes {
     fun reader(bookId: Long) = "reader/$bookId"
 }
 
-/** [openBookRequest]: a book to open right away (from an intent); reported back once handled. */
+/**
+ * [openBookRequest]: a book to open right away (from an intent); [openFileRequest]: a file from
+ * another app, imported by the library, which then opens it. Both are reported back once handled.
+ */
 @Composable
-fun HintReaderNavHost(openBookRequest: Long? = null, onOpenRequestHandled: () -> Unit = {}) {
+fun HintReaderNavHost(
+    openBookRequest: Long? = null,
+    onOpenRequestHandled: () -> Unit = {},
+    openFileRequest: Uri? = null,
+    onOpenFileHandled: () -> Unit = {},
+) {
     val nav = rememberNavController()
+    LaunchedEffect(openFileRequest) {
+        // From wherever the app was (another book, settings): the library takes over.
+        if (openFileRequest != null) nav.popBackStack(Routes.LIBRARY, inclusive = false)
+    }
     LaunchedEffect(openBookRequest) {
         if (openBookRequest != null) {
             nav.navigate(Routes.reader(openBookRequest)) { popUpTo(Routes.LIBRARY) }
@@ -33,6 +46,8 @@ fun HintReaderNavHost(openBookRequest: Long? = null, onOpenRequestHandled: () ->
             LibraryScreen(
                 onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
                 onSettings = { nav.navigate(Routes.SETTINGS) },
+                openFileRequest = openFileRequest,
+                onOpenFileHandled = onOpenFileHandled,
             )
         }
         composable(

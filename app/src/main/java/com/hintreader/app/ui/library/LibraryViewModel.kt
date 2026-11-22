@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 sealed interface LibraryMessage {
     data class NotFb2(val fileName: String) : LibraryMessage
     data class AlreadyInLibrary(val title: String) : LibraryMessage
+    /** A file from another app is in the library: open it in the reader. */
+    data class Open(val bookId: Long) : LibraryMessage
 }
 
 class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() {
@@ -40,7 +42,25 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
     private val _importing = MutableStateFlow(0)
     val importing: StateFlow<Int> = _importing.asStateFlow()
 
-    fun import(uri: Uri) {
+    /** A file picked with "+": added to the library, which then lists it. */
+    fun import(uri: Uri) = importThen(uri) { result ->
+        when (result) {
+            is ImportResult.Imported -> Unit // the list updates from the database
+            is ImportResult.Duplicate -> _messages.send(LibraryMessage.AlreadyInLibrary(result.existing.title))
+            is ImportResult.Invalid -> _messages.send(LibraryMessage.NotFb2(repository.displayName(uri)))
+        }
+    }
+
+    /** A file from another app (M2 T12): added (or found in the library) and opened. */
+    fun open(uri: Uri) = importThen(uri) { result ->
+        when (result) {
+            is ImportResult.Imported -> _messages.send(LibraryMessage.Open(result.book.id))
+            is ImportResult.Duplicate -> _messages.send(LibraryMessage.Open(result.existing.id))
+            is ImportResult.Invalid -> _messages.send(LibraryMessage.NotFb2(repository.displayName(uri)))
+        }
+    }
+
+    private fun importThen(uri: Uri, then: suspend (ImportResult) -> Unit) {
         viewModelScope.launch {
             _importing.update { it + 1 }
             val result = try {
@@ -48,11 +68,7 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
             } finally {
                 _importing.update { it - 1 }
             }
-            when (result) {
-                is ImportResult.Imported -> Unit // the list updates from the database
-                is ImportResult.Duplicate -> _messages.send(LibraryMessage.AlreadyInLibrary(result.existing.title))
-                is ImportResult.Invalid -> _messages.send(LibraryMessage.NotFb2(repository.displayName(uri)))
-            }
+            then(result)
         }
     }
 

@@ -70,6 +70,15 @@ it imports the file through the normal import code, deletes the pushed file, log
 receiver was used first, but the baseline device's app-launch management may block broadcasts
 to the app — "targets O+, restricted" in logcat.)
 
+### Opening files from another app (M2 T12)
+The tablet's file manager (`com.huawei.filemanager`, not `hidisk`, which is Cloud) does not
+know `.fb2`: tapping one asks "Open as" → **Other** → HintReader → **Just once** (never
+"Always": it would change the PM's defaults). It opens `.zip` itself: long-press → More →
+**Open in app**. **Share** offers HintReader too. Taps in these apps need
+`EXPECT=com.huawei.filemanager` (the chooser is `com.huawei.android.internal.app`). The app
+runs in the file manager's task: Back from the library returns there. Delete the books
+imported this way afterwards (long-press → Delete).
+
 ## Commands
 
 | Command | What it does |
