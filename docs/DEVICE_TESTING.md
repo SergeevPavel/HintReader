@@ -147,7 +147,9 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
-  `scripts/fetch-corpus.sh`; checked by `CorpusTest` (JVM, skipped if absent) and used for manual
+  `scripts/fetch-corpus.sh`: Russian classics (`br_ru_*`, az.lib.ru), English classics
+  (`br_en_*`, Project Gutenberg HTML converted by `scripts/gutenberg2fb2.py`), pandoc
+  fixtures; checked by `CorpusTest` (JVM, skipped if absent) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
 
 ## Working with the app's library on the tablet

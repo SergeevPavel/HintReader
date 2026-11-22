@@ -6,8 +6,9 @@
 #   (royallib.com was tried first but its downloads are behind a CAPTCHA)
 # - Small edge-case fixtures from pandoc's FB2 reader tests (GPL test data, used only locally)
 #
-# No English real-world FB2 source without restrictions was found; English is covered by
-# pandoc fixtures and generated books in the tests.
+# - English public-domain classics from Project Gutenberg (its official mirror
+#   gutenberg.pglaf.org), HTML editions converted to FB2 by scripts/gutenberg2fb2.py: no
+#   unrestricted source of real-world English FB2 files was found
 #
 # File names start with br_ so they can be pushed to the test device (scripts/device.sh).
 set -euo pipefail
@@ -23,6 +24,18 @@ AZLIB=(
   "br_ru_pushkin_poems.fb2.zip     p/pushkin_a_s/pushkin_a_s-text_1836_poe"
   "br_ru_dead_souls.fb2.zip        g/gogolx_n_w/gogolx_n_w-text_0140"
   "br_ru_chekhov_stories.fb2.zip   c/chehow_a_p/chehow_a_p-text_0040"
+)
+GUTENBERG=( # id|file stem|title|author first name|last name
+  "1342|pride_and_prejudice|Pride and Prejudice|Jane|Austen"
+  "1400|great_expectations|Great Expectations|Charles|Dickens"
+  "1661|sherlock_holmes|The Adventures of Sherlock Holmes|Arthur Conan|Doyle"
+  "76|huckleberry_finn|Adventures of Huckleberry Finn|Mark|Twain"
+  "11|alice|Alice's Adventures in Wonderland|Lewis|Carroll"
+  "120|treasure_island|Treasure Island|Robert Louis|Stevenson"
+  "35|time_machine|The Time Machine|H. G.|Wells"
+  "308|three_men_in_a_boat|Three Men in a Boat|Jerome K.|Jerome"
+  "64317|great_gatsby|The Great Gatsby|F. Scott|Fitzgerald"
+  "174|dorian_gray|The Picture of Dorian Gray|Oscar|Wilde"
 )
 PANDOC=(emphasis epigraph meta notes poem titles)
 
@@ -43,4 +56,20 @@ for entry in "${AZLIB[@]}"; do
 done
 for name in "${PANDOC[@]}"; do
   fetch "br_pandoc_$name.fb2" "https://raw.githubusercontent.com/jgm/pandoc/main/test/fb2/reader/$name.fb2"
+done
+for entry in "${GUTENBERG[@]}"; do
+  IFS='|' read -r id stem title first last <<<"$entry"
+  file="$DIR/br_en_$stem.fb2"
+  if [[ -s "$file" ]]; then echo "have  br_en_$stem.fb2"; continue; fi
+  # Mirror layout: digits of the id but the last as directories, then <id>/<id>-h/<id>-h.htm
+  dirs="$(echo "${id%?}" | sed 's/./&\//g')"
+  html="$(mktemp)"
+  if curl -sfL --max-time 120 -o "$html" "https://gutenberg.pglaf.org/$dirs$id/$id-h/$id-h.htm" \
+    && python3 -I "$ROOT/scripts/gutenberg2fb2.py" "$html" "$file" en "$title" "$first" "$last"; then
+    echo "got   br_en_$stem.fb2 ($(wc -c < "$file" | tr -d ' ') bytes)"
+  else
+    rm -f "$file"; echo "FAIL  br_en_$stem.fb2 <- Gutenberg #$id"
+  fi
+  rm -f "$html"
+  sleep 1 # be polite
 done
