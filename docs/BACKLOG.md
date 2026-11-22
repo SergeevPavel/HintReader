@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-38.**
+IDs are never reused. **Next free ID: B-39.**
 
 ## Index
 
@@ -31,6 +31,7 @@ IDs are never reused. **Next free ID: B-38.**
 | B-35 | English → Russian dictionary in the app | feature | planned | — |
 | B-36 | Find the dictionary form of an inflected word | feature | planned | — |
 | B-37 | Translate a word by pressing and holding it | feature | planned | — |
+| B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 
 ---
 
@@ -268,9 +269,9 @@ tap outside and Back.
 Play services, with articles good enough to read in a sheet.
 
 **Proposal.** Mueller's English–Russian dictionary (7th edition, GPL-2.0) as the articles,
-English Wiktionary (via kaikki.org, CC BY-SA) for word forms and for words Mueller lacks;
-built by a repeatable offline tool into one SQLite file bundled with the app; attribution in
-Settings. Sources and measurements: M3 T1.
+English Wiktionary (via kaikki.org, CC BY-SA) for the table of word forms; built by a
+repeatable offline tool into one SQLite file bundled with the app, behind a `Dictionary`
+interface; attribution in Settings. Sources, measurements and architecture: M3 T1.
 
 **Done when.** The app looks up a headword and gets its article in a few milliseconds on the
 tablet; the build tool regenerates the same file from the downloaded sources; the licences
@@ -307,4 +308,21 @@ is found. Details in the M3 design.
 **Done when.** On the tablet a long press on a word in an English book shows its article; on a
 word without an article it shows the placeholder; page turns, taps and footnotes work as
 before.
+
+## B-38 · Wiktionary translations for words Mueller lacks
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM decision on M3 T1-Q2, 2026-11-22
+
+**Problem.** Mueller (a mid-20th-century dictionary) lacks some words that English Wiktionary
+translates into Russian: modern words (*motorboat*, *dunno*), *-ness* / *-ly* derivations
+(*shyness*, *excitedly*), *o'clock*. In the M3 spike corpus they were 0.6 % of the distinct
+words (153 of 24.4k); those words show "No translation found".
+
+**Proposal.** A second `Dictionary` built from the kaikki.org extract (Russian translations
+listed per English sense gloss), consulted after Mueller, with its own source line and CC BY-SA
+attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22).
+
+**Done when.** On the tablet a word missing from Mueller but translated in Wiktionary (e.g.
+*motorboat*) shows a Wiktionary article; words Mueller has still show Mueller first.
 
