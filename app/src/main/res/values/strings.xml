@@ -11,6 +11,8 @@
     <string name="delete_book_message">“%1$s” will be deleted from the library.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+    <string name="dictionary_not_found">No translation found</string>
+    <string name="dictionary_details">Lookup details</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="reading_progress">%1$d %%</string>
     <string name="reading_finished">Finished</string>

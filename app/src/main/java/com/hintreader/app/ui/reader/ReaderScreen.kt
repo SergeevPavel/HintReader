@@ -1,5 +1,11 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.hintreader.app.reader.layout.WordHit
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -119,6 +125,8 @@ private val FlingVelocity = 300.dp
 
 /** Note marks are small superscripts: taps this close to one still open the note (B-7). */
 private val NoteTouchSlop = 20.dp
+/** A press this close beside a word still finds it (M3); less than a word gap at reading sizes. */
+private val WordTouchSlop = 4.dp
 private val TocPanelWidth = 400.dp
 
 /**
@@ -139,6 +147,9 @@ fun ReaderScreen(
     val theme by settings.theme.collectAsStateWithLifecycle()
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var openNote by rememberSaveable { mutableStateOf<String?>(null) }
+    // The word being translated (M3): highlighted on its page while its articles are shown.
+    var pressed by remember { mutableStateOf<PressedWord?>(null) }
+    val lookup by viewModel.lookup.collectAsStateWithLifecycle()
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
@@ -191,6 +202,11 @@ fun ReaderScreen(
                 onPrevious = viewModel::previousPage,
                 onToggleBars = { barsVisible = !barsVisible },
                 onNote = { href -> openNote = href },
+                pressed = pressed,
+                onWord = { word ->
+                    pressed = word
+                    viewModel.lookUp(word.hit.text)
+                },
             )
         }
         if (barsVisible || state is ReaderState.Error) {
@@ -214,6 +230,13 @@ fun ReaderScreen(
         val noteHref = openNote
         if (noteHref != null && ready != null) {
             NoteSheet(ready.book, noteHref, fontId = textSettings?.fontId, onClose = { openNote = null })
+        }
+        val result = lookup
+        if (pressed != null && result != null) {
+            DictionarySheet(result, fontId = textSettings?.fontId, onClose = {
+                pressed = null
+                viewModel.closeLookup()
+            })
         }
         val text = textSettings
         val mode = theme
@@ -360,6 +383,8 @@ private fun PageContent(
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
     onNote: (href: String) -> Unit,
+    pressed: PressedWord?,
+    onWord: (PressedWord) -> Unit,
 ) {
     val textColor = LocalContentColor.current.toArgb()
     val renderer = remember(state.book, state.geometry, textColor) { PageRenderer(state.book, state.geometry, textColor) }
@@ -372,10 +397,15 @@ private fun PageContent(
     val previous by rememberUpdatedState(onPrevious)
     val toggle by rememberUpdatedState(onToggleBars)
     val openNote by rememberUpdatedState(onNote)
+    val pressWord by rememberUpdatedState(onWord)
+    val currentPageIndex by rememberUpdatedState(state.pageIndex)
+    val haptics = LocalHapticFeedback.current
     // The tap handler is created once: it reads the current page and renderer through these.
     val currentPage by rememberUpdatedState(page)
     val currentRenderer by rememberUpdatedState(renderer)
     val noteSlop = with(density) { NoteTouchSlop.toPx() }
+    val wordSlop = with(density) { WordTouchSlop.toPx() }
+    val highlight = readerColors().highlight
 
     // Slide page turn (B-10): see [PageSlider]. Synced before anything below reads it, so a
     // jump or re-pagination never shows a frame of the old position.
@@ -410,7 +440,17 @@ private fun PageContent(
                     }
                 }
                 .pointerInput(Unit) {
-                    detectTapGestures { offset ->
+                    detectTapGestures(
+                        onLongPress = { offset ->
+                            // Press and hold a word: its translation (M3). Not on a note mark.
+                            val x = offset.x - left
+                            val y = offset.y - top
+                            if (currentRenderer.noteAt(currentPage, x, y, noteSlop) != null) return@detectTapGestures
+                            val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop) ?: return@detectTapGestures
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            pressWord(PressedWord(currentPageIndex, hit))
+                        },
+                    ) { offset ->
                         val note = currentRenderer.noteAt(currentPage, offset.x - left, offset.y - top, noteSlop)
                         when {
                             note != null -> openNote(note)
@@ -442,6 +482,21 @@ private fun PageContent(
                             },
                     ) {
                         drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                    }
+                }
+            }
+            // The pressed word, over the shown page (no page turn is possible under the sheet).
+            if (pressed != null && pressed.pageIndex == state.pageIndex) {
+                val rects = remember(pressed, renderer, page) { renderer.wordRects(page, pressed.hit) }
+                val pad = with(density) { 2.dp.toPx() }
+                Canvas(Modifier.fillMaxSize()) {
+                    for (r in rects) {
+                        drawRoundRect(
+                            highlight,
+                            topLeft = Offset(left + r.left - pad, top + r.top),
+                            size = Size(r.width() + 2 * pad, r.height()),
+                            cornerRadius = CornerRadius(pad * 2),
+                        )
                     }
                 }
             }
@@ -593,6 +648,9 @@ internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose:
         }
     }
 }
+
+/** A pressed word and the page it is on. */
+internal data class PressedWord(val pageIndex: Int, val hit: WordHit)
 
 /** Test tag of the scrollable note text (UI tests). */
 internal const val NOTE_TAG = "note"

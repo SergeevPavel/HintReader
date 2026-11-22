@@ -5,12 +5,17 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.text.StaticLayout
 import android.util.LruCache
 import androidx.core.graphics.withTranslation
 import com.hintreader.app.reader.style.SpanStyle
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
+import com.hintreader.dict.Words
+
+/** A word on a page: its block, its character range in the block's text and the word itself. */
+data class WordHit(val blockIndex: Int, val start: Int, val end: Int, val text: String)
 
 /**
  * Draws [Page]s. Layouts are rebuilt on demand with the same [TextLayoutFactory] settings as
@@ -72,6 +77,113 @@ class PageRenderer(
             }
         }
         return best
+    }
+
+    /**
+     * The word under a press at ([x], [y]) in content-area coordinates, or null when the press
+     * is not on a word (space, punctuation, margin, image). A press up to [slopPx] beside a word
+     * still finds it (fingers are imprecise); the word may continue on another line or page.
+     */
+    fun wordAt(page: Page, x: Float, y: Float, slopPx: Float): WordHit? {
+        for (slice in page.slices) {
+            if (slice !is TextSlice) continue
+            if (y < slice.top || y >= slice.top + slice.height) continue
+            val block = book.blocks[slice.blockIndex] as TextBlock
+            val layout = layout(slice.blockIndex)
+            val dy = slice.top - layout.getLineTop(slice.lineStart)
+            val line = layout.getLineForVertical((y - dy).toInt()).coerceIn(slice.lineStart, slice.lineEnd - 1)
+            val lx = x - slice.left
+            for (probe in listOf(lx, lx - slopPx, lx + slopPx)) {
+                val index = charAt(layout, line, probe) ?: continue
+                val range = Words.at(block.text, index) ?: continue
+                return WordHit(slice.blockIndex, range.first, range.last + 1, Words.text(block.text, range))
+            }
+            return null
+        }
+        return null
+    }
+
+    /** Index of the character on [line] whose drawn box contains [x], or null (outside the text). */
+    private fun charAt(layout: StaticLayout, line: Int, x: Float): Int? {
+        val start = layout.getLineStart(line)
+        val end = layout.getLineEnd(line)
+        // getOffsetForHorizontal ignores justification too: scan the line's drawn boxes.
+        for (i in start until end) {
+            val (left, right) = charBox(layout, line, i)
+            if (x >= left && x <= right) return i
+        }
+        return null
+    }
+
+    /** Drawn horizontal box of character [i] on [line] (see [drawnX]). */
+    private fun charBox(layout: StaticLayout, line: Int, i: Int): Pair<Float, Float> {
+        val a = drawnX(layout, line, i)
+        val b = if (i + 1 < layout.getLineEnd(line)) drawnX(layout, line, i + 1)
+        else a + layout.paint.measureText(layout.text, i, i + 1)
+        return minOf(a, b) to maxOf(a, b)
+    }
+
+    /**
+     * Where the boundary before [offset] is drawn on [line]. `getPrimaryHorizontal` ignores
+     * inter-word justification on the baseline tablet (Android 10): each space before [offset] on
+     * a justified line is drawn wider by the line's extra (as Android's TextLine stretches only
+     * U+0020, not trailing spaces).
+     */
+    private fun drawnX(layout: StaticLayout, line: Int, offset: Int): Float {
+        val natural = layout.getPrimaryHorizontal(offset)
+        val extra = justificationExtra(layout, line)
+        if (extra == 0f) return natural
+        val text = layout.text
+        var spaces = 0
+        for (i in layout.getLineStart(line) until minOf(offset, visibleEnd(layout, line))) if (text[i] == ' ') spaces++
+        return natural + extra * spaces
+    }
+
+    /** End of [line] without trailing whitespace. */
+    private fun visibleEnd(layout: StaticLayout, line: Int): Int {
+        val text = layout.text
+        val start = layout.getLineStart(line)
+        var end = layout.getLineEnd(line)
+        while (end > start && text[end - 1].isWhitespace()) end--
+        return end
+    }
+
+    /** Extra width of each space on a justified [line]; 0 for lines that are not stretched. */
+    private fun justificationExtra(layout: StaticLayout, line: Int): Float {
+        if (!factory.isJustified(layout)) return 0f
+        if (line == layout.lineCount - 1) return 0f // a paragraph's last line is not justified
+        val text = layout.text
+        val start = layout.getLineStart(line)
+        val end = visibleEnd(layout, line)
+        if (end <= start || text[layout.getLineEnd(line) - 1] == '\n') return 0f
+        var spaces = 0
+        for (i in start until end) if (text[i] == ' ') spaces++
+        if (spaces == 0) return 0f
+        val naturalRight = layout.getPrimaryHorizontal(end - 1) + layout.paint.measureText(text, end - 1, end)
+        val extra = (layout.getParagraphRight(line) - naturalRight) / spaces
+        return extra.coerceAtLeast(0f)
+    }
+
+    /** Boxes of [hit] on [page] (one per line), in content-area coordinates, for highlighting. */
+    fun wordRects(page: Page, hit: WordHit): List<RectF> {
+        val rects = mutableListOf<RectF>()
+        for (slice in page.slices) {
+            if (slice !is TextSlice || slice.blockIndex != hit.blockIndex) continue
+            val layout = layout(slice.blockIndex)
+            val dy = slice.top - layout.getLineTop(slice.lineStart)
+            for (line in slice.lineStart until slice.lineEnd) {
+                val from = maxOf(hit.start, layout.getLineStart(line))
+                val to = minOf(hit.end, layout.getLineEnd(line))
+                if (from >= to) continue
+                val left = charBox(layout, line, from).first
+                val right = charBox(layout, line, to - 1).second
+                rects += RectF(
+                    slice.left + left, (layout.getLineTop(line) + dy).toFloat(),
+                    slice.left + right, (layout.getLineBottom(line) + dy).toFloat(),
+                )
+            }
+        }
+        return rects
     }
 
     private fun drawText(canvas: Canvas, slice: TextSlice) {

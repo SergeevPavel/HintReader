@@ -12,6 +12,7 @@ import com.hintreader.app.settings.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Manual dependency container; one instance per process. */
@@ -33,7 +34,10 @@ class AppContainer(app: Application) {
     val settings = Settings(app)
 
     /** English → Russian lookup; the reader sees only the [com.hintreader.dict.WordLookup] interface. */
-    val wordLookup = BundledWordLookup(app)
+    val wordLookup = BundledWordLookup(app).also { lookup ->
+        // Install and open the dictionary early, so the first lookup in a book is fast.
+        CoroutineScope(Dispatchers.IO).launch { lookup.prepare() }
+    }
 
     /** Outlives screens: for writes that must finish after a screen closes (reading position). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

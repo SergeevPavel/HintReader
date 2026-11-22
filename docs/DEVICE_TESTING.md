@@ -123,10 +123,12 @@ the app after the run, wiping the library.
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
 | `reader.layout.TextLayoutFactoryTest`, `ReaderFontsTest` | Text layout and the reading fonts |
 | `reader.layout.NoteHitTest` | Taps on note marks |
+| `reader.layout.WordHitTest` | The word under a press; highlight boxes match the drawn ink on justified lines |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
+| `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
 | `:dict` logic tests (compiled in) | Word boundaries, normalisation, lookup and Mueller formatting on Android (`com.hintreader.dict.*`) |

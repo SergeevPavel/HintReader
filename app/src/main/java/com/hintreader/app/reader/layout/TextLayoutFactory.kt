@@ -70,8 +70,15 @@ class TextLayoutFactory(
             .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL)
         if (justify) builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
-        return builder.build()
+        return builder.build().also { if (justify) justified += it }
     }
+
+    /** Layouts this factory built justified (`Layout.getJustificationMode` needs API 33). */
+    private val justified: MutableSet<Layout> =
+        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap())) // paginator threads
+
+    /** Whether [layout], built by this factory, is justified (inter-word). */
+    fun isJustified(layout: Layout): Boolean = layout in justified
 
     /**
      * True when justifying would stretch a word gap by more than [MAX_GAP_STRETCH_EM]: a short

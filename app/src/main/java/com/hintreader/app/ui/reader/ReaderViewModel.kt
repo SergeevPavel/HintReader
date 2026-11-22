@@ -19,6 +19,8 @@ import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
 import com.hintreader.app.reader.style.StyledBook
+import com.hintreader.dict.LookupResult
+import com.hintreader.dict.WordLookup
 import com.hintreader.fb2.PullFb2Parser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -65,7 +67,29 @@ class ReaderViewModel(
     private val saveScope: CoroutineScope,
     /** Paginations saved between runs; null = always paginate (tests). */
     private val paginationCache: PaginationCache? = null,
+    /** Word translation; the reader knows only this interface. */
+    private val wordLookup: WordLookup = WordLookup { LookupResult(it, emptyList(), emptyList()) },
 ) : ViewModel() {
+
+    private val _lookup = MutableStateFlow<LookupResult?>(null)
+
+    /** The result for the word last pressed, null while none is shown (or it is being looked up). */
+    val lookup: StateFlow<LookupResult?> = _lookup.asStateFlow()
+    private var lookupJob: Job? = null
+
+    /** Looks [word] up off the main thread; [lookup] gets the result. */
+    fun lookUp(word: String) {
+        lookupJob?.cancel()
+        _lookup.value = null
+        lookupJob = viewModelScope.launch {
+            _lookup.value = withContext(Dispatchers.IO) { wordLookup.lookup(word) }
+        }
+    }
+
+    fun closeLookup() {
+        lookupJob?.cancel()
+        _lookup.value = null
+    }
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
     val state: StateFlow<ReaderState> = _state.asStateFlow()
@@ -330,7 +354,10 @@ class ReaderViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as HintReaderApplication
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
-                ReaderViewModel(bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache)
+                ReaderViewModel(
+                    bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache,
+                    app.container.wordLookup,
+                )
             }
         }
     }

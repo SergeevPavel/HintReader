@@ -30,7 +30,7 @@ IDs are never reused. **Next free ID: B-39.**
 | B-34 | Close the reading settings sheet without a ✕ button | improvement | open | — |
 | B-35 | English → Russian dictionary in the app | feature | done | — |
 | B-36 | Find the dictionary form of an inflected word | feature | done | — |
-| B-37 | Translate a word by pressing and holding it | feature | planned | — |
+| B-37 | Translate a word by pressing and holding it | feature | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 
 ---
@@ -295,7 +295,7 @@ that find an article is at least the spike's and sampled mappings have no false 
 
 ## B-37 · Translate a word by pressing and holding it
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M3
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M3
 - **Origin:** PM request (M3 goal), 2026-11-22
 
 **Problem.** While reading an English book the PM wants the translation of a word without
