@@ -29,6 +29,13 @@ installed via ADB* in Developer options.
 - Nobody uses the tablet during a run — the script taps and swipes on it, and installs or
   `start` restart the app. The app's library also holds the PM's own books: never delete or
   change them (only books imported by tests).
+- The PM reads on the **release build** (since M2 T15). Debug builds install over it as updates
+  (same id and key, data kept) — needed for `run-as`, the debug import and instrumented tests.
+  **At the end of every task, put the release back:** `scripts/device.sh release`.
+- Release signing lives outside the repo in `~/.hintreader/` (`release.keystore`, a copy of
+  the key the app was first installed with, and `release.properties`). Without it release
+  builds are unsigned; with a different key the tablet would need a reinstall (library lost).
+  Back that folder up.
 
 ## The loop
 
@@ -85,6 +92,7 @@ imported this way afterwards (long-press → Delete).
 |---|---|
 | `check` | Exactly one device connected and awake |
 | `install` | `./gradlew :app:installDebug` (update in place, data kept) |
+| `release` | Build the signed release APK (R8, not debuggable) and install it as an update (data kept) |
 | `start` | Close a leftover picker, force-stop, clear logcat, launch the app |
 | `shot <name>` | Screenshot to `build/device-shots/<name>.png` |
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |

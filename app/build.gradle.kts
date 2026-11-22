@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,15 +14,30 @@ android {
         applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing (M2 T15): kept outside the repo in ~/.hintreader (see docs/ARCHITECTURE.md).
+    // Without it, release builds are unsigned and cannot be installed.
+    val signing = File(System.getProperty("user.home"), ".hintreader/release.properties")
+    if (signing.exists()) {
+        val props = Properties().apply { signing.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = File(signing.parentFile, props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

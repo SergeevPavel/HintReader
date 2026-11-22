@@ -30,7 +30,7 @@ Priority is set by the PM when a milestone is planned.
 | B-17 | Reading progress in the library | feature | done | — |
 | B-18 | Open FB2 files from other apps | feature | done | — |
 | B-19 | Book details | feature | done | — |
-| B-20 | Installable release build | tech debt | planned | — |
+| B-20 | Installable release build | tech debt | done | — |
 | B-21 | Keep the screen on while reading | improvement | planned | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
@@ -352,7 +352,7 @@ the saved position; Delete works as from the library.
 
 ## B-20 · Installable release build
 
-- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M2
 - **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** The PM reads on a debug build: slower (no R8, debuggable), signed with the debug

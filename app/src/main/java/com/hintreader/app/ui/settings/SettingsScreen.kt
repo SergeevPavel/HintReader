@@ -1,5 +1,7 @@
 package com.hintreader.app.ui.settings
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,8 +108,24 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Preview(currentText)
+            AppVersion()
         }
     }
+}
+
+/** "Version 0.2.0" (M2 T15): which build is installed. */
+@Composable
+private fun AppVersion() {
+    val context = LocalContext.current
+    val version = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    } ?: return
+    Text(
+        stringResource(R.string.settings_version, version),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+    )
 }
 
 /** A sample paragraph in the reading colours, font and size. */

@@ -22,6 +22,7 @@ usage() {
 Usage: scripts/device.sh <command> [args]
   check              verify exactly one device is connected and awake
   install            build and install the debug APK
+  release            build and install the signed release APK (app data kept)
   start              force-stop, clear logs, launch the app
   shot <name>        save screenshot to build/device-shots/<name>.png
   push <file>...     copy test files (name must start with br_) to $DL
@@ -169,11 +170,17 @@ cmd_instrumented() {
     echo "$out" | tail -60; echo "Instrumented tests FAILED"; exit 1
   fi
 }
+cmd_release() {
+  # Signed release build (R8, not debuggable), installed as an update: app data is kept.
+  # Needs ~/.hintreader/release.properties (see docs/DEVICE_TESTING.md).
+  [[ -f "$HOME/.hintreader/release.properties" ]] || { echo "No release signing config in ~/.hintreader" >&2; exit 1; }
+  (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain) && adb install -r "$ROOT/app/build/outputs/apk/release/app-release.apk" >/dev/null && echo "Installed release"
+}
 cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 
 c="${1:-}"; shift || true
 case "$c" in
-  check|install|start|shot|push|pick|import|open|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
+  check|install|release|start|shot|push|pick|import|open|crashes|log|cleanup|smoke|instrumented) "cmd_$c" "$@" ;;
   tap) expect_fg "${EXPECT:-$PKG}"; adb shell input tap "${1:?x}" "${2:?y}" ;;
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" "${5:-300}" ;;
   longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;
