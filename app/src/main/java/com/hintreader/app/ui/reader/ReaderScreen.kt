@@ -3,7 +3,8 @@ package com.hintreader.app.ui.reader
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -120,7 +121,12 @@ private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 /** A release faster than this turns the page even after a short drag (B-10). */
 private val FlingVelocity = 600.dp
-private const val TURN_MILLIS = 220
+/**
+ * How a released page settles: a critically damped spring (no bounce) that starts with the
+ * finger's velocity and slows down smoothly as the page arrives (B-10, PM: a fixed 220 ms tween
+ * ended too abruptly). ~0.3 s to arrive, done (within 1 px) after ~0.4 s.
+ */
+private val TurnSpring = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 600f, visibilityThreshold = 1f)
 
 /** Note marks are small superscripts: taps this close to one still open the note (B-7). */
 private val NoteTouchSlop = 20.dp
@@ -401,10 +407,13 @@ private fun PageContent(
                 .clipToBounds()
                 .pointerInput(Unit) {
                     val velocity = VelocityTracker()
-                    fun settle(target: Float, then: () -> Unit = {}) {
+                    fun settle(target: Float, startVelocity: Float = 0f, then: () -> Unit = {}) {
                         animating = true
+                        val limit = size.width.toFloat()
                         scope.launch {
-                            animate(turnOffset, target, animationSpec = tween(TURN_MILLIS)) { value, _ -> turnOffset = value }
+                            animate(turnOffset, target, startVelocity, TurnSpring) { value, _ ->
+                                turnOffset = value.coerceIn(-limit, limit) // a hard fling must not overshoot the neighbour
+                            }
                             then()
                             animating = false
                             if (currentState.pageIndex != turnBase) {
@@ -422,11 +431,12 @@ private fun PageContent(
                             val hasNext = s.pageIndex < s.pagination.pageCount - 1
                             val hasPrevious = s.pageIndex > 0
                             val width = size.width.toFloat()
-                            when (pageTurn(turnOffset, velocity.calculateVelocity().x, width, flingVelocity)) {
-                                Turn.Next -> if (hasNext) settle(-width) { next() } else settle(0f)
+                            val v = velocity.calculateVelocity().x
+                            when (pageTurn(turnOffset, v, width, flingVelocity)) {
+                                Turn.Next -> if (hasNext) settle(-width, v) { next() } else settle(0f)
                                 // No previous page yet (first pages of a first open): queued.
-                                Turn.Previous -> if (hasPrevious) settle(width) { previous() } else settle(0f) { previous() }
-                                Turn.Stay -> settle(0f)
+                                Turn.Previous -> if (hasPrevious) settle(width, v) { previous() } else settle(0f) { previous() }
+                                Turn.Stay -> settle(0f, v)
                             }
                         },
                     ) { change, dx ->
