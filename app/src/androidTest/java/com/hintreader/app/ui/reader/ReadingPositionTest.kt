@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +77,10 @@ class ReadingPositionTest {
         assertEquals(expected.context, db.books().getById(bookId)!!.positionContext)
     }
 
+    private fun awaitProgress() = runBlocking {
+        withTimeout(5_000) { while (db.books().getById(bookId)!!.readingProgress == null) kotlinx.coroutines.delay(20) }
+    }
+
     @Test
     fun reopensAtTheSavedPage() {
         bookId = importBook()
@@ -122,12 +125,27 @@ class ReadingPositionTest {
     }
 
     @Test
-    fun previousPageAtStartDoesNotSave() {
+    fun previousPageAtStartStaysAtTheStart() {
         bookId = importBook()
         val vm = open(portrait)
         runBlocking { withContext(Dispatchers.Main) { vm.previousPage() } }
         assertEquals(0, vm.ready.pageIndex)
-        assertNull(db.books().getById(bookId)!!.positionOffset)
+        awaitSaved(vm, Anchor.START)
+    }
+
+    /** Opening a book counts its first page as read, without a page turn (M2 QA F4). */
+    @Test
+    fun openingStoresTheProgressOfTheShownPage() {
+        bookId = runBlocking {
+            val xml = TestBooks.generateXml(seed = 5, chapters = 1, paragraphsPerChapter = 2, withImages = false)
+            (repository.import(xml.byteInputStream(), "one-page-test.fb2") as ImportResult.Imported).book.id
+        }
+        val vm = open(portrait)
+        awaitProgress()
+        val expected = PositionIndex(vm.ready.book).positionOf(Anchor.START, vm.ready.pagination.pages[0].end)
+        assertTrue("some of the book is read", expected.progress > 0f)
+        assertEquals(expected.progress, db.books().getById(bookId)!!.readingProgress!!, 0f)
+        assertEquals("position stays at the start", 0, db.books().getById(bookId)!!.positionOffset)
     }
 
     /** A position saved by M1 (block index) opens at its page and is converted to v3. */
@@ -136,6 +154,7 @@ class ReadingPositionTest {
         bookId = importBook()
         val probe = open(portrait)
         val anchor = probe.ready.pagination.pages[12].start
+        awaitProgress() // the probe's own save on opening must not overwrite the legacy row
         runBlocking {
             withContext(Dispatchers.IO) {
                 db.openHelper.writableDatabase.execSQL(

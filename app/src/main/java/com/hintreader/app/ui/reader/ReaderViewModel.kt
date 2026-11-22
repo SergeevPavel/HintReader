@@ -155,6 +155,7 @@ class ReaderViewModel(
             ensureActive()
             if (cached != null) {
                 _state.value = ReaderState.Ready(title, book, cached, g, cached.pageFor(anchor), complete = true)
+                saveShownPage()
                 Log.i(TAG, "Pagination #$bookId from cache: ${cached.pageCount} pages in ${(System.nanoTime() - t) / 1_000_000} ms")
                 return@launch
             }
@@ -195,6 +196,8 @@ class ReaderViewModel(
             if (moved) {
                 anchor = pagination.pages[target].start
                 savePosition(pagination.pages[target])
+            } else {
+                saveShownPage()
             }
             if (hash != null && paginationCache != null) {
                 saveScope.launch { paginationCache.save(hash, g, book, pagination) }
@@ -292,6 +295,16 @@ class ReaderViewModel(
      * the *latest* position under a lock, so the final stored value is always the newest.
      */
     private fun savePosition(page: Page) = savePosition(page.start, page.end)
+
+    /**
+     * The shown page counts as read once the book is paginated, also without a page turn (a
+     * one-page book, a book opened and closed; M2 QA F4). Only the progress moves: the position
+     * stays [anchor], not the page start, so changing the page size back and forth never drifts.
+     */
+    private fun saveShownPage() {
+        val s = _state.value as? ReaderState.Ready ?: return
+        savePosition(anchor, s.pagination.pages[s.pageIndex].end)
+    }
 
     private fun savePosition(start: Anchor, readTo: Anchor = start) {
         latestPosition = Saved(start, readTo)
