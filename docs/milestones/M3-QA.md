@@ -4,7 +4,7 @@ Device: HUAWEI MatePad 10.4 (Android 10), baseline · Phone: emulator, Medium Ph
 Corpus: the M1 corpus plus 10 English classics from Project Gutenberg (`br_en_*`,
 `scripts/fetch-corpus.sh`) and the PM's Lord of the Rings (in HintReader Dev only, measured on
 the tablet; the file never leaves it). The QA pass (T5) ran on 2026-11-23 in HintReader Dev on
-the tablet.
+the tablet; the release checks on HintReader 0.3.0 ([RELEASE.md](../RELEASE.md)) followed.
 
 ## Results
 
@@ -31,6 +31,7 @@ the tablet.
 | Rotation with the sheet open: the sheet stays, no crash (rotation settings restored) | ✅ after F3 |
 | Phone (emulator, Medium Phone, 1080×2400): Alice, *curtseying* → *curtsey* | ✅ (see F4) |
 | Settings: dictionary credits under the version | ✅ |
+| Release 0.3.0 installed over 0.2.1 (HintReader): library and progress unchanged, the PM's book opens at the same page (714 / 2766), contents, page turns, a lookup (release build, R8) in 9 ms, "Version 0.3.0", the PM's settings unchanged, no crashes | ✅ |
 
 ## Measurements
 

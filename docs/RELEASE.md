@@ -97,5 +97,5 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.2.1** (code 3, tag `v0.2.1`), installed on the tablet. What a release contains is in its
+**0.3.0** (code 4, tag `v0.3.0`), installed on the tablet. What a release contains is in its
 milestone doc (`docs/milestones/`).
