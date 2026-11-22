@@ -55,6 +55,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -141,6 +142,9 @@ fun ReaderScreen(
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
+    // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
+    var touches by remember { mutableIntStateOf(0) }
+    KeepScreenOn(touches)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
@@ -175,6 +179,7 @@ fun ReaderScreen(
     Box(
         Modifier
             .fillMaxSize()
+            .onAnyTouch { touches++ }
             .onSizeChanged { size -> pageArea = size },
     ) {
         when (val s = state) {
