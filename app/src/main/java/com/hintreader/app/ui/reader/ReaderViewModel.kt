@@ -194,7 +194,7 @@ class ReaderViewModel(
             _state.value = ReaderState.Ready(title, book, pagination, g, target, complete = true)
             if (moved) {
                 anchor = pagination.pages[target].start
-                savePosition(anchor)
+                savePosition(pagination.pages[target])
             }
             if (hash != null && paginationCache != null) {
                 saveScope.launch { paginationCache.save(hash, g, book, pagination) }
@@ -224,7 +224,7 @@ class ReaderViewModel(
         _state.value = s.copy(pagination = merged, pageIndex = index)
         if (back > 0) {
             anchor = pages[index].start
-            savePosition(anchor)
+            savePosition(pages[index])
         }
     }
 
@@ -260,7 +260,7 @@ class ReaderViewModel(
         if (target == s.pageIndex) return
         anchor = s.pagination.pages[target].start
         _state.value = s.copy(pageIndex = target)
-        savePosition(anchor)
+        savePosition(s.pagination.pages[target])
     }
 
     /** Keeps [PARTIAL_PAGES] / 2 pages ready ahead of the current partial page. */
@@ -280,22 +280,27 @@ class ReaderViewModel(
         }
     }
 
-    @Volatile private var latestPosition: Anchor? = null
-    private var savedPosition: Anchor? = null // guarded by saveLock
+    /** A position to save: where the page starts and how far it has been read (its end). */
+    private data class Saved(val start: Anchor, val readTo: Anchor)
+
+    @Volatile private var latestPosition: Saved? = null
+    private var savedPosition: Saved? = null // guarded by saveLock
     private val saveLock = Mutex()
 
     /**
      * Writes are launched per page turn and may run in any order on [saveScope]; each one saves
      * the *latest* position under a lock, so the final stored value is always the newest.
      */
-    private fun savePosition(position: Anchor) {
-        latestPosition = position
+    private fun savePosition(page: Page) = savePosition(page.start, page.end)
+
+    private fun savePosition(start: Anchor, readTo: Anchor = start) {
+        latestPosition = Saved(start, readTo)
         saveScope.launch {
             saveLock.withLock {
                 val latest = latestPosition ?: return@withLock
                 if (latest == savedPosition) return@withLock
                 val index = positions ?: return@withLock
-                repository.savePosition(bookId, index.positionOf(latest))
+                repository.savePosition(bookId, index.positionOf(latest.start, latest.readTo))
                 savedPosition = latest
             }
         }

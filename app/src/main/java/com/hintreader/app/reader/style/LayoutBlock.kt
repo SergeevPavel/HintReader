@@ -19,6 +19,8 @@ data class StyledBook(
     val images: Map<String, Binary>,
     /** Book language (`<lang>`, e.g. "ru"), used for hyphenation; null if unknown. */
     val language: String? = null,
+    /** First block of the notes bodies (end of the main text); `blocks.size` without notes. */
+    val notesStart: Int = blocks.size,
 )
 
 data class TocEntry(val title: String, val depth: Int, val blockIndex: Int)

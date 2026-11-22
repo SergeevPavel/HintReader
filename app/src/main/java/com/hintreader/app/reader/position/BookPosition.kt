@@ -18,7 +18,11 @@ import com.hintreader.app.reader.style.TextBlock
 data class BookPosition(
     val offset: Int,
     val context: String,
-    /** [offset] relative to all letters and digits of the book, 0..1 (library progress). */
+    /**
+     * How much of the main text has been read, 0..1 (library progress, M2 T11): letters and
+     * digits up to the end of the page on screen, relative to the main text (notes bodies do
+     * not count). 1 = the last page of the main text was reached: finished.
+     */
     val progress: Float,
 )
 
@@ -48,7 +52,18 @@ class PositionIndex(private val book: StyledBook) {
 
     val total: Int get() = normalized.length
 
-    fun positionOf(anchor: Anchor): BookPosition {
+    /** Letters and digits of the main text (before the notes bodies). */
+    private val mainTotal: Int get() = blockStart[book.notesStart.coerceIn(0, book.blocks.size)]
+
+    /** The position at [anchor]; its progress counts the text up to [readTo] (the page end). */
+    fun positionOf(anchor: Anchor, readTo: Anchor = anchor): BookPosition {
+        val offset = offsetOf(anchor)
+        val context = normalized.substring(offset, minOf(total, offset + CONTEXT_LENGTH))
+        val progress = if (mainTotal == 0) 0f else minOf(offsetOf(readTo), mainTotal).toFloat() / mainTotal
+        return BookPosition(offset, context, progress)
+    }
+
+    private fun offsetOf(anchor: Anchor): Int {
         val blockIndex = anchor.blockIndex.coerceIn(0, book.blocks.size)
         var offset = blockStart[blockIndex]
         val block = book.blocks.getOrNull(blockIndex)
@@ -56,8 +71,7 @@ class PositionIndex(private val book: StyledBook) {
             val end = anchor.charOffset.coerceIn(0, block.text.length)
             for (i in 0 until end) if (block.text[i].isLetterOrDigit()) offset++
         }
-        val context = normalized.substring(offset, minOf(total, offset + CONTEXT_LENGTH))
-        return BookPosition(offset, context, if (total == 0) 0f else offset.toFloat() / total)
+        return offset
     }
 
     fun anchorOf(position: BookPosition): Anchor {

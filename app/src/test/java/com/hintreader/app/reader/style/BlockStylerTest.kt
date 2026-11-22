@@ -215,6 +215,16 @@ class BlockStylerTest {
     }
 
     @Test
+    fun notesStartMarksTheEndOfTheMainText() {
+        val withNotes = BlockStyler().style(
+            parse(doc("<section><p>main</p></section>", extra = """<body name="notes"><section id="n1"><p>note</p></section></body>""")),
+        )
+        assertEquals(1, withNotes.notesStart)
+        val without = BlockStyler().style(parse(doc("<section><p>a</p><p>b</p></section>")))
+        assertEquals(without.blocks.size, without.notesStart)
+    }
+
+    @Test
     fun noTextIsLost() {
         // Every non-empty paragraph/verse of the fixture appears in exactly one text block.
         val all = constructs.blocks.filterIsInstance<TextBlock>().joinToString("\n") { it.text }

@@ -27,7 +27,7 @@ Priority is set by the PM when a milestone is planned.
 | B-14 | Adjustable font size and font family | feature | done | — |
 | B-15 | Go to any place in the book | feature | done | — |
 | B-16 | Bookmarks | feature | open | — |
-| B-17 | Reading progress in the library | feature | planned | — |
+| B-17 | Reading progress in the library | feature | done | — |
 | B-18 | Open FB2 files from other apps | feature | planned | — |
 | B-19 | Book details | feature | planned | — |
 | B-20 | Installable release build | tech debt | planned | — |
@@ -305,7 +305,7 @@ listed and open at their text; deleting one removes it.
 
 ## B-17 · Reading progress in the library
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** The library shows title, author and cover, but not how far each book has been

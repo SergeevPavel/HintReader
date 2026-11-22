@@ -66,6 +66,14 @@ data class Page(val slices: List<Slice>) {
             is ImageSlice -> Anchor(first.blockIndex, 0)
             null -> Anchor.START
         }
+
+    /** Just after the last thing on the page (the next page's start, for a text page). */
+    val end: Anchor
+        get() = when (val last = slices.lastOrNull()) {
+            is TextSlice -> Anchor(last.blockIndex, last.charEnd)
+            is ImageSlice -> Anchor(last.blockIndex + 1, 0)
+            null -> Anchor.START
+        }
 }
 
 /** Result of paginating a whole book. Always has at least one page. */

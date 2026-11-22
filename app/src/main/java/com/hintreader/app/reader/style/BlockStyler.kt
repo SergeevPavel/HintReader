@@ -43,7 +43,12 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
         private var context = Context()
         private var pageBreakPending = false
 
-        fun result() = StyledBook(blocks.toList(), toc.toList(), anchors.toMap(), book.binaries, book.description.language)
+        private var notesStart = -1
+
+        fun result() = StyledBook(
+            blocks.toList(), toc.toList(), anchors.toMap(), book.binaries, book.description.language,
+            notesStart = if (notesStart < 0) blocks.size else notesStart,
+        )
 
         fun emitBook() {
             book.description.coverImageId?.takeIf { it in book.binaries }?.let { id ->
@@ -53,6 +58,7 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
             book.mainBody?.let { emitBody(it, isNotes = false) }
             for (notes in book.noteBodies) {
                 breakPage()
+                if (notesStart < 0) notesStart = blocks.size
                 emitBody(notes, isNotes = true)
             }
         }

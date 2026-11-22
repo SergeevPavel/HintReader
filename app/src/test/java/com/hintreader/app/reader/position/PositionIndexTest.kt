@@ -101,6 +101,24 @@ class PositionIndexTest {
         assertEquals("bbbb", index.positionOf(Anchor(1, 0)).context)
     }
 
+    @Test
+    fun progressCountsTheTextUpToThePageEnd() {
+        val index = PositionIndex(book(text("aaaa"), text("bbbb")))
+        val onFirstPage = index.positionOf(Anchor(0, 0), readTo = Anchor(1, 2))
+        assertEquals(0, onFirstPage.offset)
+        assertEquals(0.75f, onFirstPage.progress)
+        assertEquals(1f, index.positionOf(Anchor(1, 0), readTo = Anchor(2, 0)).progress)
+    }
+
+    @Test
+    fun notesDoNotCountTowardsProgress() {
+        val b = StyledBook(listOf(text("aaaa"), text("bbbb"), text("note")), emptyList(), emptyMap(), emptyMap(), notesStart = 2)
+        val index = PositionIndex(b)
+        assertEquals(0.5f, index.positionOf(Anchor(0, 0), readTo = Anchor(1, 0)).progress)
+        assertEquals("finished at the end of the main text", 1f, index.positionOf(Anchor(1, 0), readTo = Anchor(2, 0)).progress)
+        assertEquals("reading the notes", 1f, index.positionOf(Anchor(2, 0), readTo = Anchor(3, 0)).progress)
+    }
+
     /** Every block start and a mid-block point of every corpus book survive a round trip. */
     @Test
     fun corpusRoundTrip() {

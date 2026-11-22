@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -151,9 +154,34 @@ private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Un
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                book.readingProgress?.let { ReadingProgress(it) }
             }
         },
     ) {
         Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * How far a book has been read (M2 T11): a thin bar and a percentage, "Finished" once the last
+ * page of the main text was shown. Books never read have no progress (null) and show nothing.
+ */
+@Composable
+private fun ReadingProgress(progress: Float) {
+    val finished = progress >= 1f
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        LinearProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier.width(ProgressBarWidth),
+            drawStopIndicator = {},
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            // Rounded down: 99.6 % is not "100 %" until the book is finished.
+            if (finished) stringResource(R.string.reading_finished) else stringResource(R.string.reading_progress, (progress * 100).toInt()),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+private val ProgressBarWidth = 120.dp
