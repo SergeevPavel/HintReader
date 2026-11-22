@@ -1,31 +1,49 @@
 package com.hintreader.app.ui.reader
 
-/** Outcome of releasing a page drag (B-10). */
-enum class Turn { Next, Previous, Stay }
+import kotlin.math.floor
 
-/**
- * A release completes the turn when the page was dragged past a third of the width, or flung
- * (faster than [flingVelocity] px/s) in the direction it was dragged; otherwise the page
- * springs back. [offset] < 0: dragged left (towards the next page).
+/*
+ * Slide page turn (B-10) as a pager: the screen shows one continuous position `scroll`, in
+ * pages (12.3 = page 12 moved 0.3 of the width to the left, page 13 beside it). A drag moves
+ * it, a release animates it to a whole page. Everything here is plain math for JVM tests.
  */
-fun pageTurn(offset: Float, velocity: Float, width: Float, flingVelocity: Float): Turn = when {
-    offset < 0f && (offset <= -width / 3f || velocity <= -flingVelocity) -> Turn.Next
-    offset > 0f && (offset >= width / 3f || velocity >= flingVelocity) -> Turn.Previous
-    else -> Turn.Stay
-}
 
-/**
- * The page offset after a drag step of [delta] px from [offset]: the page follows the finger
- * up to a whole page; towards a missing neighbour (first/last page) it moves only a little,
- * with resistance, and springs back on release.
- */
-fun dragOffset(offset: Float, delta: Float, width: Float, hasNext: Boolean, hasPrevious: Boolean): Float {
-    val target = offset + delta
-    val blocked = (target < 0f && !hasNext) || (target > 0f && !hasPrevious)
-    if (!blocked) return target.coerceIn(if (hasNext) -width else 0f, if (hasPrevious) width else 0f)
-    val limit = width * RUBBER_BAND
-    return (offset + delta * RUBBER_BAND_FACTOR).coerceIn(-limit, limit)
-}
-
+/** How far past the first/last page the reader can pull, in pages, and how stiffly. */
 private const val RUBBER_BAND = 0.15f
 private const val RUBBER_BAND_FACTOR = 0.3f
+
+/** A slow release turns the page once it was dragged this far (pages). */
+private const val TURN_THRESHOLD = 1f / 3f
+
+/**
+ * The position after the finger moved [dxPx] (> 0: right, towards the previous page) on a page
+ * [width] px wide. Past the first page (0) or the last ([lastPage]) it moves with resistance,
+ * at most [RUBBER_BAND] of a page.
+ */
+fun dragScroll(scroll: Float, dxPx: Float, width: Float, lastPage: Int): Float {
+    val delta = -dxPx / width
+    val next = scroll + delta
+    val outward = (next < 0f && delta < 0f) || (next > lastPage && delta > 0f)
+    val moved = if (outward) scroll + delta * RUBBER_BAND_FACTOR else next
+    return moved.coerceIn(-RUBBER_BAND, lastPage + RUBBER_BAND)
+}
+
+/**
+ * The page a release settles on. [from] is the page the gesture started on (the target of a
+ * turn it interrupted); [velocityPx] is the finger's velocity (px/s, < 0: towards the next
+ * page). A fling faster than [flingVelocityPx] turns one page from [from] in its direction;
+ * a slow release turns when the page was dragged past a third of the width, else springs back.
+ */
+fun settlePage(scroll: Float, from: Int, velocityPx: Float, flingVelocityPx: Float, lastPage: Int): Int {
+    val target = when {
+        // Relative to [from], not to the pages under the finger: each flick is one page, even
+        // when it starts before the previous turn has arrived (fast flicking through a book).
+        velocityPx <= -flingVelocityPx -> from + 1
+        velocityPx >= flingVelocityPx -> from - 1
+        else -> {
+            val d = scroll - from
+            from + if (d >= 0f) floor(d + 1f - TURN_THRESHOLD).toInt() else -floor(-d + 1f - TURN_THRESHOLD).toInt()
+        }
+    }
+    return target.coerceIn(0, lastPage)
+}

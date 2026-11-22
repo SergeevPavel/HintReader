@@ -235,6 +235,12 @@ class ReaderViewModel(
         extendPartialIfNeeded()
     }
 
+    /** The page slide settled (or is settling) on [pageIndex]; keeps pages ready ahead. */
+    fun showPage(pageIndex: Int) {
+        goTo { pageIndex }
+        extendPartialIfNeeded()
+    }
+
     /** Jump to [pageIndex] (table of contents); saves the reading position. */
     fun goToPage(pageIndex: Int) = goTo { pageIndex }
 

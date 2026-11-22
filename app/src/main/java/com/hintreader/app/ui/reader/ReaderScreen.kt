@@ -2,9 +2,6 @@ package com.hintreader.app.ui.reader
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,8 +55,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,11 +67,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -112,8 +107,6 @@ import com.hintreader.app.ui.settings.ReadingSettingsControls
 import com.hintreader.app.ui.settings.SettingsViewModel
 import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.app.ui.theme.LocalDarkTheme
-import kotlin.math.abs
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Page layout constants (dp/sp); see [PageGeometry]. */
@@ -122,12 +115,6 @@ private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 /** A release faster than this turns the page even after a short drag (B-10). */
 private val FlingVelocity = 600.dp
-/**
- * How a released page settles: a critically damped spring (no bounce) that starts with the
- * finger's velocity and slows down smoothly as the page arrives (B-10, PM: a fixed 220 ms tween
- * ended too abruptly). ~0.3 s to arrive, done (within 1 px) after ~0.4 s.
- */
-private val TurnSpring = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 600f, visibilityThreshold = 1f)
 
 /** Note marks are small superscripts: taps this close to one still open the note (B-7). */
 private val NoteTouchSlop = 20.dp
@@ -195,7 +182,7 @@ fun ReaderScreen(
             is ReaderState.Error -> ErrorContent(onBack)
             is ReaderState.Ready -> PageContent(
                 state = s,
-                onNext = viewModel::nextPage,
+                onShowPage = viewModel::showPage,
                 onPrevious = viewModel::previousPage,
                 onToggleBars = { barsVisible = !barsVisible },
                 onNote = { href -> openNote = href },
@@ -364,7 +351,7 @@ private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density
 @Composable
 private fun PageContent(
     state: ReaderState.Ready,
-    onNext: () -> Unit,
+    onShowPage: (Int) -> Unit,
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
     onNote: (href: String) -> Unit,
@@ -376,7 +363,7 @@ private fun PageContent(
     val left = with(density) { HorizontalMargin.toPx() }
     val top = with(density) { TopMargin.toPx() }
     val flingVelocity = with(density) { FlingVelocity.toPx() }
-    val next by rememberUpdatedState(onNext)
+    val showPage by rememberUpdatedState(onShowPage)
     val previous by rememberUpdatedState(onPrevious)
     val toggle by rememberUpdatedState(onToggleBars)
     val openNote by rememberUpdatedState(onNote)
@@ -385,26 +372,12 @@ private fun PageContent(
     val currentRenderer by rememberUpdatedState(renderer)
     val noteSlop = with(density) { NoteTouchSlop.toPx() }
 
-    // Slide page turn (B-10): the page follows the finger; [turnOffset] is relative to the page
-    // [turnBase]. When a turn completes, the next/previous page is already shown at rest, so
-    // the screen does not change when the reader's page index catches up (a frame later).
-    // A swipe during a running turn completes that turn at once and continues from where the
-    // pages are, so fast flicking through the book never drops a swipe.
-    val currentState by rememberUpdatedState(state)
-    var turnOffset by remember { mutableFloatStateOf(0f) }
-    var turnBase by remember { mutableIntStateOf(state.pageIndex) }
-    var animating by remember { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf(false) }
+    // Slide page turn (B-10): see [PageSlider]. Synced before anything below reads it, so a
+    // jump or re-pagination never shows a frame of the old position.
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state.pageIndex) {
-        // Jumps (contents, go to page, slider) move the page index while the pages are at rest.
-        if (!animating && !dragging) {
-            turnBase = state.pageIndex
-            turnOffset = 0f
-        }
-    }
-    // The page the turn is relative to: the reader's page, or a just-turned neighbour of it.
-    val base = if (abs(turnBase - state.pageIndex) <= 1) turnBase else state.pageIndex
+    val slider = remember { PageSlider(scope, state.pageIndex, state.pagination) }
+    slider.sync(state.pageIndex, state.pagination)
+    LaunchedEffect(state.pagination) { slider.resumeSettle() }
 
     Column(Modifier.fillMaxSize()) {
         Box(
@@ -414,64 +387,21 @@ private fun PageContent(
                 .clipToBounds()
                 .pointerInput(Unit) {
                     val velocity = VelocityTracker()
-                    var settleJob: Job? = null
-                    var settleTarget = 0f
-                    var settleThen: () -> Unit = {}
-
-                    /** Ends a settle: the page index follows a turn; the pages come to rest. */
-                    fun finishSettle() {
-                        settleThen()
-                        if (settleTarget < 0f) turnBase++ else if (settleTarget > 0f) turnBase--
-                        turnOffset -= settleTarget // 0 at the end; a cut-short turn keeps the rest
-                        settleTarget = 0f
-                        settleThen = {}
-                        animating = false
-                    }
-
-                    fun settle(target: Float, startVelocity: Float = 0f, then: () -> Unit = {}) {
-                        animating = true
-                        settleTarget = target
-                        settleThen = then
-                        val limit = size.width.toFloat()
-                        settleJob = scope.launch {
-                            animate(turnOffset, target, startVelocity, TurnSpring) { value, _ ->
-                                turnOffset = value.coerceIn(-limit, limit) // a hard fling must not overshoot the neighbour
-                            }
-                            finishSettle()
-                        }
-                    }
-
-                    fun hasNext() = turnBase < currentState.pagination.pageCount - 1
-                    fun hasPrevious() = turnBase > 0
-
                     detectHorizontalDragGestures(
                         onDragStart = {
                             velocity.resetTracking()
-                            if (animating) {
-                                settleJob?.cancel()
-                                finishSettle()
-                            }
-                            dragging = true
+                            slider.dragStart()
                         },
-                        onDragCancel = {
-                            dragging = false
-                            settle(0f)
-                        },
+                        onDragCancel = { slider.cancel() },
                         onDragEnd = {
-                            dragging = false
-                            val width = size.width.toFloat()
                             val v = velocity.calculateVelocity().x
-                            when (pageTurn(turnOffset, v, width, flingVelocity)) {
-                                Turn.Next -> if (hasNext()) settle(-width, v) { next() } else settle(0f)
-                                // No previous page yet (first pages of a first open): queued.
-                                Turn.Previous -> if (hasPrevious()) settle(width, v) { previous() } else settle(0f) { previous() }
-                                Turn.Stay -> settle(0f, v)
-                            }
+                            // No previous page yet (first pages of a first open): queued.
+                            if (slider.release(v, size.width.toFloat(), flingVelocity, showPage)) previous()
                         },
                     ) { change, dx ->
                         change.consume()
                         velocity.addPosition(change.uptimeMillis, change.position)
-                        turnOffset = dragOffset(turnOffset, dx, size.width.toFloat(), hasNext = hasNext(), hasPrevious = hasPrevious())
+                        slider.drag(dx, size.width.toFloat())
                     }
                 }
                 .pointerInput(Unit) {
@@ -486,16 +416,24 @@ private fun PageContent(
         ) {
             // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
             // only move the layers. The neighbours are laid out and drawn before a drag starts.
-            for (delta in -1..1) {
-                val index = base + delta
+            val center = slider.center
+            for (index in center - 1..center + 1) {
                 val shown = state.pagination.pages.getOrNull(index) ?: continue
                 key(index) {
                     Canvas(
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer {
-                                val offset = if (base == turnBase) turnOffset else 0f
-                                translationX = offset + delta * size.width
+                            // Not graphicsLayer { size.width }: the layer's size is 0 on its first
+                            // run, which put a new neighbour over the shown page for a frame
+                            // (blinks; "jumps back" when turning back). The measured width is
+                            // known when the page is placed.
+                            .layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                layout(placeable.width, placeable.height) {
+                                    placeable.placeWithLayer(0, 0) {
+                                        translationX = (index - slider.scroll) * placeable.width
+                                    }
+                                }
                             },
                     ) {
                         drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
