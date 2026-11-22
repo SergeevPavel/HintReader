@@ -71,6 +71,23 @@ class DictionaryLookupTest {
     }
 
     @Test
+    fun allCapsHeadwordOnlyWhenNothingElseOrAskedInCapitals() {
+        val store = FakeStore(articles = mapOf("is" to "is\n\n  [ɪz] 3-е л. ед. ч. от be", "IS" to "IS\n\n  _сокр."))
+        val l = DictionaryLookup(EnglishNormalizer(StoreFormIndex(store)), listOf(MuellerDictionary(store)))
+        assertEquals(listOf("is"), l.lookup("is").entries.map { it.headword })
+        assertEquals(listOf("IS", "is"), l.lookup("IS").entries.map { it.headword })
+        val only = FakeStore(articles = mapOf("NATO" to "NATO\n\n  _сокр."))
+        assertEquals(listOf("NATO"), DictionaryLookup(EnglishNormalizer(StoreFormIndex(only)), listOf(MuellerDictionary(only))).lookup("nato").entries.map { it.headword })
+    }
+
+    @Test
+    fun wordSplitByAHyphenFindsTheJoinedHeadword() {
+        val store = FakeStore(articles = mapOf("blessed" to "blessed\n\n  _a. благословенный"))
+        val l = DictionaryLookup(EnglishNormalizer(StoreFormIndex(store)), listOf(MuellerDictionary(store)))
+        assertEquals(listOf("blessed"), l.lookup("bles-sed").entries.map { it.headword })
+    }
+
+    @Test
     fun notFoundKeepsTheTrace() {
         val result = lookup.lookup("Wemmick")
         assertFalse(result.found)

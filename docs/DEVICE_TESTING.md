@@ -129,7 +129,7 @@ the app after the run, wiping the library.
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
-| `:dict` logic tests (compiled in) | Lookup and Mueller formatting on Android's regex engine (`com.hintreader.dict.*`) |
+| `:dict` logic tests (compiled in) | Word boundaries, normalisation, lookup and Mueller formatting on Android (`com.hintreader.dict.*`) |
 | `:fb2` test suite (compiled in) | Parser on Android's XML parser and regex engine |
 
 Visual review of rendering:
@@ -153,7 +153,9 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
   `scripts/fetch-corpus.sh`: Russian classics (`br_ru_*`, az.lib.ru), English classics
   (`br_en_*`, Project Gutenberg HTML converted by `scripts/gutenberg2fb2.py`), pandoc
-  fixtures; checked by `CorpusTest` (JVM, skipped if absent) and used for manual
+  fixtures; checked by `CorpusTest` (JVM, skipped if absent; the English books also by the
+  dictionary's `EnglishCorpusTest`, which prints coverage, samples of each normalisation rule
+  and the most frequent misses) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
 
 ## Working with the app's library on the tablet

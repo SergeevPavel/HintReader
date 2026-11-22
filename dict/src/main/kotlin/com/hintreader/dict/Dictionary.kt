@@ -41,8 +41,10 @@ fun interface WordNormalizer {
  * @property form a possible headword.
  * @property rule a short description of how it was derived, e.g. "exact", "form of went".
  * @property kind how reliable the derivation is.
+ * @property part 0 for the whole word; 1, 2, … for the parts of a hyphenated compound
+ *   (*innocent-looking*), looked up only when the whole word has no article.
  */
-data class Candidate(val form: String, val rule: String, val kind: Kind) {
+data class Candidate(val form: String, val rule: String, val kind: Kind, val part: Int = 0) {
     enum class Kind {
         /** The word itself, cleaned up (quotes, letter case). */
         Exact,

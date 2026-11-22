@@ -3,23 +3,38 @@ package com.hintreader.dict
 /**
  * V. K. Mueller's English–Russian dictionary (mueller-dict, GPL-2.0) from a [DictionaryStore].
  *
- * A word without an exact headword also matches a headword spelled with hyphens, spaces or
- * dots (*pocketbook* → *pocket-book*, *phd* → *Ph.D.*): compound spellings vary between books
- * and the dictionary.
+ * A word without an exact headword also matches without its punctuation (*bles-sed*, split
+ * in the book, → *blessed*), then a headword spelled with hyphens, spaces or dots
+ * (*pocketbook* → *pocket-book*, *phd* → *Ph.D.*): compound spellings vary between books and
+ * the dictionary.
+ *
+ * Letter case: an all-capital headword (*IS*, an abbreviation) is shown for a word that is not
+ * all capitals only when the key has nothing else, and first for a word in capitals.
  */
 class MuellerDictionary(private val store: DictionaryStore) : Dictionary {
     override val name = NAME
 
     override fun contains(headword: String): Boolean {
         val key = headword.lowercase()
-        return store.hasHeadword(SOURCE, key) || store.hasHeadword(SOURCE, DictionaryFile.looseKey(key), loose = true)
+        val loose = DictionaryFile.looseKey(key)
+        return store.hasHeadword(SOURCE, key) ||
+            (loose != key && store.hasHeadword(SOURCE, loose)) ||
+            store.hasHeadword(SOURCE, loose, loose = true)
     }
 
     override fun entries(headword: String): List<DictEntry> {
         val key = headword.lowercase()
-        val articles = store.articles(SOURCE, key).ifEmpty { store.articles(SOURCE, DictionaryFile.looseKey(key), loose = true) }
-        return articles.map { DictEntry(it.headword, via = null, MuellerFormatter.format(it.body), NAME) }
+        val loose = DictionaryFile.looseKey(key)
+        val articles = store.articles(SOURCE, key)
+            .ifEmpty { if (loose != key) store.articles(SOURCE, loose) else emptyList() }
+            .ifEmpty { store.articles(SOURCE, loose, loose = true) }
+        val asked = headword.isAllCaps()
+        val shown = if (asked) articles.sortedBy { !it.headword.isAllCaps() } else articles.filter { !it.headword.isAllCaps() }.ifEmpty { articles }
+        return shown.map { DictEntry(it.headword, via = null, MuellerFormatter.format(it.body), NAME) }
     }
+
+    /** Two or more letters, all capitals (*IS*, *Ph.D.* is not: it has a lowercase letter). */
+    private fun String.isAllCaps() = count { it.isLetter() } >= 2 && none { it.isLowerCase() }
 
     companion object {
         const val SOURCE = "mueller"

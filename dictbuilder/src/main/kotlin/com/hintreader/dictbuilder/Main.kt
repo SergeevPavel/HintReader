@@ -111,9 +111,20 @@ private val NOT_SPELLINGS = setOf("abbreviation", "acronym", "initialism", "clip
 /** Tags that make a form an uncommon reading of its lemma. */
 private val UNCOMMON = setOf("archaic", "obsolete", "dialectal", "nonstandard", "rare", "poetic", "eye-dialect", "misspelling")
 
+/** Tags of real inflections (as opposed to variants, related words, other parts of speech). */
+private val INFLECTIONS = setOf(
+    "past", "plural", "participle", "present", "third-person", "comparative", "superlative", "gerund",
+)
+
 /**
  * Reads form → lemma pairs (lowercase) from the kaikki.org extract; the value is true when
  * every occurrence of the pair is tagged uncommon.
+ *
+ * Kept: lemmas that are Mueller headwords, of more than one letter (*is* is also the plural of
+ * the letter *i*), without apostrophes (*we'll* as a dialect spelling of *well* would make it a
+ * lemma of *better*), without abbreviation-type links. A form that is a headword itself keeps
+ * only inflection links (*left* → *leave*, *better* → *good*; not *better* → *bettor*, an
+ * alternative spelling): its own article covers the rest.
  */
 private fun readForms(file: File, headwords: Set<String>): Map<Pair<String, String>, Boolean> {
     val json = Json { ignoreUnknownKeys = true }
@@ -121,7 +132,9 @@ private fun readForms(file: File, headwords: Set<String>): Map<Pair<String, Stri
     fun add(form: String, lemma: String, tags: List<String>) {
         val f = form.lowercase()
         val l = lemma.lowercase()
-        if (f == l || ' ' in f || l !in headwords) return
+        if (f == l || ' ' in f || l !in headwords || l.count { it.isLetter() } < 2 || '\'' in l) return
+        if (tags.any { it in NOT_SPELLINGS }) return
+        if (f in headwords && tags.none { it in INFLECTIONS }) return
         val uncommon = tags.any { it in UNCOMMON }
         pairs[f to l] = (pairs[f to l] ?: true) && uncommon
     }
