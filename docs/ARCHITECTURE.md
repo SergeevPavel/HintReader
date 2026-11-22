@@ -31,15 +31,21 @@ Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 │  reader/layout  Paginator (StaticLayout) ◄── LibraryRepository ── Room  │
 │                    ▲                              │  (books, positions) │
 │  reader/style   BlockStyler (FB2 → styled text)   │  app-private files  │
-└────────────────────┼──────────────────────────────┼─────────────────────┘
-                     │                              │
-              ┌──────┴──────────── :fb2 (pure Kotlin/JVM) ───────────┐
-              │  PullFb2Parser → Fb2Book (document model)            │
-              └──────────────────────────────────────────────────────┘
+│  dictionary     BundledWordLookup (SQLite): the reader's WordLookup     │
+└────────────────────┼──────────────────────────────┼──────────┼──────────┘
+                     │                              │          │
+     ┌───────────────┴──── :fb2 (pure Kotlin/JVM) ──┐  ┌───────┴── :dict (pure Kotlin/JVM) ──┐
+     │  PullFb2Parser → Fb2Book (document model)    │  │  DictionaryLookup: EnglishNormalizer │
+     └──────────────────────────────────────────────┘  │  + MuellerDictionary over a store    │
+                                                       └──────────────────────────────────────┘
 ```
 
 Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler` → styled
 `LayoutBlock`s → `Paginator` (page size, text paint) → `Page`s → drawn by `ReaderScreen`.
+
+Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) →
+`ReaderViewModel` → `WordLookup.lookup` (normaliser candidates → dictionary articles as
+`ArticleText`) → `DictionarySheet`.
 
 ## Decisions
 

@@ -1,6 +1,7 @@
 # HintReader
 
-Android e-book reader for the FB2 format (Kotlin, Jetpack Compose).
+Android e-book reader for the FB2 format with English → Russian word translation: press and
+hold a word to see its dictionary article (Kotlin, Jetpack Compose).
 
 ## Quick start
 
@@ -9,8 +10,9 @@ connected via USB with USB debugging enabled (see
 [device setup](docs/DEVICE_TESTING.md#one-time-device-setup)).
 
 ```
-./gradlew :fb2:test           # parser unit tests (JVM, no device needed)
-scripts/device.sh smoke       # build + install HintReader Dev, launch, screenshot, crash check
+./gradlew :fb2:test :dict:test   # parser and dictionary unit tests (JVM, no device needed)
+scripts/device.sh smoke          # build + install HintReader Dev, launch, screenshot, crash check
+scripts/build-dictionary.sh      # rebuild the bundled dictionary (downloads ~530 MB of sources)
 ```
 
 ## Documentation

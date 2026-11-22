@@ -28,9 +28,6 @@ IDs are never reused. **Next free ID: B-42.**
 | B-31 | Start the app faster | improvement | open | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-34 | Close the reading settings sheet without a ✕ button | improvement | open | — |
-| B-35 | English → Russian dictionary in the app | feature | done | — |
-| B-36 | Find the dictionary form of an inflected word | feature | done | — |
-| B-37 | Translate a word by pressing and holding it | feature | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-39 | Close an expanded footnote with one Back | improvement | open | — |
 | B-40 | Open the article at the homonym the word form belongs to | improvement | proposed | — |
@@ -263,55 +260,6 @@ sheet already works this way.
 **Done when.** On the tablet the reading settings sheet shows no ✕ and closes by swipe down,
 tap outside and Back.
 
-## B-35 · English → Russian dictionary in the app
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M3
-- **Origin:** PM request (M3 goal), 2026-11-22
-
-**Problem.** Translating a word needs a dictionary on the device: offline, without Google
-Play services, with articles good enough to read in a sheet.
-
-**Proposal.** Mueller's English–Russian dictionary (7th edition, GPL-2.0) as the articles,
-English Wiktionary (via kaikki.org, CC BY-SA) for the table of word forms; built by a
-repeatable offline tool into one SQLite file bundled with the app, behind a `Dictionary`
-interface; attribution in Settings. Sources, measurements and architecture: M3 T1.
-
-**Done when.** The app looks up a headword and gets its article in a few milliseconds on the
-tablet; the build tool regenerates the same file from the downloaded sources; the licences
-are shown in Settings.
-
-## B-36 · Find the dictionary form of an inflected word
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M3
-- **Origin:** PM request (M3 goal), 2026-11-22
-
-**Problem.** Books use inflected forms (*went*, *children*, *stopped*, *Holmes's*, *I'll*); the
-dictionary lists headwords (*go*, *child*, *stop*).
-
-**Proposal.** A pure-Kotlin normaliser: clean-up (quotes, apostrophes, case), possessives and
-contractions, a table of irregular forms, suffix rules accepted only when the result is a
-headword; several candidates when a form is ambiguous (*left* → *left*, *leave*). JVM tests,
-measured on the English corpus.
-
-**Done when.** Unit tests cover each rule; on the English corpus the share of distinct words
-that find an article is at least the spike's and sampled mappings have no false lemmas.
-
-## B-37 · Translate a word by pressing and holding it
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M3
-- **Origin:** PM request (M3 goal), 2026-11-22
-
-**Problem.** While reading an English book the PM wants the translation of a word without
-leaving the page.
-
-**Proposal.** A long press on a word finds it on the page, highlights it and opens a sheet
-like the footnote sheet with the full dictionary article; a placeholder article when nothing
-is found. Details in the M3 design.
-
-**Done when.** On the tablet a long press on a word in an English book shows its article; on a
-word without an article it shows the placeholder; page turns, taps and footnotes work as
-before.
-
 ## B-38 · Wiktionary translations for words Mueller lacks
 
 - **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
@@ -379,4 +327,3 @@ content up while the sheet is open; options to be tried on the tablet and a phon
 
 **Done when.** On the tablet and a phone, pressing a word in the bottom third of the page opens
 the article with the highlighted word and its line still visible.
-
