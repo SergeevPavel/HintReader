@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-39.**
+IDs are never reused. **Next free ID: B-41.**
 
 ## Index
 
@@ -32,6 +32,8 @@ IDs are never reused. **Next free ID: B-39.**
 | B-36 | Find the dictionary form of an inflected word | feature | done | — |
 | B-37 | Translate a word by pressing and holding it | feature | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
+| B-39 | Close an expanded footnote with one Back | improvement | open | — |
+| B-40 | Open the article at the homonym the word form belongs to | improvement | proposed | — |
 
 ---
 
@@ -325,4 +327,39 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 **Done when.** On the tablet a word missing from Mueller but translated in Wiktionary (e.g.
 *motorboat*) shows a Wiktionary article; words Mueller has still show Mueller first.
+
+## B-39 · Close an expanded footnote with one Back
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request during M3 T4, 2026-11-23
+
+**Problem.** When a long footnote has been swiped up to full height, the first Back only
+shrinks it to half height; a second Back closes it. When the note fits at half height but has
+become "expanded", the first Back seems to do nothing at all. The dictionary sheet closes with
+one Back (M3 T4).
+
+**Proposal.** Give `NoteSheet` the dictionary sheet's own `BackHandler`: Back always hides the
+sheet. Revisits the M2 footnote sheet behaviour (Material's default).
+
+**Done when.** On the tablet a long footnote swiped up to full height closes with one Back;
+a short note too; swipe down and tap outside still close it.
+
+## B-40 · Open the article at the homonym the word form belongs to
+
+- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM question during M3 T4 (*minutest* → *minute*), Claude, 2026-11-23
+
+**Problem.** A pressed inflected form reaches the right headword but the article starts with
+the wrong homonym. *minutest* (superlative of the adjective *minute* [maɪˈnjuːt], "мельчайший")
+opens Mueller's *minute* at I [ˈmɪnɪt] "минута"; the adjective is homonym III at the bottom of a
+long article, so the reader has to scroll past unrelated meanings.
+
+**Proposal.** Keep the part of speech implied by the Wiktionary form tags in the forms table
+(comparative/superlative → adjective, past/participle → verb, plural → noun) and pass it with
+the candidate; the sheet scrolls to (or shows first) the homonym / part-of-speech block with that
+label (`_a.`, `_v.`, `_n.`) and marks it. Needs a data rebuild (forms table column) and
+`ArticleText` blocks tagged with their part of speech by `MuellerFormatter`.
+
+**Done when.** On the tablet *minutest* opens with "III [maɪˈnju:t] a. мелкий, мельчайший" in
+view; *went* still shows *go*'s verb; words reached without a form tag behave as today.
 
