@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-34.**
+IDs are never reused. **Next free ID: B-35.**
 
 ## Index
 
@@ -27,6 +27,7 @@ IDs are never reused. **Next free ID: B-34.**
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-31 | Start the app faster | improvement | open | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
+| B-34 | Close the reading settings sheet without a ✕ button | improvement | open | — |
 
 ---
 
@@ -238,3 +239,19 @@ it applies outside the reader) go to the design proposal when the item is planne
 **Done when.** On the tablet, the reader changes brightness from inside a book without opening
 the system controls; the chosen level survives closing and reopening the book; "system" restores
 the device brightness; the system brightness setting itself is not changed.
+
+## B-34 · Close the reading settings sheet without a ✕ button
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-22
+
+**Problem.** The reading settings sheet has a ✕ button in its header. It is redundant: the
+sheet always closes with a swipe down (or a tap outside), and the button takes space in the
+header.
+
+**Proposal.** Remove the ✕ from `ReadingSettingsSheet`; keep the title, swipe down, tap outside
+and Back. Revisits the M2 reading-settings mockup ("drag down or ✕ to close"). The footnote
+sheet already works this way.
+
+**Done when.** On the tablet the reading settings sheet shows no ✕ and closes by swipe down,
+tap outside and Back.
