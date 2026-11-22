@@ -96,7 +96,7 @@ imported this way afterwards (long-press → Delete).
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |
 | `cleanup` | Delete `br_*` files from `/sdcard/Download/` |
-| `instrumented [class]` | Install app + test APKs and run instrumented tests with `am instrument` (all, or one class / `class#method`); app data is kept |
+| `instrumented [class]` | Install app + test APKs and run instrumented tests with `am instrument` (all, or one class / `class#method`); app data is kept; the test APK is uninstalled afterwards (it would show as an "app details" icon on the home screen) |
 
 ## Instrumented tests
 `app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the

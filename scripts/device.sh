@@ -160,6 +160,9 @@ cmd_instrumented() {
   (cd "$ROOT" && ./gradlew -q :app:installDebug :app:installDebugAndroidTest --console=plain)
   local out
   out=$(adb shell am instrument -w ${1:+-e class "$1"} "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')
+  # The test APK has no launcher activity, so launchers show it as an "app details" icon on the
+  # PM's home screen: never leave it installed.
+  adb uninstall "$PKG.test" >/dev/null 2>&1 || true
   if echo "$out" | grep -q "^OK ("; then
     echo "$out" | grep "^OK ("
   else
