@@ -231,8 +231,10 @@ fun ReaderScreen(
         if (noteHref != null && ready != null) {
             NoteSheet(ready.book, noteHref, fontId = textSettings?.fontId, onClose = { openNote = null })
         }
+        // Shown while the view model holds a result: it survives rotation (the highlight does
+        // not, the page is laid out anew).
         val result = lookup
-        if (pressed != null && result != null) {
+        if (result != null) {
             DictionarySheet(result, fontId = textSettings?.fontId, onClose = {
                 pressed = null
                 viewModel.closeLookup()
