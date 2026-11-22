@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Development app, installed next to the PM's HintReader. -->
+    <string name="app_name">HintReader Dev</string>
+</resources>

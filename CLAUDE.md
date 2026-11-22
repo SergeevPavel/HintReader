@@ -34,7 +34,8 @@ Product references and similar apps are not named in the repo; Claude keeps them
 - Never send raw `adb shell input` — use `scripts/device.sh`, which aborts unless the expected
   app is in the foreground. The device is personal: touch only `br_*` test files, and never
   delete or modify books in the app's library that Claude did not import (the PM reads real
-  books in it). Installs and `start` restart the app — check the PM is not using the tablet.
+  books in it). Development and tests use the separate app HintReader Dev; the PM's
+  HintReader (release build) is only installed through [docs/RELEASE.md](docs/RELEASE.md).
 - Parser changes come with unit tests in `fb2/src/test`; they run on the JVM
   (`./gradlew :fb2:test`) and on the device (`scripts/device.sh instrumented`).
   Test names are camelCase identifiers (no backtick names with spaces).

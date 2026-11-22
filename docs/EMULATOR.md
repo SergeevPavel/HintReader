@@ -30,7 +30,7 @@ You can also start it from Android Studio → Device Manager → ▶.
 Install and launch the app once the emulator has booted:
 ```
 ./gradlew :app:installDebug
-~/Library/Android/sdk/platform-tools/adb shell am start -n com.hintreader.app/.MainActivity
+~/Library/Android/sdk/platform-tools/adb shell am start -n com.hintreader.app.dev/com.hintreader.app.MainActivity
 ```
 Copy a test book to the emulator's Downloads folder so it can be picked in the app:
 ```

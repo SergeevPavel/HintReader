@@ -33,6 +33,12 @@ android {
     }
 
     buildTypes {
+        // Development app "HintReader Dev" (M2, PM 2026-11-22): installs next to the PM's
+        // HintReader with its own library; may drop its database (see AppDatabase).
+        debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -89,6 +95,11 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+ksp {
+    // Schema history for release migrations (docs/RELEASE.md): commit app/schemas/.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 kotlin {

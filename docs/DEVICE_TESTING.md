@@ -26,16 +26,14 @@ installed via ADB* in Developer options.
 - Tablet connected, **unlocked and awake** (`scripts/device.sh check` fails if the screen is
   off). The PM's tablet sleeps and locks when idle: UI steps (`start`, taps) then hang or abort —
   never send input to the lock screen. Instrumented tests still run on a locked tablet.
-- Nobody uses the tablet during a run — the script taps and swipes on it, and installs or
-  `start` restart the app. The app's library also holds the PM's own books: never delete or
-  change them (only books imported by tests).
-- The PM reads on the **release build** (since M2 T15). Debug builds install over it as updates
-  (same id and key, data kept) — needed for `run-as`, the debug import and instrumented tests.
-  **At the end of every task, put the release back:** `scripts/device.sh release`.
-- Release signing lives outside the repo in `~/.hintreader/` (`release.keystore`, a copy of
-  the key the app was first installed with, and `release.properties`). Without it release
-  builds are unsigned; with a different key the tablet would need a reinstall (library lost).
-  Back that folder up.
+- Nobody uses the tablet during a run — the script taps and swipes on it, and `start` brings
+  the app to the front.
+- **Two apps** (PM, 2026-11-22): development and all tests use **HintReader Dev**
+  (`com.hintreader.app.dev`, the debug build, slate-blue icon); `scripts/device.sh` targets it.
+  The PM reads in **HintReader** (`com.hintreader.app`, the release build), which is only
+  installed by the [release process](RELEASE.md) — never install debug builds over it, never
+  uninstall it, and never touch its library. Installing or restarting the dev app does not
+  affect it.
 
 ## The loop
 
@@ -71,7 +69,7 @@ then `cleanup`.
 ### Debug import shortcut
 Debug builds contain `DebugImportActivity` (`app/src/debug`, absent from release builds), an
 invisible activity. `scripts/device.sh import` pushes the file into the app's own external
-directory `/sdcard/Android/data/com.hintreader.app/files/debug-import/` and starts the activity;
+directory `/sdcard/Android/data/com.hintreader.app.dev/files/debug-import/` and starts the activity;
 it imports the file through the normal import code, deletes the pushed file, logs
 `DebugImport: RESULT ...` and closes. Nothing is written to shared storage. (A broadcast
 receiver was used first, but the baseline device's app-launch management may block broadcasts
@@ -91,8 +89,8 @@ imported this way afterwards (long-press → Delete).
 | Command | What it does |
 |---|---|
 | `check` | Exactly one device connected and awake |
-| `install` | `./gradlew :app:installDebug` (update in place, data kept) |
-| `release` | Build the signed release APK (R8, not debuggable) and install it as an update (data kept) |
+| `install` | `./gradlew :app:installDebug`: HintReader Dev, updated in place (data kept unless the database is dropped, see below) |
+| `release` | Build the signed release APK and install it as an update of the PM's HintReader — only as part of the [release process](RELEASE.md) |
 | `start` | Close a leftover picker, force-stop, clear logcat, launch the app |
 | `shot <name>` | Screenshot to `build/device-shots/<name>.png` |
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |
@@ -127,7 +125,7 @@ the app after the run, wiping the library.
 Visual review of rendering:
 ```
 scripts/device.sh instrumented com.hintreader.app.reader.layout.RenderDumpTest
-adb pull /sdcard/Android/data/com.hintreader.app/files/render-dump build/
+adb pull /sdcard/Android/data/com.hintreader.app.dev/files/render-dump build/
 ```
 Pages are 1200×2000 with the content area outlined in pink.
 
@@ -148,35 +146,42 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 
 ## Working with the app's library on the tablet
 
-The library mixes the PM's own books with test books; ids are stable.
+The dev app's library holds only test books, imported by Claude (and re-imported whenever the
+database is dropped); ids are those printed by `import`. After a fresh start:
+```
+scripts/device.sh import testdata/device/br_cover.fb2 testdata/device/br_long_note.fb2 \
+  testdata/device/br_test_cp1251.fb2 testdata/device/br_constructs.fb2.zip \
+  testdata/corpus/br_ru_chekhov_stories.fb2.zip testdata/corpus/br_ru_onegin.fb2.zip \
+  testdata/corpus/br_ru_war_and_peace_1.fb2.zip testdata/corpus/br_ru_war_and_peace_4.fb2.zip
+```
+gives ids 1–8 in that order (cover test, long-note test, Война и мир test, All Constructs,
+Chekhov, Onegin, War and Peace vol. 1, vol. 4).
 
-| Ids | Books | Use in tests |
-|---|---|---|
-| 3 | PM's own book (HPMOR) | **Never open, turn pages or delete** |
-| 1, 2, 8 | Test books (cover test, Война и мир test, long-note test `br_long_note.fb2`) | Free to use |
-| 4–7 | Corpus, imported by Claude in M2 (War and Peace vol. 1, vol. 4, Chekhov, Onegin) | Free to use unless the PM starts reading them — check `lastOpenedAt` |
-
-The table describes the library of `com.hintreader.app` (recreated after the rename on
-2026-11-21). Check the database before relying on it: the PM may have added books.
+The PM's HintReader is not debuggable: its database and files cannot be read. Its library
+(HPMOR, The Hobbit, The Lord of the Rings, …, plus test books imported there before the dev app
+existed) is never touched by tests.
 
 - Open a book directly: `scripts/device.sh open <id>` (no list taps; the list order changes).
 - Read the database: there is no `sqlite3` on the device — copy and query locally:
   ```
-  for f in library.db library.db-wal; do adb exec-out run-as com.hintreader.app cat databases/$f > /tmp/x/$f; done
+  for f in library.db library.db-wal; do adb exec-out run-as com.hintreader.app.dev cat databases/$f > /tmp/x/$f; done
   sqlite3 /tmp/x/library.db "SELECT id, title, positionOffset, readingProgress, datetime(lastOpenedAt/1000,'unixepoch','localtime') FROM books"
   ```
-  `lastOpenedAt` tells whether the PM has been reading — check it before assuming who changed
-  what.
-- Checking something in a PM's book: do it read-only with a **temporary** instrumented test that
-  parses the app's stored copy (`filesDir/books/<sha256>.fb2`) and logs the result; never commit
-  it and never copy the book off the device.
+  `lastOpenedAt` tells whether the PM has been trying something in the dev app — check it
+  before assuming who changed what.
+- Checking something in a PM's book: HintReader's files cannot be read. Ask the PM to open the
+  file with HintReader Dev too ("Open with"), then check it there read-only with a **temporary**
+  instrumented test that parses the stored copy (`filesDir/books/<sha256>.fb2`) and logs the
+  result; never commit it and never copy the book off the device.
 
 ## Rules and known pitfalls
 - **The PM also uses the tablet.** When starting work Claude may take it over whatever is on
-  the screen (another app, a book open) and start HintReader (PM, 2026-11-21). Before each
-  series of taps take a fresh screenshot and check it shows what the script expects. App
-  settings (theme, font, …) are the PM's: read them before a scenario that changes them and
-  restore exactly that value (in M2 T5b a guessed "original" value was wrong).
+  the screen (another app, a book open) and start HintReader Dev (PM, 2026-11-21). Before each
+  series of taps take a fresh screenshot and check it shows what the script expects. When the
+  PM was reading in HintReader, bring it back to the front at the end
+  (`adb shell am start -n com.hintreader.app/.MainActivity`: no restart, same page). Settings
+  in HintReader Dev are the test setup's; if the PM has changed them there, restore their
+  values after a scenario that changes them.
 - **Library order changes when a book is opened** (last opened first). Take tap positions from
   a fresh screenshot before each tap on a book row.
 - **Rotation tests** change system settings; always restore the original values:
@@ -209,11 +214,12 @@ The table describes the library of `com.hintreader.app` (recreated after the ren
 - A "HintReader needs to be closed while it is updating" toast after installs is Huawei's and
   harmless.
 - **macOS shell:** no `timeout` command; in zsh quote logcat filters (`-s 'Reader:*'`).
-- **App data survives reinstall and `instrumented`.** Schema changes need a Room migration
-  (no destructive fallback since `M1`).
-- Inspect app-private files: `adb shell run-as com.hintreader.app ls -l files/books files/covers files/pagination`.
+- **Dev app data survives reinstall and `instrumented`**, except its database: HintReader Dev
+  drops it when a migration is missing or after installing an older build (empty library;
+  re-import the test books). HintReader always migrates: see [RELEASE.md](RELEASE.md).
+- Inspect app-private files: `adb shell run-as com.hintreader.app.dev ls -l files/books files/covers files/pagination`.
 - **Saved paginations** make a reopened book complete at once; to test the first-open path
   (partial pages, current chapter, background pagination) clear them:
-  `adb shell run-as com.hintreader.app rm -r files/pagination` (every install clears them too).
+  `adb shell run-as com.hintreader.app.dev rm -r files/pagination` (every install clears them too).
 
 Timings when opening a book are logged by the reader: `adb logcat -d -s Reader:I`.

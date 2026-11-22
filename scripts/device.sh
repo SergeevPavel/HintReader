@@ -7,7 +7,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$SDK/platform-tools/adb"
-PKG=com.hintreader.app
+# Development app "HintReader Dev" (debug build). The PM's app is the release build,
+# $RELEASE_PKG: never install debug builds over it. PKG=$RELEASE_PKG targets the release app
+# (start, tap, ... for release checks, see docs/RELEASE.md).
+RELEASE_PKG=com.hintreader.app
+PKG="${PKG:-$RELEASE_PKG.dev}"
 SHOTS="${SHOTS:-$ROOT/build/device-shots}"
 DL=/sdcard/Download
 DEBUG_IMPORT_DIR="/sdcard/Android/data/$PKG/files/debug-import"
@@ -21,8 +25,8 @@ usage() {
   cat <<USAGE
 Usage: scripts/device.sh <command> [args]
   check              verify exactly one device is connected and awake
-  install            build and install the debug APK
-  release            build and install the signed release APK (app data kept)
+  install            build and install HintReader Dev (debug)
+  release            build and install the signed release APK as an update of HintReader (docs/RELEASE.md)
   start              force-stop, clear logs, launch the app
   shot <name>        save screenshot to build/device-shots/<name>.png
   push <file>...     copy test files (name must start with br_) to $DL
@@ -87,7 +91,7 @@ cmd_start() {
   [[ "$(fg)" == "$PICKER_PKG" ]] && adb shell input keyevent KEYCODE_BACK && sleep 1
   adb shell am force-stop "$PKG"; adb logcat -c
   for _ in 1 2; do
-    adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2
+    adb shell am start -W -n "$PKG/$RELEASE_PKG.MainActivity" >/dev/null; sleep 2
     [[ "$(fg)" == "$PKG" ]] && { echo "Started"; return; }
   done
   expect_fg "$PKG"
@@ -130,7 +134,7 @@ cmd_import() {
     name=$(basename "$f")
     adb push "$f" "$DEBUG_IMPORT_DIR/$name" >/dev/null 2>&1 || { echo "Cannot push $f"; exit 1; }
     before=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
-    adb shell am start -n "$PKG/.debug.DebugImportActivity" --es file "$name" >/dev/null
+    adb shell am start -n "$PKG/$RELEASE_PKG.debug.DebugImportActivity" --es file "$name" >/dev/null
     for _ in $(seq 1 30); do
       after=$(adb logcat -d -s DebugImport:* | grep -c "RESULT" || true)
       [[ "$after" -gt "$before" ]] && break; sleep 0.5
@@ -141,7 +145,7 @@ cmd_import() {
 }
 cmd_open() {
   # Opens a book in the reader by library id (as printed by `import`).
-  adb shell am start -n "$PKG/.MainActivity" --el bookId "${1:?book id}" >/dev/null 2>&1
+  adb shell am start -n "$PKG/$RELEASE_PKG.MainActivity" --el bookId "${1:?book id}" >/dev/null 2>&1
   sleep 1; expect_fg "$PKG"; echo "Opened book ${1}"
 }
 cmd_crashes() {
@@ -171,7 +175,7 @@ cmd_instrumented() {
   fi
 }
 cmd_release() {
-  # Signed release build (R8, not debuggable), installed as an update: app data is kept.
+  # Signed release build (R8, not debuggable), installed as an update of the PM's app: data kept.
   # Needs ~/.hintreader/release.properties (see docs/DEVICE_TESTING.md).
   [[ -f "$HOME/.hintreader/release.properties" ]] || { echo "No release signing config in ~/.hintreader" >&2; exit 1; }
   (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain) && adb install -r "$ROOT/app/build/outputs/apk/release/app-release.apk" >/dev/null && echo "Installed release"

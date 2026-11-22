@@ -1,13 +1,14 @@
 package com.hintreader.app.data
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [BookEntity::class], version = 3, exportSchema = false)
+@Database(entities = [BookEntity::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun books(): BookDao
 
@@ -29,11 +30,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "library.db")
-                // Since M1 users' libraries must survive updates: every schema change needs a
-                // migration here (no destructive fallback).
+        /**
+         * The release app (the PM's library) must survive updates: every schema change needs a
+         * migration here (docs/RELEASE.md). The development app (debuggable, "HintReader Dev")
+         * may drop its database when a migration is missing: its library holds only test books.
+         */
+        fun create(context: Context): AppDatabase {
+            val builder = Room.databaseBuilder(context, AppDatabase::class.java, "library.db")
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                .build()
+            if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                // Covers downgrades too (an older dev build after a newer one). Do not add
+                // fallbackToDestructiveMigrationOnDowngrade: it turns "migration required" back on.
+                builder.fallbackToDestructiveMigration(dropAllTables = true)
+            }
+            return builder.build()
+        }
     }
 }

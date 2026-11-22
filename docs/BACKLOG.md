@@ -42,6 +42,7 @@ Priority is set by the PM when a milestone is planned.
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-31 | Start the app faster | improvement | open | — |
+| B-32 | Separate development app | tech debt | done | — |
 
 ---
 
@@ -545,3 +546,21 @@ cover decoding) and add a baseline profile for startup.
 
 **Done when.** Cold start to a usable library takes < 1.5 s on the tablet in the build the PM
 reads with, measured as the median of 5 runs and recorded in the milestone QA doc.
+
+## B-32 · Separate development app
+
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M2
+- **Origin:** PM request, 2026-11-22 (revises the T15 decision "no separate development app")
+
+**Problem.** Since T15 development builds install over the PM's release build: every task
+replaces the app the PM reads with, a development build could damage the PM's library, and the
+release has to be put back after each task.
+
+**Proposal.** Debug builds become a separate app, "HintReader Dev" (own id, label, icon ground
+and data), used for development and tests; it may drop its database when a migration is
+missing. HintReader (release) is installed only through a documented release process and
+always migrates its data.
+
+**Done when.** Both apps are installed side by side on the tablet; development installs and
+instrumented tests leave HintReader untouched; HintReader Dev survives a missing migration and
+a downgrade with an empty library; the release process is in `docs/RELEASE.md`.
