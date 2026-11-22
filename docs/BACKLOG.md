@@ -40,6 +40,7 @@ Priority is set by the PM when a milestone is planned.
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-28 | Same line spacing for every font | improvement | done | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
+| B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 
 ---
 
@@ -505,3 +506,23 @@ stays at the top level. Proven on the corpus (no false hierarchy in books withou
 
 **Done when.** War and Peace vol. 4 shows Том → Часть → chapters with page numbers; Chekhov,
 HPMOR and the other corpus books keep their flat lists.
+
+## B-30 · Show the page live while dragging the progress slider
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-22
+
+**Problem.** While the reader drags the progress slider ([B-15](#b-15--go-to-any-place-in-the-book)),
+only the chapter name and page number in the bottom bar follow the thumb; the page on the
+screen stays where it was and jumps only when the finger is lifted
+(`ReaderBottomBar.kt`: `onGoToPage` is called in `onValueChangeFinished`). The reader cannot
+see the text they are about to land on, so finding a place takes several drag-release tries.
+
+**Proposal.** Render the page under the thumb while dragging (a preview of the target page,
+throttled so a fast drag on a long book stays smooth); commit the position and save it only
+on release, as now. Dragging back to the start page before release leaves the position
+unchanged. Revisits the B-15 decision to jump on release only.
+
+**Done when.** On War and Peace vol. 4 on the tablet, dragging the slider slowly changes the
+page text continuously with no visible lag or jank; after release the page and saved
+position match the number shown; a drag that ends on the original page does not move it.
