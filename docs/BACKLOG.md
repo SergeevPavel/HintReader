@@ -31,7 +31,7 @@ Priority is set by the PM when a milestone is planned.
 | B-18 | Open FB2 files from other apps | feature | done | — |
 | B-19 | Book details | feature | done | — |
 | B-20 | Installable release build | tech debt | done | — |
-| B-21 | Keep the screen on while reading | improvement | planned | — |
+| B-21 | Keep the screen on while reading | improvement | done | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
@@ -43,6 +43,7 @@ Priority is set by the PM when a milestone is planned.
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-31 | Start the app faster | improvement | open | — |
 | B-32 | Separate development app | tech debt | done | — |
+| B-33 | Adjust screen brightness from the reader | feature | open | — |
 
 ---
 
@@ -370,7 +371,7 @@ screen).
 
 ## B-21 · Keep the screen on while reading
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M2
 - **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** While reading, the tablet's screen timeout dims and turns off the screen between
@@ -564,3 +565,22 @@ always migrates its data.
 **Done when.** Both apps are installed side by side on the tablet; development installs and
 instrumented tests leave HintReader untouched; HintReader Dev survives a missing migration and
 a downgrade with an empty library; the release process is in `docs/RELEASE.md`.
+
+## B-33 · Adjust screen brightness from the reader
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-22
+
+**Problem.** To change the screen brightness while reading (e.g. moving from daylight to a dark
+room), the reader has to leave the book and use the system controls. A reader app should offer
+quick access to brightness without leaving the page.
+
+**Proposal.** An app-level brightness setting that overrides the system brightness for the
+reader window only (`WindowManager.LayoutParams.screenBrightness`), with "system" as the
+default. Quick access from the reader (e.g. a brightness slider in the reader menu, or a
+vertical drag along a page edge); the value is remembered. Details (gesture, placement, whether
+it applies outside the reader) go to the design proposal when the item is planned.
+
+**Done when.** On the tablet, the reader changes brightness from inside a book without opening
+the system controls; the chosen level survives closing and reopening the book; "system" restores
+the device brightness; the system brightness setting itself is not changed.
