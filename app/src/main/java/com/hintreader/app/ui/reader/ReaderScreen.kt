@@ -114,7 +114,7 @@ private val HorizontalMargin = 40.dp
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 /** A release faster than this turns the page even after a short drag (B-10). */
-private val FlingVelocity = 600.dp
+private val FlingVelocity = 300.dp
 
 /** Note marks are small superscripts: taps this close to one still open the note (B-7). */
 private val NoteTouchSlop = 20.dp

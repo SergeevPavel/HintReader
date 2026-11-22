@@ -42,6 +42,7 @@ class PageSlider(private val scope: CoroutineScope, pageIndex: Int, private var 
     private var settleJob: Job? = null
     private var dragFrom = pageIndex
     private var dragging = false
+    private var dragStartScroll = 0f
     private var resume = false
     private val lastPage get() = pagination.pageCount - 1
 
@@ -83,6 +84,7 @@ class PageSlider(private val scope: CoroutineScope, pageIndex: Int, private var 
         settleJob = null
         resume = false
         dragging = true
+        dragStartScroll = scroll
     }
 
     fun drag(dxPx: Float, width: Float) {
@@ -95,9 +97,9 @@ class PageSlider(private val scope: CoroutineScope, pageIndex: Int, private var 
      */
     fun release(velocityPx: Float, width: Float, flingVelocityPx: Float, onShowPage: (Int) -> Unit): Boolean {
         dragging = false
-        val target = settlePage(scroll, dragFrom, velocityPx, flingVelocityPx, lastPage)
+        val target = settlePage(scroll - dragStartScroll, dragFrom, velocityPx, flingVelocityPx, lastPage)
         val beforeFirst = target == 0 && dragFrom == 0 && scroll < 0f &&
-            (velocityPx >= flingVelocityPx || scroll <= -BEFORE_FIRST_PULL)
+            (velocityPx >= flingVelocityPx || scroll - dragStartScroll <= -BEFORE_FIRST_PULL)
         if (target != reported) {
             reported = target
             onShowPage(target)

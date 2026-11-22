@@ -1,7 +1,5 @@
 package com.hintreader.app.ui.reader
 
-import kotlin.math.floor
-
 /*
  * Slide page turn (B-10) as a pager: the screen shows one continuous position `scroll`, in
  * pages (12.3 = page 12 moved 0.3 of the width to the left, page 13 beside it). A drag moves
@@ -12,8 +10,8 @@ import kotlin.math.floor
 private const val RUBBER_BAND = 0.15f
 private const val RUBBER_BAND_FACTOR = 0.3f
 
-/** A slow release turns the page once it was dragged this far (pages). */
-private const val TURN_THRESHOLD = 1f / 3f
+/** A slow release turns the page once it was dragged this far (pages; PM: ⅓ was too long). */
+private const val TURN_THRESHOLD = 0.15f
 
 /**
  * The position after the finger moved [dxPx] (> 0: right, towards the previous page) on a page
@@ -30,20 +28,20 @@ fun dragScroll(scroll: Float, dxPx: Float, width: Float, lastPage: Int): Float {
 
 /**
  * The page a release settles on. [from] is the page the gesture started on (the target of a
- * turn it interrupted); [velocityPx] is the finger's velocity (px/s, < 0: towards the next
- * page). A fling faster than [flingVelocityPx] turns one page from [from] in its direction;
- * a slow release turns when the page was dragged past a third of the width, else springs back.
+ * turn it interrupted); [dragged] is how far this gesture moved the pages (pages, > 0: towards
+ * the next page); [velocityPx] is the finger's velocity (px/s, < 0: towards the next page).
+ * A fling faster than [flingVelocityPx], or a slow drag past [TURN_THRESHOLD] of the width,
+ * turns one page from [from] in its direction; otherwise the pages settle on [from].
  */
-fun settlePage(scroll: Float, from: Int, velocityPx: Float, flingVelocityPx: Float, lastPage: Int): Int {
+fun settlePage(dragged: Float, from: Int, velocityPx: Float, flingVelocityPx: Float, lastPage: Int): Int {
+    // Relative to [from], not to the pages under the finger: each flick is one page, even when
+    // it starts before the previous turn has arrived (fast flicking through a book).
     val target = when {
-        // Relative to [from], not to the pages under the finger: each flick is one page, even
-        // when it starts before the previous turn has arrived (fast flicking through a book).
         velocityPx <= -flingVelocityPx -> from + 1
         velocityPx >= flingVelocityPx -> from - 1
-        else -> {
-            val d = scroll - from
-            from + if (d >= 0f) floor(d + 1f - TURN_THRESHOLD).toInt() else -floor(-d + 1f - TURN_THRESHOLD).toInt()
-        }
+        dragged >= TURN_THRESHOLD -> from + 1
+        dragged <= -TURN_THRESHOLD -> from - 1
+        else -> from
     }
     return target.coerceIn(0, lastPage)
 }
