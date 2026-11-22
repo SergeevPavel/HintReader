@@ -110,7 +110,7 @@ By: C = found by Claude, PM = reported by the PM.
 
 ## PM verification checklist
 
-The PM asked to complete the milestone without stops (2026-11-22); M2 is tagged on that basis.
+Passed on 2026-11-22 (PM: "Looks good to me"; milestone approved).
 To check on the tablet in HintReader 0.2.1 (findings → patch release 0.2.2 or the backlog):
 
 1. Settings: "Version 0.2.1"; theme, font and size as you left them (F6: theme is Light now).
