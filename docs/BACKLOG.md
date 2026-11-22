@@ -41,6 +41,7 @@ Priority is set by the PM when a milestone is planned.
 | B-28 | Same line spacing for every font | improvement | done | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
+| B-31 | Start the app faster | improvement | open | — |
 
 ---
 
@@ -526,3 +527,21 @@ unchanged. Revisits the B-15 decision to jump on release only.
 **Done when.** On War and Peace vol. 4 on the tablet, dragging the slider slowly changes the
 page text continuously with no visible lag or jank; after release the page and saved
 position match the number shown; a drag that ends on the original page does not move it.
+
+## B-31 · Start the app faster
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-22
+
+**Problem.** A cold start of the app on the tablet takes more than 5 seconds (PM observation)
+before the library is usable; nothing has been measured yet.
+
+**Proposal.** First measure: time to first frame and to a usable library (`am start -W`,
+`Displayed` in logcat, a trace of the main thread) on the debug build and on a release build
+([B-20](#b-20--installable-release-build)): debug builds are not minified or AOT-compiled and
+start much slower, so part of the gap may close with B-20 alone. Then fix what the trace shows
+(work on the main thread during `Application`/first composition, database or library loading,
+cover decoding) and add a baseline profile for startup.
+
+**Done when.** Cold start to a usable library takes < 1.5 s on the tablet in the build the PM
+reads with, measured as the median of 5 runs and recorded in the milestone QA doc.
