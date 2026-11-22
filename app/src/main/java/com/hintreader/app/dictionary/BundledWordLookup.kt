@@ -37,7 +37,8 @@ class BundledWordLookup(private val context: Context) : WordLookup {
         delegate
     }
 
-    private fun installedFile(): File {
+    /** One install at a time per process: several instances (app + tests) share the file. */
+    private fun installedFile(): File = synchronized(INSTALL_LOCK) {
         val name = context.assets.list(ASSET_DIR).orEmpty().single { it.matches(FILE_NAME) }
         val dir = File(context.filesDir, ASSET_DIR).apply { mkdirs() }
         val target = File(dir, name)
@@ -50,10 +51,11 @@ class BundledWordLookup(private val context: Context) : WordLookup {
             Log.i(TAG, "installed $name in ${(System.nanoTime() - started) / 1_000_000} ms")
         }
         dir.listFiles()?.filter { it.name != name }?.forEach { it.delete() }
-        return target
+        target
     }
 
     private companion object {
+        val INSTALL_LOCK = Any()
         const val TAG = "Dictionary"
         const val ASSET_DIR = "dict"
         val FILE_NAME = Regex("""en-ru-\d+\.db""")
