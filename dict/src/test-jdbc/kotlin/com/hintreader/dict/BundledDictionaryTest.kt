@@ -55,6 +55,17 @@ class BundledDictionaryTest {
     }
 
     @Test
+    fun formsTableHasNoNoiseForCommonWords() {
+        val l = lookup()
+        fun heads(w: String) = l.lookup(w).entries.map { it.headword }.distinct()
+        assertEquals(listOf("his"), heads("his")) // not "hi" (Wiktionary: plural of hi)
+        assertEquals(listOf("has", "have"), heads("has")) // not "ha"
+        assertEquals(listOf("was", "be"), heads("was"))
+        assertTrue(heads("leaves").containsAll(listOf("leave", "leaf")))
+        assertTrue("wend" !in heads("went"))
+    }
+
+    @Test
     fun lookupIsFast() {
         val l = lookup()
         val words = listOf("went", "children", "bank", "mice", "better", "go", "Wemmick", "contemptuously")

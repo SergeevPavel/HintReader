@@ -36,9 +36,9 @@ fun main(args: Array<String>) {
     DriverManager.getConnection("jdbc:sqlite:${out.path}").use { db ->
         db.autoCommit = false
         db.createStatement().use { st -> DictionaryFile.SCHEMA.forEach(st::executeUpdate) }
-        val keys = writeMueller(db, mueller)
-        println("Mueller: ${keys.size} headword keys")
-        val forms = readForms(kaikki, keys)
+        val articles = writeMueller(db, mueller)
+        println("Mueller: ${articles.size} headword keys")
+        val forms = readForms(kaikki, articles)
         writeForms(db, forms)
         println("Forms: ${forms.size} form → lemma pairs")
         db.prepareStatement("INSERT INTO meta(key, value) VALUES (?, ?)").use { st ->
@@ -61,9 +61,9 @@ private fun usage(): Nothing {
 /** Mueller's parts, in the order their articles are listed under one headword. */
 private val MUELLER_PARTS = listOf("mueller-base", "mueller-abbrev", "mueller-names", "mueller-geo")
 
-/** Writes all Mueller articles; returns the lowercased headwords. */
-private fun writeMueller(db: Connection, dir: File): Set<String> {
-    val keys = HashSet<String>()
+/** Writes all Mueller articles; returns their text by lowercased headword. */
+private fun writeMueller(db: Connection, dir: File): Map<String, String> {
+    val keys = HashMap<String, String>()
     val article = db.prepareStatement("INSERT INTO article(id, source, headword, body) VALUES (?, ?, ?, ?)")
     val headword = db.prepareStatement("INSERT OR IGNORE INTO headword(key, loose, article) VALUES (?, ?, ?)")
     var id = 0L
@@ -89,7 +89,7 @@ private fun writeMueller(db: Connection, dir: File): Set<String> {
             if (loose != key && loose.isNotEmpty()) {
                 headword.setString(1, loose); headword.setInt(2, 1); headword.setLong(3, id); headword.executeUpdate()
             }
-            keys += key
+            keys.merge(key, body) { a, b -> "$a\n$b" }
         }
     }
     article.close(); headword.close()
@@ -124,9 +124,12 @@ private val INFLECTIONS = setOf(
  * the letter *i*), without apostrophes (*we'll* as a dialect spelling of *well* would make it a
  * lemma of *better*), without abbreviation-type links. A form that is a headword itself keeps
  * only inflection links (*left* → *leave*, *better* → *good*; not *better* → *bettor*, an
- * alternative spelling): its own article covers the rest.
+ * alternative spelling): its own article covers the rest. Of those, only links its Mueller
+ * article confirms (*said*: "от say", *was*: "гл. to be") or regular inflections of a lemma of
+ * ≥ 3 letters (*leaves* → *leave*) — not *his* → *hi*, *has* → *ha*, *went* → *wend*.
  */
-private fun readForms(file: File, headwords: Set<String>): Map<Pair<String, String>, Boolean> {
+private fun readForms(file: File, mueller: Map<String, String>): Map<Pair<String, String>, Boolean> {
+    val headwords = mueller.keys
     val json = Json { ignoreUnknownKeys = true }
     val pairs = HashMap<Pair<String, String>, Boolean>()
     fun add(form: String, lemma: String, tags: List<String>) {
@@ -134,7 +137,7 @@ private fun readForms(file: File, headwords: Set<String>): Map<Pair<String, Stri
         val l = lemma.lowercase()
         if (f == l || ' ' in f || l !in headwords || l.count { it.isLetter() } < 2 || '\'' in l) return
         if (tags.any { it in NOT_SPELLINGS }) return
-        if (f in headwords && tags.none { it in INFLECTIONS }) return
+        if (f in headwords && (tags.none { it in INFLECTIONS } || !confirmed(f, l, mueller.getValue(f), byReference = false))) return
         val uncommon = tags.any { it in UNCOMMON }
         pairs[f to l] = (pairs[f to l] ?: true) && uncommon
     }
@@ -164,7 +167,39 @@ private fun readForms(file: File, headwords: Set<String>): Map<Pair<String, Stri
         }
     }
     println("Wiktionary: $lines entries read")
+    keepReferenced(pairs, mueller)
     return pairs
+}
+
+/** Mueller's article for [form] names [lemma] as its base ("от say", "гл. to be"). */
+private fun referenced(lemma: String, article: String): Boolean =
+    Regex("(?:от|гл\\.)\\s+(?:to\\s+)?" + Regex.escape(lemma) + "(?![\\p{L}'-])", RegexOption.IGNORE_CASE).containsMatchIn(article)
+
+/** [lemma] is referenced by [form]'s article or, if [byReference] is false, [form] regularly inflects it. */
+private fun confirmed(form: String, lemma: String, article: String, byReference: Boolean): Boolean =
+    referenced(lemma, article) || (!byReference && lemma.length >= 3 && form in regularInflections(lemma))
+
+/** Regular English inflections of [lemma]: -s/-es/-ies, -ed/-d/-ied, -ing, doubled consonants. */
+private fun regularInflections(lemma: String): Set<String> {
+    val out = mutableSetOf(lemma + "s", lemma + "es", lemma + "ed", lemma + "ing")
+    if (lemma.endsWith("e")) out += setOf(lemma + "d", lemma.dropLast(1) + "ing")
+    if (lemma.endsWith("y")) lemma.dropLast(1).let { out += setOf(it + "ies", it + "ied") }
+    val last = lemma.last()
+    if (last !in "aeiouwxy") out += setOf(lemma + last + "ed", lemma + last + "ing")
+    return out
+}
+
+/**
+ * For a form that is a headword: when its article names any of its lemmas, keep only those
+ * (*does*: "гл. do" → *do*, not *doe*; *says* → *say*, not *saith*).
+ */
+private fun keepReferenced(pairs: MutableMap<Pair<String, String>, Boolean>, mueller: Map<String, String>) {
+    val byForm = pairs.keys.filter { it.first in mueller }.groupBy { it.first }
+    for ((form, links) in byForm) {
+        val article = mueller.getValue(form)
+        val referenced = links.filter { referenced(it.second, article) }
+        if (referenced.isNotEmpty()) (links - referenced.toSet()).forEach { pairs.remove(it) }
+    }
 }
 
 private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content
