@@ -72,8 +72,8 @@ By: C = found by Claude, PM = reported by the PM.
 
 ## PM verification checklist
 
-To check on the tablet in HintReader 0.3.0 after the release (findings → patch release 0.3.1
-or the backlog):
+Passed on 2026-11-23 (PM: "I think M3 is done"; milestone approved).
+To check on the tablet in HintReader 0.3.0 (findings → patch release 0.3.1 or the backlog):
 
 1. Settings: "Version 0.3.0" and the dictionary credits; theme, font and size as you left them.
 2. Your books: same positions and progress; a cold start still feels quick.
