@@ -64,17 +64,17 @@ By: C = found by Claude, PM = reported by the PM.
 | # | Finding | By | Status |
 |---|---|---|---|
 | F1 | Plain-text editions wrapped in one `<p>` (lib.ru) showed verse as one wall of text | C | ✅ Fixed: rebuilt into paragraphs and poem stanzas (Onegin: 1 paragraph → 6265 verses) |
-| F2 | Opening a very large book takes 3–4 s (7 s for 17 MB) | C | → backlog [B-1](../BACKLOG.md#b-1--open-large-books-faster) |
+| F2 | Opening a very large book takes 3–4 s (7 s for 17 MB) | C | → backlog B-1 |
 | F3 | After rotating to portrait via settings commands the status bar stays visible | C | ✅ PM verification passed |
 | F4 | az.lib.ru books contain editorial front matter | C | Source content, no action |
 | F5 | Book title page before chapter 1 (also the cover) | C | By design, kept (PM) |
-| F6 | Phone width: short justified lines stretch; long verses wrap without hanging indent | C | → backlog [B-4](../BACKLOG.md#b-4--phone-width-layout-polish) |
+| F6 | Phone width: short justified lines stretch; long verses wrap without hanging indent | C | → backlog B-4 |
 | F7 | Dark reading colours not checked (the tablet ignores `cmd uimode`) | C | ✅ PM verification passed |
 | F8 | Unexpected `amp;` text in some English books ("REGISTRY OF MISDEEDS amp; REDRESS", King) | PM | ✅ Fixed. Cause: the source file itself contains `amp;` without `&` (a converter bug; the file has no entities). Typography now repairs stand-alone `amp;` `quot;` `apos;` `lt;` `gt;` `nbsp;` (not inside words). Verified on the PM's book: 0 left |
 | F9 | Strange numbers after French phrases in War and Peace | PM | ✅ Fixed. Cause: footnotes kept as plain text — reference digits glued to words (`Charmant,61`), notes as a last "Примечания" section (`61 Прелестно,`). The parser now links them (`PlainFootnotes`): references → note links shown as superscript marks; note paragraphs get ids. Matching follows reading order and the notes' own numbers (vol. 4 starts at 879). Linked: vol. 1 393/393, vol. 4 252/252; no false links in other books. Also: leading NBSPs (lib.ru paragraph indent) are trimmed |
 | F10 | Unexpected line breaks in «Рассказы и юморески 1885-1886» (Chekhov) | PM | ✅ Fixed. Cause: the source was converted line by line — every printed line is a `<p>`, real paragraphs are separated by `<empty-line/>` (82 % of adjacent paragraph pairs split mid-sentence; ~0 % in other books). The parser re-joins such books (`LineSplitParagraphs`): 13 416 fragments → 4 440 paragraphs, no text lost. Side effects: saved positions in this book moved (F11); the footer shows the previous story's "Примечания" (F12) |
-| F12 | Footer shows a wrong chapter name in Chekhov ("Примечания" inside a story): story titles in this file are bold paragraphs, not titles, so the last real title is the previous story's notes | C/PM | → backlog [B-3](../BACKLOG.md#b-3--correct-chapter-name-in-the-footer-for-bold-paragraph-titles) |
-| F11 | Saved positions are block indices: app updates changing how books split into blocks shift them | C | → backlog [B-2](../BACKLOG.md#b-2--stable-reading-positions-across-app-updates) |
+| F12 | Footer shows a wrong chapter name in Chekhov ("Примечания" inside a story): story titles in this file are bold paragraphs, not titles, so the last real title is the previous story's notes | C/PM | → backlog B-3 |
+| F11 | Saved positions are block indices: app updates changing how books split into blocks shift them | C | → backlog B-2 |
 
 ## PM feedback applied
 

@@ -28,7 +28,7 @@ installed via ADB* in Developer options.
   never send input to the lock screen. Instrumented tests still run on a locked tablet.
 - Nobody uses the tablet during a run — the script taps and swipes on it, and `start` brings
   the app to the front.
-- **Two apps** (PM, 2026-11-22): development and all tests use **HintReader Dev**
+- **Two apps:** development and all tests use **HintReader Dev**
   (`com.hintreader.app.dev`, the debug build, slate-blue icon); `scripts/device.sh` targets it.
   The PM reads in **HintReader** (`com.hintreader.app`, the release build), which is only
   installed by the [release process](RELEASE.md) — never install debug builds over it, never
@@ -71,15 +71,16 @@ Debug builds contain `DebugImportActivity` (`app/src/debug`, absent from release
 invisible activity. `scripts/device.sh import` pushes the file into the app's own external
 directory `/sdcard/Android/data/com.hintreader.app.dev/files/debug-import/` and starts the activity;
 it imports the file through the normal import code, deletes the pushed file, logs
-`DebugImport: RESULT ...` and closes. Nothing is written to shared storage. (A broadcast
-receiver was used first, but the baseline device's app-launch management may block broadcasts
-to the app — "targets O+, restricted" in logcat.)
+`DebugImport: RESULT ...` and closes. Nothing is written to shared storage. (An activity, not a
+broadcast receiver: the tablet may block broadcasts to the app.)
 
-### Opening files from another app (M2 T12)
+### Opening files from another app
 The tablet's file manager (`com.huawei.filemanager`, not `hidisk`, which is Cloud) does not
-know `.fb2`: tapping one asks "Open as" → **Other** → HintReader → **Just once** (never
+know `.fb2`: tapping one asks "Open as" → **Other** → **HintReader Dev** → **Just once** (never
 "Always": it would change the PM's defaults). It opens `.zip` itself: long-press → More →
-**Open in app**. **Share** offers HintReader too. Taps in these apps need
+**Open in app**. **Share** offers the apps too. The chooser lists both HintReader and
+HintReader Dev (slate-blue icon): always pick HintReader Dev. Its search does not find
+just-pushed files; browse Downloads/Received files → Download Manager instead. Taps in these apps need
 `EXPECT=com.huawei.filemanager` (the chooser is `com.huawei.android.internal.app`). The app
 runs in the file manager's task: Back from the library returns there. Delete the books
 imported this way afterwards (long-press → Delete).
@@ -107,8 +108,8 @@ imported this way afterwards (long-press → Delete).
 ## Instrumented tests
 `app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the
 Android test APK so the parser is also verified against Android's built-in `XmlPullParser`
-(the JVM tests use kxml2). Test method names must be plain identifiers (no backtick names
-with spaces — DEX before API 30 rejects them).
+(the JVM tests use kxml2). Test method names must be plain camelCase identifiers (no backtick
+names with spaces — DEX before API 30 rejects them).
 
 Use `scripts/device.sh instrumented`, not `./gradlew connectedAndroidTest`: Gradle uninstalls
 the app after the run, wiping the library.
@@ -116,10 +117,15 @@ the app after the run, wiping the library.
 | Class (`com.hintreader.app...`) | Purpose |
 |---|---|
 | `data.BookDaoTest` | Room queries |
+| `settings.SettingsTest` | Settings stored and read back |
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
+| `reader.layout.TextLayoutFactoryTest`, `ReaderFontsTest` | Text layout and the reading fonts |
+| `reader.layout.NoteHitTest` | Taps on note marks |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
-| `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump saves the position |
+| `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
+| `ui.reader.NoteSheetTest` | The footnote sheet |
+| `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `:fb2` test suite (compiled in) | Parser on Android's XML parser and regex engine |
 
 Visual review of rendering:
@@ -134,7 +140,7 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
 
 ## Test data
 - `testdata/device/` — files pushed to the device: `br_long_note.fb2` (a short and a long
-  footnote, B-7), `br_test_cp1251.fb2` (Cyrillic,
+  footnote), `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
   `br_cover.fb2` (real PNG cover, long title, series).
@@ -157,9 +163,8 @@ scripts/device.sh import testdata/device/br_cover.fb2 testdata/device/br_long_no
 gives ids 1–8 in that order (cover test, long-note test, Война и мир test, All Constructs,
 Chekhov, Onegin, War and Peace vol. 1, vol. 4).
 
-The PM's HintReader is not debuggable: its database and files cannot be read. Its library
-(HPMOR, The Hobbit, The Lord of the Rings, …, plus test books imported there before the dev app
-existed) is never touched by tests.
+The PM's HintReader is not debuggable: its database and files cannot be read, and tests never
+touch its library.
 
 - Open a book directly: `scripts/device.sh open <id>` (no list taps; the list order changes).
 - Read the database: there is no `sqlite3` on the device — copy and query locally:
@@ -176,7 +181,7 @@ existed) is never touched by tests.
 
 ## Rules and known pitfalls
 - **The PM also uses the tablet.** When starting work Claude may take it over whatever is on
-  the screen (another app, a book open) and start HintReader Dev (PM, 2026-11-21). Before each
+  the screen (another app, a book open) and start HintReader Dev. Before each
   series of taps take a fresh screenshot and check it shows what the script expects. When the
   PM was reading in HintReader, bring it back to the front at the end
   (`adb shell am start -n com.hintreader.app/.MainActivity`: no restart, same page). Settings
@@ -197,20 +202,19 @@ existed) is never touched by tests.
   and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's
   search, not by scrolling through Downloads.
-- **Never send implicit intents from adb** (`am start -a VIEW …`): with two apps installed one
-  went to the PM's HintReader (M2 QA F5). Open files through the file manager and pick
+- **Never send implicit intents from adb** (`am start -a VIEW …`): Android may deliver them to
+  the PM's HintReader. Open files through the file manager and pick
   HintReader Dev in the chooser; start the dev app only with explicit components (the script).
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
-  expected app is in the foreground. (Without this guard, a failed launch once made taps
-  land on the home screen.) For input into another app set `EXPECT=<package>`.
+  expected app is in the foreground, so a failed launch cannot send taps to the home screen or
+  another app. For input into another app set `EXPECT=<package>`.
 - **Type one character at a time.** A fast `adb shell input text` burst loses characters on
   this device's keyboard; `pick` handles this.
 - **The picker remembers its last search**; `pick` clears the field before typing.
 - **Coordinates come from screenshots**, which are 1:1 with screen pixels (1200×2000).
   `uiautomator dump` returns stale trees inside the system picker on this device. Calibrated
   points can be overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
-  reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait) — a wrong factor once
-  missed the ☰ button.
+  reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait).
 - **Reader (portrait):** tap `600 1000` toggles the top bar; ☰ (table of contents) is at
   `149 114`; next page: `swipe 900 1000 300 1000`.
 - **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).

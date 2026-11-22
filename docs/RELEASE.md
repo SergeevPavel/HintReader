@@ -9,7 +9,7 @@ with. Day-to-day development happens in a separate app, **HintReader Dev**.
 |---|---|---|
 | Build | `release`: R8 + resource shrinking, not debuggable | `debug` |
 | Application id | `com.hintreader.app` | `com.hintreader.app.dev` |
-| Version | `0.2.0` | `0.2.0-dev` (shown in Settings) |
+| Version | `0.<milestone>.<patch>` | the same + `-dev` (both shown in Settings) |
 | Icon | brown ground | the same book on a slate-blue ground |
 | Library | **the PM's books**: must survive every update | test books only (`br_*`, corpus) |
 | Database | every schema change has a migration | may be dropped: a missing migration or an older build after a newer one starts with an empty library |
@@ -42,8 +42,8 @@ Between releases the PM keeps the last release; new work can be tried in HintRea
 Android installs an update only if it is signed with the same key as the installed app.
 HintReader's key is kept **outside the repo** in `~/.hintreader/`:
 
-- `release.keystore`: a copy of this computer's debug key, which the app was first installed
-  with (so the first release, 0.2.0, installed as an update and kept the library);
+- `release.keystore`: the key HintReader on the tablet is signed with (a copy of this
+  computer's Android debug key);
 - `release.properties`: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 
 `app/build.gradle.kts` reads them; without them the release APK is unsigned and
@@ -95,9 +95,7 @@ the same rule: a new release reads what the previous one wrote.
 If the release misbehaves, fix it in a patch release; do not roll back by uninstalling
 (downgrades are refused, and uninstalling deletes the library).
 
-## Releases
+## Current release
 
-| Version | Code | Date | Contents |
-|---|---|---|---|
-| 0.2.0 | 2 | 2026-11-22 | First release build (M2 T15); installed as an update over the debug-signed M1 app |
-| 0.2.1 | 3 | 2026-11-22 | M2 complete: keep the screen on (T16), progress of an unturned book (F4); installed over 0.2.0, library unchanged |
+**0.2.1** (code 3, tag `v0.2.1`), installed on the tablet. What a release contains is in its
+milestone doc (`docs/milestones/`).

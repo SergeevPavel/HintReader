@@ -15,8 +15,8 @@ item, all with the same fields. Add an item in both places, in one edit pass.
    unless the new one relates to them.
 2. **Check for duplicates** in the index. If an existing item covers it, update that item
    (extend Problem/Proposal, add to Origin) instead of creating a new one, and tell the PM.
-3. **Pick the ID:** the highest `B-<n>` in the index + 1. IDs are never reused, even for
-   `won't do` items.
+3. **Pick the ID:** the **Next free ID** stated in the backlog head, then raise that line by
+   one. IDs are never reused, even for items removed after their milestone.
 4. **Choose the fields:**
    - **Title:** short, outcome-phrased ("Open large books faster", not "Pagination perf").
    - **Type:** `feature` · `improvement` · `bug` · `tech debt`.
@@ -57,5 +57,6 @@ item, all with the same fields. Add an item in both places, in one edit pass.
 ## Changing an existing item
 
 Status changes (`open` → `planned`, etc.) update both the section's Status line and the
-index row; `planned` also sets the Milestone field (`M<n>`). Never delete items — use
-`done` or `won't do`.
+index row; `planned` also sets the Milestone field (`M<n>`). Items are not deleted while work
+on them can still happen: use `done` or `won't do`. When a milestone is completed, its `done`
+items are removed from the backlog (see CLAUDE.md, milestone lifecycle).
