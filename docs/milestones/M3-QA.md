@@ -64,7 +64,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F1 | *his* showed an article for *hi* (Wiktionary: plural of the noun *hi*); likewise *has* → *ha*, *its* → *it*, *does* → *doe*, *rather* → *rathe*. A form that has its own Mueller article now keeps only lemmas the article names ("от say", "гл. to be") or regular inflections of a lemma of ≥ 3 letters | C | Fixed |
 | F2 | After an app update, two dictionary instances in one process (the app's background start and a test's) copied the file at once; the second failed ("cannot install"). The install is now synchronized | C | Fixed |
 | F3 | Rotating the tablet closed the dictionary sheet (the footnote sheet stays). The sheet now stays; the highlight is dropped (the page is laid out anew) | C | Fixed |
-| F4 | On a phone, a word in the lower half of the screen is covered by the sheet, so its highlight is not seen; the sheet's first line names the word ("curtseying → curtsey") | C | Open — PM to decide (accept or backlog) |
+| F4 | On a phone, a word in the lower half of the screen is covered by the sheet, so its highlight is not seen; the sheet's first line names the word ("curtseying → curtsey") | C | → backlog [B-41](../BACKLOG.md#b-41--keep-the-pressed-word-visible-above-the-dictionary-sheet) (PM) |
 | F5 | *minutest* opens *minute* at the noun homonym (минута); the adjective (мельчайший) is homonym III at the bottom | PM | → backlog [B-40](../BACKLOG.md#b-40--open-the-article-at-the-homonym-the-word-form-belongs-to) (proposed) |
 | F6 | Back from an expanded footnote goes to half height first (the dictionary sheet closes at once) | PM | → backlog [B-39](../BACKLOG.md#b-39--close-an-expanded-footnote-with-one-back) |
 | F7 | Leftover ambiguous links for common words: *says* also shows *saith*, *evening* also *even*, *passed* also *passe* | C | Accepted (the word's own article comes first) |
@@ -83,5 +83,3 @@ or the backlog):
 4. A long article (e.g. *set*, *get*): swipe up, scroll, close.
 5. A name or invented word (*Frodo*, *hobbit*): "No translation found".
 6. Footnotes, page turns, the bars and the table of contents work as before.
-7. F4: on the tablet the sheet covers the lower half of the page too — is the covered
-   highlight acceptable?

@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-41.**
+IDs are never reused. **Next free ID: B-42.**
 
 ## Index
 
@@ -34,6 +34,7 @@ IDs are never reused. **Next free ID: B-41.**
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-39 | Close an expanded footnote with one Back | improvement | open | — |
 | B-40 | Open the article at the homonym the word form belongs to | improvement | proposed | — |
+| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | open | — |
 
 ---
 
@@ -362,4 +363,20 @@ label (`_a.`, `_v.`, `_n.`) and marks it. Needs a data rebuild (forms table colu
 
 **Done when.** On the tablet *minutest* opens with "III [maɪˈnju:t] a. мелкий, мельчайший" in
 view; *went* still shows *go*'s verb; words reached without a form tag behave as today.
+
+## B-41 · Keep the pressed word visible above the dictionary sheet
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** M3 QA finding F4, 2026-11-23
+
+**Problem.** A word in the lower half of the page is covered by the dictionary sheet (half
+height), so its highlight is not seen and the sentence around it cannot be read while the
+article is open; most visible on a phone. The sheet's first line names the word.
+
+**Proposal.** When the highlighted word would end up under the sheet, open the sheet lower
+(only as high as the space below the word allows, with a minimum height) or shift the page
+content up while the sheet is open; options to be tried on the tablet and a phone.
+
+**Done when.** On the tablet and a phone, pressing a word in the bottom third of the page opens
+the article with the highlighted word and its line still visible.
 
