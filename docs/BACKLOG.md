@@ -23,7 +23,7 @@ Priority is set by the PM when a milestone is planned.
 | B-10 | Page-turn animation on swipe | feature | done | — |
 | B-11 | Softer reading contrast, especially in the dark theme | improvement | done | — |
 | B-12 | Settings screen, starting with the colour theme | feature | done | — |
-| B-13 | Distinguishable app icon | feature | planned | — |
+| B-13 | Distinguishable app icon | feature | done | — |
 | B-14 | Adjustable font size and font family | feature | done | — |
 | B-15 | Go to any place in the book | feature | done | — |
 | B-16 | Bookmarks | feature | open | — |
@@ -237,7 +237,7 @@ change of the device's dark mode without restarting the app.
 
 ## B-13 · Distinguishable app icon
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** The app has no launcher icon of its own: it shows Android's default icon, which is
