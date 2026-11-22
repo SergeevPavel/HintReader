@@ -1,10 +1,51 @@
 # Milestone #2 — QA report
 
 Device: HUAWEI MatePad 10.4 (Android 10), baseline · Phone: emulator, Medium Phone (Android 17).
-Corpus: as in [M1-QA.md](M1-QA.md#test-corpus). Filled in as tasks are verified; the full QA
-pass is T17.
+Corpus: as in [M1-QA.md](M1-QA.md#test-corpus). Measurements were filled in as tasks were
+verified; the full QA pass (T17) ran on 2026-11-22 in HintReader Dev (debug build) on the
+tablet, plus the release checks on HintReader 0.2.1 ([RELEASE.md](../RELEASE.md)).
+
+## Results
+
+### Automated
+
+| Check | Result |
+|---|---|
+| JVM tests (`:fb2`, `:app`), incl. `CorpusTest`: every corpus book parses and styles, no body text lost | ✅ 134/134 |
+| Device tests (`scripts/device.sh instrumented`): parser on Android, DAO, pagination invariants, reading position, open from other apps, … | ✅ 87/87 (86 + F4 test) |
+| Lint | ✅ no new warnings (1 old `ObsoleteSdkInt`) |
+
+### Manual (tablet, HintReader Dev, unless noted)
+
+| Area | Result |
+|---|---|
+| Import the whole corpus (`.fb2`, `.fb2.zip`), a broken file, duplicates | ✅ 16 books; `invalid` / `duplicate` reported |
+| Every book (ids 1–16) opens, turns forward and back | ✅ no crashes |
+| Footnotes: short note in a half sheet; long note expands when dragged up and scrolls; Back closes | ✅ |
+| Bars, table of contents (jump to chapter V → p. 28), progress slider (→ p. 625 / 1076) | ✅ |
+| Reading settings: size 20, Literata, Dark apply at once and survive an app restart (same place in the book); defaults restored | ✅ |
+| Rotation: portrait p. 625 → landscape (same text) → portrait p. 625 | ✅ |
+| Library: reading progress, "Finished"; long-press → Details / Delete; details (genre, language, size, date); delete with confirmation | ✅ after F4 |
+| Open from the file manager: "Open in app" chooser lists HintReader and HintReader Dev (different icons); opening a book already in the library opens it | ✅ |
+| Keep the screen on (T16): 1-min system timeout, no touches: on for 10 min, released at 10:00, back on with a touch, not held in the library | ✅ |
+| HintReader Dev drops its database on a missing migration and on a downgrade (empty library, no crash) | ✅ (T15b) |
+| Phone (emulator, Medium Phone, Android 17): library, War and Peace with bars, Onegin | ✅ no crashes |
+| Release 0.2.1 installed over 0.2.0 (HintReader): library, progress, the PM's page and settings unchanged; "Version 0.2.1" | ✅ |
 
 ## Measurements
+
+### First page after a cold start — War and Peace vol. 4 (T17)
+
+Intent (`ActivityTaskManager START`) → first page on screen, process not running.
+
+| Build | App on screen | Book loaded (parse + style) | Intent → first page |
+|---|---|---|---|
+| HintReader 0.2.1 (release), no saved pagination (first open after install) | 0.25 s | 0.30 + 0.08 s | 0.83 s |
+| HintReader 0.2.1 (release), saved pagination (2 runs) | 0.22–0.23 s | 0.30 + 0.08 s | 0.73–0.75 s |
+| HintReader Dev (debug), saved pagination | 2.2 s | 0.45 + 0.12 s | 3.0 s |
+
+Target "first page < 1 s" is met by the release build. The debug build's cold start (2.2 s to
+the first frame: no R8, no compiled code) is why the PM saw slow starts (B-31).
 
 ### Opening a book (T3, B-1) — tablet, War and Peace vol. 4 (1.09 M chars, 1076 pages)
 
@@ -64,3 +105,21 @@ By: C = found by Claude, PM = reported by the PM.
 | F2 | B-9 (dot at the end of the loading progress bar): the reader's determinate bar was removed in T3; the library's import bar is indeterminate (no dot) | PM | Fixed by T3 (PM confirmed) |
 | F3 | Chekhov stories: every story starts with a bold "Примечания" heading before its real title. The file itself titles 98 of 102 sections "Примечания" (probably the converter took the printed "Notes" heading as the next section's title); the app shows titles as the file defines them. The TOC and footer use the real names since T4b | PM | Source file probably malformed, no action (PM) |
 | F4 | A book opened but never turned (e.g. a one-page book) showed no reading progress in the library: the position was saved only on page turns. Now the shown page counts as read once the book is paginated (only the progress moves, the position is kept) | C | Fixed |
+| F5 | Testing "open from another app", an `am start -a VIEW` from adb went to the PM's HintReader (its task was brought to the front) instead of the dev app: nothing imported (the shell's link cannot be read), but the PM's app left HPMOR for the library; HPMOR was reopened at the same page. Rule added to DEVICE_TESTING: never send implicit intents from adb; open files through the file manager and pick HintReader Dev | C | Fixed (process) |
+| F6 | The PM's colour theme was Light after the 0.2.1 update; at T15 it was "Device". No test changed the PM's app settings (all settings scenarios ran in the dev app) and the update keeps settings; probably changed by the PM. The release app's data cannot be read to confirm | C | PM to confirm |
+
+## PM verification checklist
+
+The PM asked to complete the milestone without stops (2026-11-22); M2 is tagged on that basis.
+To check on the tablet in HintReader 0.2.1 (findings → patch release 0.2.2 or the backlog):
+
+1. Settings: "Version 0.2.1"; theme, font and size as you left them (F6: theme is Light now).
+2. Your books: same positions and progress; open with a cold start feels quick (< 1 s to the page).
+3. Swipe quickly through pages; turn back; the animation as approved in T10.
+4. Bars: slider and "Go to page"; table of contents.
+5. A footnote in a book that has them (short and long).
+6. Library: progress bars, "Finished", long-press → Details.
+7. Open an `.fb2` from the file manager with HintReader.
+8. Leave a book open without touching it: the screen stays on (with a system timeout set) and
+   lets the tablet sleep after 10 minutes.
+9. HintReader Dev (slate-blue icon) is the development app; it can be ignored.

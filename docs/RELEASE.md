@@ -100,3 +100,4 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 | Version | Code | Date | Contents |
 |---|---|---|---|
 | 0.2.0 | 2 | 2026-11-22 | First release build (M2 T15); installed as an update over the debug-signed M1 app |
+| 0.2.1 | 3 | 2026-11-22 | M2 complete: keep the screen on (T16), progress of an unturned book (F4); installed over 0.2.0, library unchanged |

@@ -545,6 +545,10 @@ start much slower, so part of the gap may close with B-20 alone. Then fix what t
 (work on the main thread during `Application`/first composition, database or library loading,
 cover decoding) and add a baseline profile for startup.
 
+*M2 QA (2026-11-22):* the release build shows its first screen 0.22–0.25 s after a cold start
+(with a book: [M2-QA.md](milestones/M2-QA.md)); the > 5 s came from the debug build the PM read
+with until T15 (2.2 s to the first frame there). The library start remains to be measured.
+
 **Done when.** Cold start to a usable library takes < 1.5 s on the tablet in the build the PM
 reads with, measured as the median of 5 runs and recorded in the milestone QA doc.
 

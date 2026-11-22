@@ -197,6 +197,9 @@ existed) is never touched by tests.
   and files are never touched. Test files always start with `br_`; `push` enforces it and
   `cleanup` removes only `br_*`. Never modify other files; pick files via the picker's
   search, not by scrolling through Downloads.
+- **Never send implicit intents from adb** (`am start -a VIEW …`): with two apps installed one
+  went to the PM's HintReader (M2 QA F5). Open files through the file manager and pick
+  HintReader Dev in the chooser; start the dev app only with explicit components (the script).
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
   expected app is in the foreground. (Without this guard, a failed launch once made taps
   land on the home screen.) For input into another app set `EXPECT=<package>`.
