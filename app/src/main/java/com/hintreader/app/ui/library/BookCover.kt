@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,16 +30,16 @@ val CoverHeight = 108.dp
 
 /** Book cover thumbnail; a book-icon placeholder when there is no (decodable) cover. */
 @Composable
-fun BookCover(coverPath: String?, modifier: Modifier = Modifier) {
+fun BookCover(coverPath: String?, modifier: Modifier = Modifier, width: Dp = CoverWidth, height: Dp = CoverHeight) {
     val density = LocalDensity.current
-    val widthPx = with(density) { CoverWidth.roundToPx() }
-    val heightPx = with(density) { CoverHeight.roundToPx() }
-    val bitmap: Bitmap? by produceState<Bitmap?>(null, coverPath) {
+    val widthPx = with(density) { width.roundToPx() }
+    val heightPx = with(density) { height.roundToPx() }
+    val bitmap: Bitmap? by produceState<Bitmap?>(null, coverPath, widthPx, heightPx) {
         value = coverPath?.let { withContext(Dispatchers.IO) { CoverThumbnails.load(it, widthPx, heightPx) } }
     }
     Box(
         modifier
-            .size(CoverWidth, CoverHeight)
+            .size(width, height)
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
@@ -51,7 +52,7 @@ fun BookCover(coverPath: String?, modifier: Modifier = Modifier) {
                 Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(width * 0.45f),
             )
         }
     }

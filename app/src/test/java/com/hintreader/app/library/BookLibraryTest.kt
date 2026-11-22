@@ -72,6 +72,25 @@ class BookLibraryTest {
     }
 
     @Test
+    fun detailsAreReadFromTheStoredFileZippedOrNot() {
+        for ((name, bytes) in listOf("plain.fb2" to fixture("constructs.fb2"), "zipped.fb2.zip" to zipped("book.fb2", fixture("constructs.fb2")))) {
+            val lib = BookLibrary(File(root, "books-$name"), coversDir, FakeStore())
+            val book = (lib.import(bytes.inputStream(), name) as ImportResult.Imported).book
+            val details = lib.details(book)!!
+            assertEquals(name, listOf("Short annotation."), details.annotation)
+            assertEquals(listOf("Poetry"), details.genres)
+            assertEquals("English", details.language)
+        }
+    }
+
+    @Test
+    fun detailsOfAMissingFileAreNull() {
+        val book = (library.import(fixture("minimal.fb2").inputStream(), "a.fb2") as ImportResult.Imported).book
+        File(book.filePath).delete()
+        assertNull(library.details(book))
+    }
+
+    @Test
     fun keepsZipAsZip() {
         val zip = zipped("book.fb2", fixture("constructs.fb2"))
         val book = (library.import(zip.inputStream(), "book.fb2.zip") as ImportResult.Imported).book

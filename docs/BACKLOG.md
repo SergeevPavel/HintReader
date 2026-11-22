@@ -29,7 +29,7 @@ Priority is set by the PM when a milestone is planned.
 | B-16 | Bookmarks | feature | open | — |
 | B-17 | Reading progress in the library | feature | done | — |
 | B-18 | Open FB2 files from other apps | feature | done | — |
-| B-19 | Book details | feature | planned | — |
+| B-19 | Book details | feature | done | — |
 | B-20 | Installable release build | tech debt | planned | — |
 | B-21 | Keep the screen on while reading | improvement | planned | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
@@ -335,7 +335,7 @@ HintReader; the book opens; doing it again opens the same library entry (no dupl
 
 ## B-19 · Book details
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M2
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M2
 - **Origin:** PM request, M2 planning, 2026-11-21
 
 **Problem.** The library row shows little about a book; the annotation, genres and language

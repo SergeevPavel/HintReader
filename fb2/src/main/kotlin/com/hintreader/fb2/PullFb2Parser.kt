@@ -100,13 +100,28 @@ class PullFb2Parser(
 
         private fun readDescription(): Description {
             var result = Description(title = "")
-            forEachChild { tag -> if (tag == "title-info") result = readTitleInfo() else skip() }
-            return result
+            var publisher: String? = null
+            var year: String? = null
+            forEachChild { tag ->
+                when (tag) {
+                    "title-info" -> result = readTitleInfo()
+                    "publish-info" -> forEachChild { inner ->
+                        when (inner) {
+                            "publisher" -> publisher = readPlainText().ifBlank { null }
+                            "year" -> year = readPlainText().ifBlank { null }
+                            else -> skip()
+                        }
+                    }
+                    else -> skip()
+                }
+            }
+            return result.copy(publisher = publisher, publishYear = year)
         }
 
         private fun readTitleInfo(): Description {
             var title = ""
             val authors = mutableListOf<Author>()
+            val translators = mutableListOf<Author>()
             val genres = mutableListOf<String>()
             var lang: String? = null
             var annotation = emptyList<Block>()
@@ -115,6 +130,7 @@ class PullFb2Parser(
                 when (tag) {
                     "book-title" -> title = readPlainText()
                     "author" -> authors += readAuthor()
+                    "translator" -> translators += readAuthor()
                     "genre" -> genres += readPlainText()
                     "lang" -> lang = readPlainText()
                     "annotation" -> annotation = readBlocks()
@@ -139,6 +155,7 @@ class PullFb2Parser(
                 annotation = annotation,
                 coverImageId = coverImageId,
                 sequence = sequence,
+                translators = translators.filter { it.displayName.isNotBlank() },
             )
         }
 

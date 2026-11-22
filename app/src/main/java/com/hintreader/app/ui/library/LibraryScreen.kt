@@ -1,5 +1,8 @@
 package com.hintreader.app.ui.library
 
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.rememberUpdatedState
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +61,7 @@ import kotlinx.coroutines.launch
 fun LibraryScreen(
     onOpenBook: (Long) -> Unit,
     onSettings: () -> Unit,
+    onDetails: (Long) -> Unit = {},
     openFileRequest: Uri? = null,
     onOpenFileHandled: () -> Unit = {},
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
@@ -124,7 +128,8 @@ fun LibraryScreen(
                     BookRow(
                         book = book,
                         onClick = { onOpenBook(book.id) },
-                        onLongClick = { toDelete = book },
+                        onDetails = { onDetails(book.id) },
+                        onDelete = { toDelete = book },
                     )
                     HorizontalDivider(Modifier.padding(start = 16.dp + CoverWidth + 16.dp))
                 }
@@ -133,27 +138,49 @@ fun LibraryScreen(
     }
 
     toDelete?.let { book ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.delete_book_title)) },
-            text = { Text(stringResource(R.string.delete_book_message, book.title)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.delete(book); toDelete = null }) {
-                    Text(stringResource(R.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
-            },
+        DeleteBookDialog(
+            title = book.title,
+            onConfirm = { viewModel.delete(book); toDelete = null },
+            onDismiss = { toDelete = null },
         )
     }
 }
 
+/** Confirmation before a book is deleted (library menu, details screen). */
+@Composable
+internal fun DeleteBookDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_book_title)) },
+        text = { Text(stringResource(R.string.delete_book_message, title)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun BookRow(book: BookEntity, onClick: () -> Unit, onDetails: () -> Unit, onDelete: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        // Highlighted while its menu is open: near the bottom the menu opens upwards, over the
+        // row above, and the highlight shows which book it is for.
+        BookRowContent(book, highlighted = menu, Modifier.combinedClickable(onClick = onClick, onLongClick = { menu = true }))
+        // Long-press menu (M2 T13), opening at the text, just below the row's middle.
+        Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp + CoverWidth + 16.dp)) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.details)) }, onClick = { menu = false; onDetails() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { menu = false; onDelete() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookRowContent(book: BookEntity, highlighted: Boolean, modifier: Modifier) {
     ListItem(
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        modifier = modifier,
+        colors = if (highlighted) ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant) else ListItemDefaults.colors(),
         leadingContent = { BookCover(book.coverPath) },
         supportingContent = {
             Column {
@@ -183,9 +210,9 @@ private fun BookRow(book: BookEntity, onClick: () -> Unit, onLongClick: () -> Un
  * page of the main text was shown. Books never read have no progress (null) and show nothing.
  */
 @Composable
-private fun ReadingProgress(progress: Float) {
+internal fun ReadingProgress(progress: Float, modifier: Modifier = Modifier) {
     val finished = progress >= 1f
-    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
             modifier = Modifier.width(ProgressBarWidth),

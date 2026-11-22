@@ -31,6 +31,10 @@ data class Description(
     /** Binary id (without leading '#') of the cover image, if any. */
     val coverImageId: String? = null,
     val sequence: Sequence? = null,
+    val translators: List<Author> = emptyList(),
+    /** `<publish-info>`: the edition the file was made from. */
+    val publisher: String? = null,
+    val publishYear: String? = null,
 )
 
 data class Author(

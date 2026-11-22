@@ -59,6 +59,9 @@ class LibraryRepository(
         result
     }
 
+    /** Description details of a stored book (details screen); null if unreadable. */
+    suspend fun details(book: BookEntity): BookDetails? = withContext(Dispatchers.IO) { library.details(book) }
+
     suspend fun savePosition(id: Long, position: BookPosition) =
         withContext(Dispatchers.IO) { dao.savePosition(id, position.offset, position.context, position.progress) }
 

@@ -8,6 +8,7 @@ import com.hintreader.fb2.Fb2Parser
 import com.hintreader.fb2.PullFb2Parser
 import com.hintreader.fb2.model.Binary
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
@@ -84,6 +85,18 @@ class BookLibrary(
         }
     }
 
+    /**
+     * Details from the stored file's description (details screen); null if the file is gone or
+     * no longer readable. Bodies and images are skipped: fast even for large books.
+     */
+    fun details(book: BookEntity): BookDetails? = try {
+        File(book.filePath).inputStream().buffered().use { BookDetails.of(parser.parse(it, DESCRIPTION_ONLY).description) }
+    } catch (e: IOException) {
+        null
+    } catch (e: Fb2ParseException) {
+        null
+    }
+
     /** Removes the book's row and its files. */
     fun delete(book: BookEntity) {
         store.delete(book.id)
@@ -111,5 +124,6 @@ class BookLibrary(
 
     private companion object {
         val METADATA_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.CoverOnly)
+        val DESCRIPTION_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.None)
     }
 }
