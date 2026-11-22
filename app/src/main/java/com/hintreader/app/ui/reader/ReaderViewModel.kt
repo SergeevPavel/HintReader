@@ -82,7 +82,10 @@ class ReaderViewModel(
         lookupJob?.cancel()
         _lookup.value = null
         lookupJob = viewModelScope.launch {
-            _lookup.value = withContext(Dispatchers.IO) { wordLookup.lookup(word) }
+            val started = System.nanoTime()
+            val result = withContext(Dispatchers.IO) { wordLookup.lookup(word) }
+            Log.i(TAG, "Lookup \"$word\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
+            _lookup.value = result
         }
     }
 
