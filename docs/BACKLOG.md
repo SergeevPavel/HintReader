@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-42.**
+IDs are never reused. **Next free ID: B-45.**
 
 ## Index
 
@@ -32,6 +32,9 @@ IDs are never reused. **Next free ID: B-42.**
 | B-39 | Close an expanded footnote with one Back | improvement | open | — |
 | B-40 | Open the article at the homonym the word form belongs to | improvement | proposed | — |
 | B-41 | Keep the pressed word visible above the dictionary sheet | improvement | open | — |
+| B-42 | Vocabulary list of looked-up words | feature | open | — |
+| B-43 | Hear how a word is pronounced | feature | open | — |
+| B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
 
 ---
 
@@ -327,3 +330,53 @@ content up while the sheet is open; options to be tried on the tablet and a phon
 
 **Done when.** On the tablet and a phone, pressing a word in the bottom third of the page opens
 the article with the highlighted word and its line still visible.
+
+## B-42 · Vocabulary list of looked-up words
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
+
+**Problem.** Words looked up while reading are forgotten: there is no way to come back to them
+and learn them.
+
+**Proposal.** Every lookup with an article saves the word, its headword, the short translation
+and the sentence it came from (book, position) to a list; a screen shows the list (newest
+first), opens the article again and jumps back to the place in the book. Later steps, if
+wanted: remove or mark words as learned, flashcards with spaced repetition, export.
+
+**Done when.** On the tablet, words looked up in a book appear in the list with their sentence;
+tapping one shows its article; the list survives an app update.
+
+## B-43 · Hear how a word is pronounced
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
+
+**Problem.** The dictionary sheet shows the transcription ([ˈmɪnɪt]) but cannot say the word.
+
+**Proposal.** A ▶ button in the dictionary sheet that speaks the headword with Android's
+text-to-speech (English voice). First check what the tablet has: without Google Play services
+an English voice may be missing and cannot be downloaded from Google; then the button is
+hidden, or another offline engine is needed.
+
+**Done when.** On the tablet, ▶ in the sheet speaks the word in English; without an English
+voice the button is not shown.
+
+## B-44 · Translate phrasal verbs and fixed expressions
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
+
+**Problem.** In "she *gave up* smoking" a press on *gave* shows the whole article for *give*; the
+meaning of *give up* (бросить) is buried among dozens of senses. The same holds for fixed
+expressions (*by and large*, *in spite of*).
+
+**Proposal.** Look at the words around the pressed one (particles *up*, *in*, *out*, *off*, …,
+and known expressions) and, when a combination is found in the article (Mueller lists them in
+its `#)` phrasal-verb and `*)` idiom sections), open the article at that combination and mark
+it. Needs the sentence context from the reader and an index of combinations from the
+dictionary data.
+
+**Done when.** On the tablet, a press on *gave* in "gave up smoking" shows *give up* first; a
+press on a verb without a particle behaves as today.
+
