@@ -162,8 +162,8 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
   ink in `WordHitTest`.
 - **ModalBottomSheet Back:** from `Expanded` the sheet's own Back goes to half height first.
   When the content fits at half height, it still becomes `Expanded` as soon as it grows (e.g.
-  a section opened inside it), so Back looks like it does nothing; the dictionary sheet closes
-  on Back with its own `BackHandler`.
+  a section opened inside it), so Back looks like it does nothing; the dictionary and footnote
+  sheets close on Back with their own `BackHandler`.
 - **`graphicsLayer { size }` is 0 on the layer's first run:** a layer positioned from it is
   drawn at 0 for a frame (a page entering during a turn covers the shown one). Position from
   the measured size at placement (`placeWithLayer` in `Modifier.layout`).
