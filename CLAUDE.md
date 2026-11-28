@@ -60,5 +60,6 @@ Product references and similar apps are not named in the repo; Claude keeps them
 ## Git
 - Claude commits on its own judgment; keep a logical history, one concern per commit (one issue
   per commit; docs that several issues touch are split along with them).
+- Work on a milestone is done in a separate branch (`m<n>`), not on `main`.
 - Tag the commit that completes a milestone: `M1`, `M2`, ...
 - Docs are updated in the same commit as the change they describe.
