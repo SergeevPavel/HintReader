@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-50.**
+IDs are never reused. **Next free ID: B-53.**
 
 ## Index
 
@@ -33,6 +33,9 @@ IDs are never reused. **Next free ID: B-50.**
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
+| B-50 | Highlight exactly the pressed word on hyphenated lines | bug | planned | — |
+| B-51 | Page margins that fit a phone screen | bug | planned | — |
+| B-52 | A tap in the middle of the page never turns it | bug | planned | — |
 
 ---
 
@@ -372,3 +375,54 @@ answered in the design proposal with a mockup.
 **Done when.** On the tablet, *give*, *set* and a short word (*minute*) open in the new
 layout the PM approved; `MuellerFormatterTest` covers the new structure, and no article text
 is lost (checked over the whole dictionary).
+
+## B-50 · Highlight exactly the pressed word on hyphenated lines
+
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Origin:** PM report on the realme 8 phone (Android 13, HintReader 0.4.0), 2026-11-28
+
+**Problem.** On the phone the highlight of a pressed word is shifted sideways off the word.
+Narrow phone columns hyphenate often; on a line that ends in a hyphenated word, every box was
+drawn right of its word, by up to the hyphen's width at the line end. Reproduced on the
+tablet and the Android 17 emulator at phone width (`WordHitTest`).
+
+**Proposal.** The justification correction measures the line's natural width up to its last
+character; add the hyphen Android draws after it (not part of the text).
+
+**Done when.** `WordHitTest` checks every word's box against its drawn ink on hyphenated
+lines at phone width in all four fonts, green on the tablet and the emulator; on a phone a
+word on a hyphenated line is highlighted exactly.
+
+## B-51 · Page margins that fit a phone screen
+
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
+
+**Problem.** The page margins are fixed (40 dp at the sides, 32 dp top, 40 dp footer),
+chosen on the 10" tablet. On a phone 360–411 dp wide the side margins take a fifth of the
+width: ~33 characters per line at 18 sp, so justified lines open wide gaps.
+
+**Proposal.** Margins that scale with the screen width, capped at today's tablet values (a
+design proposal with screenshots in M5).
+
+**Done when.** On phone emulators of several sizes the margins match the approved proposal;
+the tablet's page is unchanged.
+
+## B-52 · A tap in the middle of the page never turns it
+
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
+
+**Problem.** On the phone, tapping the middle of the page sometimes turns the page (the turn
+animation plays and the page number changes) instead of showing the bars. Not reproduced
+with clean taps on the emulator (Android 17, also with a cutout and 3-button navigation): the
+page area does not change size. Suspected: a finger that drifts past the touch slop during a
+tap starts a drag, and a phone's fast touch sampling gives the short movement a fling
+velocity (> 300 dp/s), which turns the page.
+
+**Proposal.** Confirm on the phone; a fling turns the page only after a minimum drag
+distance as well (Android's pagers use ~25 dp).
+
+**Done when.** On the phone, taps in the middle only toggle the bars; short flicks and drags
+still turn pages as before (`PageTurnTest` covers the rule).
+
