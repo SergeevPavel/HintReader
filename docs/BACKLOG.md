@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-47.**
+IDs are never reused. **Next free ID: B-48.**
 
 ## Index
 
@@ -37,6 +37,7 @@ IDs are never reused. **Next free ID: B-47.**
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
+| B-47 | Ask an AI model with the reader's own key | feature | open | — |
 
 ---
 
@@ -426,3 +427,33 @@ dragging the slider) can be designed together with the new slider.
 **Done when.** The PM approves the mockups, and on the tablet the reader chrome (book-name
 stripe, footer, go-to-page slider) matches them in light and dark themes; the settings screen
 still uses standard Material components.
+
+## B-47 · Ask an AI model with the reader's own key
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-28
+
+**Problem.** The dictionary explains single words only. The reader cannot get a translation
+of a whole sentence, an explanation of what a passage means, or help sorting saved words
+into flashcard groups (B-42). All of these need a language model.
+
+**Proposal.** Bring your own key: the reader enters a base URL, an API key and a model name
+in settings. The app sends requests directly to the provider, with no server of ours. Use one
+client for the OpenAI-style chat completions API: Google Gemini (its OpenAI-compatible
+endpoint), Groq, OpenRouter and Mistral all accept it, so each one is just a preset, and
+paid keys work too. Free tiers cover the expected use (about 50 lookups of ~300 tokens each
+per reading day), but their limits change often: Gemini Flash dropped to 20 requests/day in
+Dec 2025, Groq gives ~1,000/day, OpenRouter `:free` models 50/day. So when a limit is hit
+(HTTP 429) the app shows a clear message rather than failing silently. The key stays on the
+device, encrypted with Android Keystore. Answers are cached locally by sentence and request
+kind. Settings say plainly that sentences are sent to the provider and that free tiers may
+train on them. No Google Play services: Gemini Nano through AICore is out. An on-device model
+(llama.cpp) is a possible later option for offline use. The first slice is the client,
+settings and presets. Sentence translation, meaning explanation and flashcard grouping then
+each become their own item, with a design proposal for the PM. Open PM question: which
+preset is the default (Gemini is the best quality but not available in every region and may
+train on free-tier data; Groq/OpenRouter are the alternatives).
+
+**Done when.** On the tablet, with a free Gemini or Groq key entered in settings, a test
+request from the settings screen returns an answer; a wrong key and an exhausted limit
+each show a clear message; the key survives an app update and does not appear in logcat.
