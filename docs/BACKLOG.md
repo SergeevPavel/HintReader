@@ -335,18 +335,21 @@ the article with the highlighted word and its line still visible.
 ## B-42 · Vocabulary list of looked-up words
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
+- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm); context emphasised by the PM,
+  2026-11-28
 
 **Problem.** Words looked up while reading are forgotten: there is no way to come back to them
 and learn them.
 
 **Proposal.** Every lookup with an article saves the word, its headword, the short translation
-and the sentence it came from (book, position) to a list; a screen shows the list (newest
-first), opens the article again and jumps back to the place in the book. Later steps, if
-wanted: remove or mark words as learned, flashcards with spaced repetition, export.
+and its context to a list: the sentence it came from with the pressed word marked (plus the
+neighbouring sentence when the sentence is too short to make sense alone), the book and the
+position; a screen shows the list (newest first), opens the article again and jumps back to
+the place in the book. Later steps, if wanted: remove or mark words as learned, flashcards with
+spaced repetition, export.
 
-**Done when.** On the tablet, words looked up in a book appear in the list with their sentence;
-tapping one shows its article; the list survives an app update.
+**Done when.** On the tablet, words looked up in a book appear in the list with their sentence
+and the word marked in it; tapping one shows its article; the list survives an app update.
 
 ## B-43 · Hear how a word is pronounced
 
