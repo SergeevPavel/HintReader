@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-48.**
+IDs are never reused. **Next free ID: B-49.**
 
 ## Index
 
@@ -38,6 +38,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
+| B-48 | Highlight exactly the pressed word | bug | open | — |
 
 ---
 
@@ -457,3 +458,19 @@ train on free-tier data; Groq/OpenRouter are the alternatives).
 **Done when.** On the tablet, with a free Gemini or Groq key entered in settings, a test
 request from the settings screen returns an answer; a wrong key and an exhausted limit
 each show a clear message; the key survives an app update and does not appear in logcat.
+
+## B-48 · Highlight exactly the pressed word
+
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** PM report, 2026-11-28
+
+**Problem.** The highlight of the selected word is sometimes shifted off the word (covering part
+of it or of a neighbour), especially when italic text comes before it on the line.
+
+**Proposal.** Compute the highlight bounds from the laid-out text with the actual styles of
+every run on the line (italic glyphs differ in advance width from regular ones), not from
+offsets measured in a single style.
+
+**Done when.** On the tablet, words pressed right after italic text (and after bold or other
+styled runs) are highlighted exactly over their glyphs; a test covers a line mixing italic and
+regular text.
