@@ -12,6 +12,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Splits a [StyledBook] into pages of [PageGeometry] size.
@@ -40,11 +42,16 @@ import kotlinx.coroutines.withContext
  * book (fast opening, B-1). Page breaking only looks forward and every page starts from the
  * same state, so these pages equal the full pagination's pages when started at one of its
  * page starts.
+ *
+ * [onProgress] follows [paginateSegmentOf] and [paginate] (not [pagesFrom]): the share of the
+ * whole book done, 0..1, weighted by text length; called from worker threads, only when the
+ * whole percentage grows.
  */
 class Paginator(
     private val book: StyledBook,
     private val geometry: PageGeometry,
     private val images: ImageMetrics = ImageMetrics(book.images),
+    private val onProgress: ((Float) -> Unit)? = null,
 ) {
 
     private val metrics = arrayOfNulls<LineMetrics>(book.blocks.size)
@@ -93,8 +100,9 @@ class Paginator(
     suspend fun paginate(): Pagination = coroutineScope {
         layOut(book.blocks.indices) // phase 1
         // Phase 2: page breaking per segment.
-        val pages = segments().map { range -> async(Dispatchers.Default) { SegmentPaginator(range).run() } }
-            .awaitAll().flatten()
+        val pages = segments().map { range ->
+            async(Dispatchers.Default) { SegmentPaginator(range).run().also { broken(range) } }
+        }.awaitAll().flatten()
         Pagination(pages)
     }
 
@@ -116,8 +124,37 @@ class Paginator(
             async(layoutDispatcher) {
                 val factory = TextLayoutFactory(geometry)
                 for (i in chunk) metrics[i] = LineMetrics.of(factory.layout(book.blocks[i] as TextBlock))
+                laidOut(chunk)
             }
         }.awaitAll()
+    }
+
+    // Progress: laying out is most of the work, page breaking the rest ([LAYOUT_SHARE]).
+    private val textWeight by lazy { book.blocks.indices.filter { book.blocks[it] is TextBlock }.sumOf(::weight).coerceAtLeast(1) }
+    private val totalWeight by lazy { book.blocks.indices.sumOf(::weight).coerceAtLeast(1) }
+    private val laidOutWeight = AtomicLong()
+    private val brokenWeight = AtomicLong()
+    private val reportedPercent = AtomicInteger(-1)
+
+    private fun weight(index: Int): Long = ((book.blocks[index] as? TextBlock)?.text?.length ?: 0) + 1L
+
+    private fun laidOut(blocks: List<Int>) {
+        if (onProgress == null) return
+        laidOutWeight.addAndGet(blocks.sumOf(::weight))
+        report()
+    }
+
+    private fun broken(range: IntRange) {
+        if (onProgress == null) return
+        brokenWeight.addAndGet(range.sumOf(::weight))
+        report()
+    }
+
+    private fun report() {
+        val done = LAYOUT_SHARE * laidOutWeight.get() / textWeight + (1 - LAYOUT_SHARE) * brokenWeight.get() / totalWeight
+        val percent = (done * 100 + 0.01f).toInt().coerceIn(0, 100) // 0.9999… is all done
+        val previous = reportedPercent.getAndAccumulate(percent, ::maxOf)
+        if (percent > previous) onProgress?.invoke(percent / 100f)
     }
 
     /** Index ranges split before every block with a forced page break. */
@@ -307,13 +344,19 @@ class Paginator(
         override fun fillInStackTrace() = this
     }
 
-    private companion object {
-        const val LAYOUT_THREADS = 2
+    internal companion object {
+        private const val LAYOUT_THREADS = 2
 
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-        val layoutDispatcher = Dispatchers.Default.limitedParallelism(LAYOUT_THREADS)
+        private val layoutDispatcher = Dispatchers.Default.limitedParallelism(LAYOUT_THREADS)
 
         /** Smallest scale an image may be shrunk to in order to fit the rest of a page. */
-        const val MIN_IMAGE_SCALE = 0.5f
+        private const val MIN_IMAGE_SCALE = 0.5f
+
+        /**
+         * Share of [paginate]'s time spent laying out text, for the progress: 98–99 % on the
+         * tablet (`PaginatorPerfTest`), page breaking is the rest.
+         */
+        const val LAYOUT_SHARE = 0.98f
     }
 }

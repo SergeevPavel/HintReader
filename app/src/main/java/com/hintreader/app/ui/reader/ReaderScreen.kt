@@ -149,6 +149,9 @@ fun ReaderScreen(
     // The word being translated (M3): highlighted on its page while its articles are shown.
     var pressed by remember { mutableStateOf<PressedWord?>(null) }
     val lookup by viewModel.lookup.collectAsStateWithLifecycle()
+    // Read only inside the progress rings (a lambda), so its updates do not recompose the reader.
+    val preparation = viewModel.preparation.collectAsStateWithLifecycle()
+    val prepared = { preparation.value.done }
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
@@ -202,6 +205,7 @@ fun ReaderScreen(
                 onToggleBars = { barsVisible = !barsVisible },
                 onNote = { href -> openNote = href },
                 pressed = pressed,
+                prepared = prepared,
                 onWord = { word ->
                     pressed = word
                     viewModel.lookUp(word.hit.text)
@@ -223,7 +227,7 @@ fun ReaderScreen(
         val ready = state as? ReaderState.Ready
         if (barsVisible && ready != null) {
             Box(Modifier.align(Alignment.BottomCenter)) {
-                ReaderBottomBar(ready, onGoToPage = viewModel::goToPage)
+                ReaderBottomBar(ready, prepared = prepared, onGoToPage = viewModel::goToPage)
             }
         }
         val noteHref = openNote
@@ -388,6 +392,7 @@ private fun PageContent(
     onToggleBars: () -> Unit,
     onNote: (href: String) -> Unit,
     pressed: PressedWord?,
+    prepared: () -> Float,
     onWord: (PressedWord) -> Unit,
 ) {
     val textColor = LocalContentColor.current.toArgb()
@@ -507,14 +512,16 @@ private fun PageContent(
         }
         Footer(
             chapter = state.book.chapterAt(page.start.blockIndex) ?: state.title,
-            // Page numbers are known once the whole book is paginated (B-1).
-            position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else "…",
+            // Page numbers are known once the whole book is paginated (B-1); until then, how
+            // far it has got (B-25).
+            position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else null,
+            prepared = prepared,
         )
     }
 }
 
 @Composable
-private fun Footer(chapter: String, position: String) {
+private fun Footer(chapter: String, position: String?, prepared: () -> Float) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -527,7 +534,11 @@ private fun Footer(chapter: String, position: String) {
         val color = LocalContentColor.current.copy(alpha = 0.6f)
         Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
-        Text(position, style = style, color = color, maxLines = 1)
+        if (position != null) {
+            Text(position, style = style, color = color, maxLines = 1)
+        } else {
+            PreparationRing(prepared, color, size = 12.dp)
+        }
     }
 }
 

@@ -31,6 +31,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +56,9 @@ sealed interface ReaderState {
         val complete: Boolean = true,
     ) : ReaderState
 }
+
+/** Progress of pagination number [run] of the open book: [done] of the work, 0..1. */
+data class Preparation(val run: Int, val done: Float)
 
 /**
  * Loads a book (parse + style once) and paginates it for the current page geometry.
@@ -96,6 +100,17 @@ class ReaderViewModel(
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
     val state: StateFlow<ReaderState> = _state.asStateFlow()
+
+    private val _preparation = MutableStateFlow(Preparation(run = 0, done = 0f))
+
+    /**
+     * How far the whole-book pagination has got while [ReaderState.Ready.complete] is false
+     * (B-25). Separate from [state] so its updates redraw only the progress ring.
+     */
+    val preparation: StateFlow<Preparation> = _preparation.asStateFlow()
+
+    /** Counts paginations: a cancelled one may still report progress from its worker threads. */
+    private var generation = 0
 
     private var title = ""
     private var fileHash: String? = null
@@ -167,6 +182,8 @@ class ReaderViewModel(
         extendJob?.cancel()
         partial = null
         pendingBackTurns = 0
+        val run = ++generation
+        _preparation.value = Preparation(run, 0f)
         paginateJob = viewModelScope.launch {
             val book = styled.await() ?: return@launch
             val g = newGeometry.copy(locale = book.language?.let(Locale::forLanguageTag) ?: newGeometry.locale)
@@ -199,7 +216,9 @@ class ReaderViewModel(
             }
 
             // 2. The exact pages of the current segment (usually a chapter): turning back works.
-            val full = Paginator(book, g)
+            val full = Paginator(book, g) { done ->
+                _preparation.update { if (it.run == run && done > it.done) it.copy(done = done) else it }
+            }
             val segment = full.paginateSegmentOf(start.blockIndex)
             ensureActive()
             addSegmentPages(segment)

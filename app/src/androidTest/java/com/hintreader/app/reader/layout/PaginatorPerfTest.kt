@@ -25,13 +25,17 @@ class PaginatorPerfTest {
         val styled = BlockStyler().style(fb2)
         val styleMs = (System.nanoTime() - t) / 1_000_000
         t = System.nanoTime()
-        val pagination = runBlocking { Paginator(styled, geometry).paginate() }
+        // Progress reaches the layout share when laying out ends: the rest is page breaking.
+        var layoutMs = -1L
+        val start = t
+        val paginator = Paginator(styled, geometry, onProgress = { if (it >= Paginator.LAYOUT_SHARE && layoutMs < 0) layoutMs = (System.nanoTime() - start) / 1_000_000 })
+        val pagination = runBlocking { paginator.paginate() }
         val paginateMs = (System.nanoTime() - t) / 1_000_000
         val chars = styled.blocks.filterIsInstance<TextBlock>().sumOf { it.text.length }
         Log.i(
             "PaginatorPerf",
             "$label: ${chars / 1000}K chars, ${styled.blocks.size} blocks, ${pagination.pageCount} pages, " +
-                "cores=${Runtime.getRuntime().availableProcessors()} | parse $parseMs ms, style $styleMs ms, paginate $paginateMs ms",
+                "cores=${Runtime.getRuntime().availableProcessors()} | parse $parseMs ms, style $styleMs ms, paginate $paginateMs ms (layout $layoutMs ms)",
         )
     }
 

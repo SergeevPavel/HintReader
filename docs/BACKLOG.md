@@ -20,7 +20,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
-| B-25 | Show preparation progress instead of "…" in the footer | improvement | planned | — |
+| B-25 | Show preparation progress instead of "…" in the footer | improvement | done | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
@@ -132,7 +132,7 @@ shows the loaded book equals a freshly styled one for every corpus book.
 
 ## B-25 · Show preparation progress instead of "…" in the footer
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request (after M2 T3), 2026-11-21
 
 **Problem.** On the first open of a book (no saved pagination), the footer shows "…" instead

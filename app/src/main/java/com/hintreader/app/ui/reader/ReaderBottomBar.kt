@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,7 +47,7 @@ import com.hintreader.app.reader.style.chapterAt
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit) {
+internal fun ReaderBottomBar(state: ReaderState.Ready, prepared: () -> Float, onGoToPage: (Int) -> Unit) {
     val pageCount = state.pagination.pageCount
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var askPage by remember { mutableStateOf(false) }
@@ -89,14 +90,18 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, onGoToPage: (Int) -> Unit
                         track = { SliderDefaults.Track(sliderState = it, enabled = state.complete && pageCount > 1, drawStopIndicator = null) },
                     )
                 }
-                val numbers = if (state.complete) stringResource(R.string.page_of, shownPage + 1, pageCount) else "…"
-                Text(
-                    numbers,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier
-                        .clickable(enabled = state.complete) { askPage = true }
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                )
+                if (state.complete) {
+                    Text(
+                        stringResource(R.string.page_of, shownPage + 1, pageCount),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .clickable { askPage = true }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    )
+                } else {
+                    // Page numbers wait for the whole book; how far it has got (B-25).
+                    PreparationRing(prepared, LocalContentColor.current, size = 16.dp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                }
             }
         }
     }

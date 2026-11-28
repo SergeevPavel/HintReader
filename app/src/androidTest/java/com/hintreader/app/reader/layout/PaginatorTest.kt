@@ -186,4 +186,20 @@ class PaginatorTest {
             assertEquals(full, runBlocking { p.paginate() }.pages)
         }
     }
+
+    /** Progress (B-25) only grows, in whole percents, and ends at 100 %; the segment reports too. */
+    @Test
+    fun progressGrowsToTheEnd() {
+        val reports = java.util.Collections.synchronizedList(mutableListOf<Float>())
+        val p = Paginator(generated, geometry, onProgress = { reports += it })
+        runBlocking { p.paginateSegmentOf(generated.blocks.size / 2) }
+        val afterSegment = reports.toList()
+        assertTrue("the segment reports progress: $afterSegment", afterSegment.isNotEmpty() && afterSegment.last() < 0.5f)
+        runBlocking { p.paginate() }
+        val all = reports.toList()
+        assertTrue("grows: $all", all.zipWithNext().all { (a, b) -> b > a })
+        assertTrue("whole percents: $all", all.all { Math.abs(it * 100 - Math.round(it * 100)) < 1e-3 })
+        assertEquals(1f, all.last(), 0f)
+        assertTrue("fine-grained: ${all.size} reports", all.size >= 20)
+    }
 }
