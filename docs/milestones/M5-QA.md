@@ -5,6 +5,17 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Phone emulator `Medium_Ph
 `wm density` / font scale · The PM's realme 8 (RMX3085, Android 13, 1080×2400), where the
 reported bugs were seen.
 
+## Results
+
+| Check | Result |
+|---|---|
+| JVM tests: `:fb2`, `:dict`, `:app` (incl. `PageMarginsTest`, `CorpusTest`) | ✅ 205/205 |
+| Device tests (`scripts/device.sh instrumented`) on the tablet and the Android 17 emulator | ✅ 160/160 on both. One tablet run right after reconnecting the cable failed two `NoteSheetTest` cases (Espresso waited for window focus); they passed twice alone and in a full rerun |
+| `WordHitTest` on the realme 8 and the Android 13 emulator | ✅ 9/9 on both |
+| Lint | ✅ no new warnings (the old `ObsoleteSdkInt`, `AndroidGradlePluginVersion`) after fixing two `UseKtx` |
+| Release 0.5.0 (code 6) over 0.4.0 on the tablet: library unchanged (The Hobbit 10 %, HPMOR 24 %, Lord of the Rings 1 %, War and Peace 1 0 %), The Hobbit opens at 36/322 and comes back there after a turn, Settings "Version 0.5.0" with the PM's settings (Literata, 18, Light), no crash, left at the library | ✅ |
+| Release 0.5.0 over 0.4.0 on the realme 8: library unchanged (Harry Potter 4 %, Dune 29 %), Harry Potter opens at 15/352 with 16 dp margins, no crash, left at the library | ✅ |
+
 ## Device matrix (T4)
 
 | Configuration | Screen | Result |
@@ -38,4 +49,18 @@ By: C = found by Claude, PM = reported by the PM.
 | F6 | An open dictionary or footnote sheet brings the status and navigation bars back over the page (the sheet is its own window) | C | Fixed ([B-53](../BACKLOG.md#b-53--keep-the-system-bars-hidden-while-a-sheet-is-open)) |
 | F7 | Opening a book from another app while another book is open shows the status bar over the page until the next tap in the middle (seen on the tablet with `device.sh open`; probably older than M5) | C | Not a problem for now (PM) |
 | F8 | realme 8: justified text is drawn ragged-right. realme UI ignores Android's inter-word justification when drawing (`StaticLayout`, any break strategy): lines end at 771–813 px in an 870 px column, where stock Android 13 reaches 866–872 | C | → backlog [B-55](../BACKLOG.md#b-55--justified-text-on-phones-whose-system-ignores-justification) (low priority) |
+
+## PM verification checklist
+
+In HintReader 0.5.0 (findings → patch release 0.5.1 or the backlog):
+
+1. Phone: the page has narrow margins (16 dp); the tablet's page looks as before.
+2. Phone: tapping the middle of the page only shows and hides the bars; the page and its
+   number stay.
+3. Phone: press and hold words, also near the end of lines that end with a hyphen: the
+   highlight sits on the word.
+4. Both: an article, a footnote and the reading settings open without the status and
+   navigation bars over the page; after closing them the bars stay hidden.
+5. Phone in landscape: a word's article opens showing several meanings.
+6. Phone: text in the light theme has no black band at the top, and no text under the camera.
 

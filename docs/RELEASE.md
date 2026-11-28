@@ -97,5 +97,5 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.4.0** (code 5, tag `v0.4.0`), installed on the tablet. What a release contains is in its
+**0.5.0** (code 6, tag `v0.5.0`), installed on the tablet and the PM's phone (realme 8). What a release contains is in its
 milestone doc (`docs/milestones/`).
