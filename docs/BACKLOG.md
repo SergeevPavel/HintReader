@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-46.**
+IDs are never reused. **Next free ID: B-47.**
 
 ## Index
 
@@ -36,6 +36,7 @@ IDs are never reused. **Next free ID: B-46.**
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
+| B-46 | Give the reader a look of its own | improvement | open | — |
 
 ---
 
@@ -405,3 +406,23 @@ and is a later step; the plain word frequency comes first. Pairs with the vocabu
 **Done when.** On the tablet, a press on a common word (*house*) and a rare one (*parsimonious*)
 shows clearly different frequency marks in the dictionary sheet; a word missing from the list
 shows no mark.
+
+## B-46 · Give the reader a look of its own
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-28
+
+**Problem.** The reading screen is built from stock Material components and looks generic: the
+go-to-page slider is the default Material slider, and the stripe with the book name looks odd
+on the page. The app has no recognisable look of its own.
+
+**Proposal.** Design a visual language for the reading experience (reader chrome: top stripe
+with the book name, footer, go-to-page slider, reading settings sheet, dictionary sheet) with
+custom components that suit a book page rather than an app form. Keep Material where it fits:
+settings and other utility screens stay standard. Start with a design proposal (mockups of the
+reader chrome in light and dark) for the PM before implementing; B-30 (live page while
+dragging the slider) can be designed together with the new slider.
+
+**Done when.** The PM approves the mockups, and on the tablet the reader chrome (book-name
+stripe, footer, go-to-page slider) matches them in light and dark themes; the settings screen
+still uses standard Material components.
