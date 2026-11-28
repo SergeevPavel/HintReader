@@ -38,7 +38,7 @@ IDs are never reused. **Next free ID: B-49.**
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
-| B-48 | Highlight exactly the pressed word | bug | open | — |
+| B-48 | Highlight exactly the pressed word | bug | done | — |
 
 ---
 
@@ -461,7 +461,7 @@ each show a clear message; the key survives an app update and does not appear in
 
 ## B-48 · Highlight exactly the pressed word
 
-- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M4
 - **Origin:** PM report, 2026-11-28
 
 **Problem.** The highlight of the selected word is sometimes shifted off the word (covering part

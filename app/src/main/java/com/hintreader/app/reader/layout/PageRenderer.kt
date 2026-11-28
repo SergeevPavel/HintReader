@@ -126,8 +126,8 @@ class PageRenderer(
     /**
      * Where the boundary before [offset] is drawn on [line]. `getPrimaryHorizontal` ignores
      * inter-word justification on the baseline tablet (Android 10): each space before [offset] on
-     * a justified line is drawn wider by the line's extra (as Android's TextLine stretches only
-     * U+0020, not trailing spaces).
+     * a justified line is drawn wider (or narrower) by the line's extra (as Android's TextLine
+     * stretches only U+0020, not trailing spaces).
      */
     private fun drawnX(layout: StaticLayout, line: Int, offset: Int): Float {
         val natural = layout.getPrimaryHorizontal(offset)
@@ -148,7 +148,11 @@ class PageRenderer(
         return end
     }
 
-    /** Extra width of each space on a justified [line]; 0 for lines that are not stretched. */
+    /**
+     * Extra width of each space on a justified [line]; 0 for lines that are not stretched.
+     * Negative when the line breaker fitted a line a few px wider than the column (most often
+     * with PT Serif next to italic runs): Android then draws its spaces narrower (B-48).
+     */
     private fun justificationExtra(layout: StaticLayout, line: Int): Float {
         if (!factory.isJustified(layout)) return 0f
         if (line == layout.lineCount - 1) return 0f // a paragraph's last line is not justified
@@ -160,8 +164,7 @@ class PageRenderer(
         for (i in start until end) if (text[i] == ' ') spaces++
         if (spaces == 0) return 0f
         val naturalRight = layout.getPrimaryHorizontal(end - 1) + layout.paint.measureText(text, end - 1, end)
-        val extra = (layout.getParagraphRight(line) - naturalRight) / spaces
-        return extra.coerceAtLeast(0f)
+        return (layout.getParagraphRight(line) - naturalRight) / spaces
     }
 
     /** Boxes of [hit] on [page] (one per line), in content-area coordinates, for highlighting. */

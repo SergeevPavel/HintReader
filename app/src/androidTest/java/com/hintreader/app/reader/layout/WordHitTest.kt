@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hintreader.app.settings.FontIds
 import com.hintreader.dict.Words
 import com.hintreader.app.reader.style.BlockStyler
 import com.hintreader.app.reader.style.TextBlock
@@ -85,6 +86,59 @@ class WordHitTest {
             i = range.last + 1
         }
         assertTrue(checked >= 5)
+    }
+
+    /**
+     * B-48: on lines mixing italic, bold and regular text, every word's highlight box still
+     * matches its ink, on every justified line of the paragraph (and the last, unjustified one),
+     * in every reading font (the bundled ones have separate italic and bold files).
+     */
+    @Test
+    fun highlightMatchesTheDrawnWordsAfterStyledText() {
+        val errors = FontIds.BUILT_IN.flatMap { font -> misplacedBoxes(geometry.copy(fontId = font)).map { "$font: $it" } }
+        assertTrue("${errors.size} misplaced boxes:\n" + errors.joinToString("\n"), errors.isEmpty())
+    }
+
+    private fun misplacedBoxes(geometry: PageGeometry): List<String> {
+        val styled = "Alice was <emphasis>beginning to get very tired</emphasis> of sitting by her sister on " +
+            "the bank, and of having <strong>nothing to do</strong>: once or twice she had peeped into the " +
+            "book her sister was reading, but it had <emphasis>no pictures or conversations</emphasis> in it, " +
+            "“and what is the use of a <emphasis>book</emphasis>,” thought Alice, “without pictures or " +
+            "<emphasis>conversations</emphasis>?” So she was considering in her own mind (as well as she could)."
+        val book = BlockStyler().style(
+            PullFb2Parser().parse(
+                ("""<FictionBook><description><title-info><book-title>T</book-title><lang>en</lang></title-info></description>""" +
+                    """<body><section><p>$styled</p></section></body></FictionBook>""").byteInputStream(),
+            ),
+        )
+        val page = runBlocking { Paginator(book, geometry).paginate() }.pages.first()
+        val renderer = PageRenderer(book, geometry, 0xFF000000.toInt())
+        val slice = page.slices.filterIsInstance<TextSlice>().first()
+        val text = (book.blocks[slice.blockIndex] as TextBlock).text
+        val bitmap = Bitmap.createBitmap(geometry.widthPx, geometry.heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { drawColor(Color.WHITE) }
+        renderer.draw(canvas, page)
+        val layout = renderer.layout(slice.blockIndex)
+        val dy = slice.top - layout.getLineTop(slice.lineStart)
+        val errors = mutableListOf<String>()
+        for (line in slice.lineStart until slice.lineEnd) {
+            val top = layout.getLineTop(line) + dy
+            val bottom = layout.getLineBottom(line) + dy
+            fun ink(x: Int) = x in 0 until bitmap.width && (top until bottom).any { y -> Color.red(bitmap.getPixel(x, y)) < 128 }
+            var i = layout.getLineStart(line)
+            while (i < layout.getLineEnd(line)) {
+                val range = Words.at(text, i)
+                if (range == null) { i++; continue }
+                val word = Words.text(text, range)
+                val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.top.toInt() == top }
+                if ((box.left.toInt()..box.right.toInt()).none(::ink)) errors += "line $line: no ink in $word $box"
+                if (text.getOrNull(range.first - 1) == ' ' && ink(box.left.toInt() - 5)) errors += "line $line: ink left of $word $box"
+                if (text.getOrNull(range.last + 1) == ' ' && ink(box.right.toInt() + 5)) errors += "line $line: ink right of $word $box"
+                i = range.last + 1
+            }
+        }
+        assertTrue(layout.lineCount >= 4)
+        return errors
     }
 
     @Test
