@@ -614,7 +614,8 @@ private fun SystemBars(visible: Boolean) {
 
 /**
  * A footnote over the page (B-7): opens at half height at most, a long note can be swiped up
- * to full height and scrolled; swipe down or tap outside to close. The page does not change.
+ * to full height and scrolled; swipe down, tap outside or Back (always, also when expanded)
+ * closes it. The page does not change.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -624,10 +625,12 @@ internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose:
         LaunchedEffect(href) { onClose() } // a link without a note: nothing to show
         return
     }
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)),
-    ) {
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded))
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+        // Back closes the sheet, as in the dictionary sheet: the sheet's own Back only goes from
+        // Expanded to half height first.
+        BackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }
         val family = rememberFontFamily(fontId ?: FontIds.DEFAULT)
         Column(
             Modifier

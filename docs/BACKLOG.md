@@ -29,7 +29,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-34 | Close the reading settings sheet without a ✕ button | improvement | planned | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-39 | Close an expanded footnote with one Back | improvement | planned | — |
+| B-39 | Close an expanded footnote with one Back | improvement | done | — |
 | B-40 | Open the article at the homonym the word form belongs to | improvement | planned | — |
 | B-41 | Keep the pressed word visible above the dictionary sheet | improvement | planned | — |
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
@@ -285,7 +285,7 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 ## B-39 · Close an expanded footnote with one Back
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request during M3 T4, 2026-11-23
 
 **Problem.** When a long footnote has been swiped up to full height, the first Back only

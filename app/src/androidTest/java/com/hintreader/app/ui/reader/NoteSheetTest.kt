@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hintreader.app.reader.style.BlockStyler
 import com.hintreader.app.ui.theme.HintReaderTheme
@@ -17,7 +18,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The footnote sheet (B-7): a long note opens at half height, expands upwards and scrolls. */
+/**
+ * The footnote sheet (B-7): a long note opens at half height, expands upwards and scrolls;
+ * one Back closes it, also when expanded (B-39).
+ */
 @RunWith(AndroidJUnit4::class)
 class NoteSheetTest {
 
@@ -65,5 +69,23 @@ class NoteSheetTest {
 
         compose.onNodeWithText("Последний абзац длинного примечания.").performScrollTo().assertIsDisplayed()
         assertTrue("still open", !closed)
+    }
+
+    @Test
+    fun oneBackClosesAnExpandedNote() {
+        show("#n2")
+        compose.onNodeWithTag(NOTE_TAG).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        assertTrue("closed by one Back", closed)
+    }
+
+    @Test
+    fun oneBackClosesAShortNote() {
+        show("#n1")
+        Espresso.pressBack()
+        compose.waitForIdle()
+        assertTrue("closed by one Back", closed)
     }
 }
