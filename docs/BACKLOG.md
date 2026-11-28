@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-53.**
+IDs are never reused. **Next free ID: B-55.**
 
 ## Index
 
@@ -36,6 +36,8 @@ IDs are never reused. **Next free ID: B-53.**
 | B-50 | Highlight exactly the pressed word on phones | bug | done | — |
 | B-51 | Page margins that fit a phone screen | bug | done | — |
 | B-52 | A tap in the middle of the page never turns it | bug | done | — |
+| B-53 | Keep the system bars hidden while a sheet is open | bug | planned | — |
+| B-54 | A dictionary article readable in landscape at first sight | bug | planned | — |
 
 ---
 
@@ -429,3 +431,34 @@ does not depend on the bars or on how a vendor treats the cutout.
 **Done when.** On the realme and a stock Android 13 emulator with a cutout, middle taps toggle
 the bars without re-paginating (one pagination in the log) and the page stays in place; no
 text under the camera hole; the tablet unchanged.
+
+## B-53 · Keep the system bars hidden while a sheet is open
+
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Origin:** M5 QA finding F6 (fix in M5: PM, 2026-11-28), 2026-11-28
+
+**Problem.** Opening the dictionary, footnote or reading-settings sheet brings the status and
+navigation bars back over the page, which the reader keeps hidden: the clock and icons sit on
+the top lines of text, and the navigation bar covers the sheet's bottom. Each sheet is its own
+window, and a new window shows the bars.
+
+**Proposal.** The sheets hide the bars in their own window too, unless the reader shows them
+(top bar open).
+
+**Done when.** On the tablet and a phone, a word's article, a footnote and the reading
+settings open with no status or navigation bar; closing them leaves the bars hidden.
+
+## B-54 · A dictionary article readable in landscape at first sight
+
+- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Origin:** M5 QA finding F5 (fix in M5: PM, 2026-11-28), 2026-11-28
+
+**Problem.** On a phone in landscape the dictionary sheet opens at half of a short screen:
+only the headword and one sense are visible until the reader drags it up.
+
+**Proposal.** On a short screen (landscape phone), open the sheet expanded; the page shift
+(B-41) keeps the pressed word visible where it can.
+
+**Done when.** On a phone in landscape a looked-up word's article opens showing several
+senses; portrait and the tablet behave as before.
+
