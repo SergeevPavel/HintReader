@@ -54,7 +54,7 @@ import com.hintreader.dict.RunStyle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 
@@ -100,7 +100,7 @@ internal fun DictionarySheet(
         var focusTop by remember(result) { mutableStateOf<Float?>(null) }
         val density = LocalDensity.current
         var tail by remember(result) { mutableStateOf(0.dp) }
-        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+        val screenHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
         LaunchedEffect(focusTop) {
             val top = focusTop ?: return@LaunchedEffect
             val target = (top - with(density) { FocusMargin.toPx() }).toInt().coerceAtLeast(0)
