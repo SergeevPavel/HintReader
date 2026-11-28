@@ -8,7 +8,7 @@
 # name to its storage and deletes the old one. Format: dict/.../DictionaryFile.
 set -euo pipefail
 
-VERSION=1
+VERSION=2
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/build/dict-sources"
 OUT="$ROOT/app/src/main/assets/dict"

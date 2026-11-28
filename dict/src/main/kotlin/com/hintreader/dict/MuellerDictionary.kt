@@ -46,23 +46,54 @@ class MuellerDictionary(private val store: DictionaryStore) : Dictionary {
  * Mueller's plain-text markup → [ArticleText]. The markup: the headword on the first line, then
  * paragraphs separated by blank lines, nested by indentation (2 spaces per level: homonym
  * "I", part of speech "1.", sense "1)"), wrapped at ~70 columns; labels start with "_"
- * ("_n.", "_разг."); transcriptions in brackets.
+ * ("_n.", "_разг."); transcriptions in brackets. A homonym ("III [maɪˈnju:t] _a.") or numbered
+ * part of speech ("2. _v.") whose first label is a part of speech is tagged with it
+ * ([ArticleParagraph.partOfSpeech]), with the forms it lists in parentheses ("2. _v. (led)",
+ * "_v. (went; gone)") and whether its homonym is labelled obsolete, archaic, poetic or
+ * dialect ("II [ˈtaɪə] _уст.").
  *
  * Deliberately light (PM: the full article for now, prettified later).
  */
 object MuellerFormatter {
     private val MARKER = Regex("""^(?:[IVX]+|\d+\.|\d+\)|[а-я]\)|\*\)|#\))(?=\s|$)""")
+
+    /** Markers of blocks that may name a part of speech: homonyms and numbered parts of speech. */
+    private val BLOCK_MARKER = Regex("""^(?:[IVX]+|\d+\.)$""")
+    private val PARTS_OF_SPEECH = mapOf(
+        "n." to PartOfSpeech.Noun, "v." to PartOfSpeech.Verb, "a." to PartOfSpeech.Adjective, "adv." to PartOfSpeech.Adverb,
+    )
+    private val UNCOMMON_LABELS = setOf("уст.", "арх.", "поэт.", "диал.")
+
+    /** The first parenthesis of a block's opening line and the Latin words in it: its forms. */
+    private val FORMS = Regex("""\(([^)]*)\)""")
+    private val LATIN_WORD = Regex("""[A-Za-z][A-Za-z'\-]*""")
     private val TOKEN = Regex("""\[[^\]\n]*]|(?<![\p{L}\d])_[\p{L}][\p{L}\-]*\.?""")
 
     fun format(body: String): ArticleText {
         val blocks = body.split(Regex("""\n[ \t]*\n""")).filter { it.isNotBlank() }
         // The first block is the headword line: the UI shows DictEntry.headword instead.
+        var homonymUncommon = false
         val paragraphs = blocks.drop(1).map { block ->
             val lines = block.lines().filter { it.isNotBlank() }
             val indent = lines.first().takeWhile { it == ' ' }.length / 2 - 1
-            paragraph(indent.coerceAtLeast(0), lines.joinToString(" ") { it.trim() })
+            val p = paragraph(indent.coerceAtLeast(0), lines.joinToString(" ") { it.trim() })
+            val marker = p.runs.firstOrNull()?.takeIf { it.style == RunStyle.Marker }?.text
+            if (marker != null && marker.all { it in "IVX" }) {
+                homonymUncommon = p.runs.any { it.style == RunStyle.Label && it.text in UNCOMMON_LABELS }
+            }
+            if (p.partOfSpeech != null) p.copy(uncommon = homonymUncommon, forms = formsOf(p)) else p
         }
         return ArticleText(paragraphs)
+    }
+
+    /** Forms listed right after the part-of-speech label: "(went; gone)", "(led)". */
+    private fun formsOf(p: ArticleParagraph): Set<String> {
+        val label = p.runs.indexOfFirst { it.style == RunStyle.Label }
+        // Plain text only: a transcription inside the parenthesis ("(dipped [dɪpt], dipt)") is skipped.
+        val after = p.runs.drop(label + 1).filter { it.style == RunStyle.Plain }.joinToString("") { it.text }.trimStart()
+        if (!after.startsWith("(")) return emptySet()
+        val inside = FORMS.find(after)?.groupValues?.get(1) ?: return emptySet()
+        return LATIN_WORD.findAll(inside).map { it.value.lowercase() }.toSet()
     }
 
     private fun paragraph(indent: Int, text: String): ArticleParagraph {
@@ -80,6 +111,8 @@ object MuellerFormatter {
             at = m.range.last + 1
         }
         if (at < rest.length) runs += ArticleRun(rest.substring(at), RunStyle.Plain)
-        return ArticleParagraph(indent, runs)
+        val opensBlock = runs.firstOrNull()?.let { it.style == RunStyle.Marker && BLOCK_MARKER.matches(it.text) } == true
+        val part = if (opensBlock) runs.firstOrNull { it.style == RunStyle.Label }?.let { PARTS_OF_SPEECH[it.text] } else null
+        return ArticleParagraph(indent, runs, part)
     }
 }

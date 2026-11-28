@@ -7,6 +7,7 @@ package com.hintreader.dict
  * article is shown (*left* → "left" and "leave"); [Candidate.Kind.Guess] candidates only when
  * those found nothing, and then only the first that has an article. When the whole word has
  * no article, each part of a compound ([Candidate.part]) shows its first candidate that has one.
+ * A candidate with a [Candidate.partOfSpeech] points its articles at that block ([DictEntry.focus]).
  */
 class DictionaryLookup(
     private val normalizer: WordNormalizer,
@@ -34,7 +35,7 @@ class DictionaryLookup(
             val found = find(candidate)
             if (found.isEmpty()) continue
             val via = if (candidate.kind == Candidate.Kind.Exact) null else "$shownWord → ${candidate.form}"
-            entries += found.map { it.copy(via = via) }
+            entries += found.map { e -> e.copy(via = via, focus = candidate.partOfSpeech?.let { e.article.blockOf(it, shownWord.lowercase()) }) }
             headwords++
             if (headwords >= maxHeadwords || candidate.kind == Candidate.Kind.Guess) break
         }

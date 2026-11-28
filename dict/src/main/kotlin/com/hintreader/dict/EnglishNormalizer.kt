@@ -33,12 +33,15 @@ class EnglishNormalizer(private val forms: FormIndex) : WordNormalizer {
     }
 
     private fun addWhole(raw: String, clean: String, out: LinkedHashMap<String, Candidate>, part: Int) {
-        fun add(form: String, rule: String, kind: Candidate.Kind) {
-            if (form.isNotEmpty() && form !in out) out[form] = Candidate(form, rule, kind, part)
+        fun add(form: String, rule: String, kind: Candidate.Kind, pos: PartOfSpeech? = null) {
+            if (form.isNotEmpty() && form !in out) out[form] = Candidate(form, rule, kind, part, pos)
+        }
+        fun addLemmas(form: String, kind: Candidate.Kind) {
+            for (lemma in lemmas(form)) add(lemma.word, "form of $form", kind, lemma.partsOfSpeech.singleOrNull())
         }
         fun addWithLemmas(form: String, rule: String, kind: Candidate.Kind) {
             add(form, rule, kind)
-            for (lemma in lemmas(form)) add(lemma, "form of $form", if (kind == Exact) Known else kind)
+            addLemmas(form, if (kind == Exact) Known else kind)
         }
         val lower = clean.lowercase()
 
@@ -48,7 +51,7 @@ class EnglishNormalizer(private val forms: FormIndex) : WordNormalizer {
         add(lower, "lowercase", Exact)
 
         // 2. Known
-        for (lemma in lemmas(lower)) add(lemma, "form of $lower", Known)
+        addLemmas(lower, Known)
         possessive(lower)?.let { addWithLemmas(it, "possessive", Known) }
         // Lemmas of a negation's base (didn't → did → do), not of a clitic's (them'll → them).
         contraction(lower)?.forEach { (form, rule) ->
@@ -70,9 +73,9 @@ class EnglishNormalizer(private val forms: FormIndex) : WordNormalizer {
     }
 
     /** Common lemmas, or the uncommon ones if there is no common one. */
-    private fun lemmas(form: String): List<String> {
+    private fun lemmas(form: String): List<Lemma> {
         val all = forms.lemmas(form)
-        return all.filter { !it.uncommon }.ifEmpty { all }.map { it.word }
+        return all.filter { !it.uncommon }.ifEmpty { all }
     }
 
     companion object {

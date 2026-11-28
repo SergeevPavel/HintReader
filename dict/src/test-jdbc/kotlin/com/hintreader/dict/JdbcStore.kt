@@ -25,7 +25,7 @@ class JdbcStore(file: File) : DictionaryStore, AutoCloseable {
     override fun lemmas(form: String): List<Lemma> =
         db.prepareStatement(DictionaryFile.SELECT_LEMMAS).use { st ->
             st.setString(1, form)
-            st.executeQuery().use { rs -> buildList { while (rs.next()) add(Lemma(rs.getString(1), rs.getInt(2) != 0)) } }
+            st.executeQuery().use { rs -> buildList { while (rs.next()) add(Lemma(rs.getString(1), rs.getInt(2) != 0, PartOfSpeech.parse(rs.getString(3)))) } }
         }
 
     fun meta(key: String): String? =

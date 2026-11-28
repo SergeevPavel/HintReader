@@ -40,17 +40,19 @@ class StoreFormIndex(private val store: DictionaryStore) : FormIndex {
  *   ([MuellerDictionary.SOURCE]), so several can share one file.
  * - `headword(key, article, loose)`: lowercased headword → article id (`loose` = 0), and the
  *   [looseKey] → article id when it differs (`loose` = 1): *pocketbook* → *pocket-book*.
- * - `form(form, lemma, uncommon)`: lowercase word form → lowercase lemma (only lemmas that
- *   are headwords); `uncommon` = 1 when the form is archaic, obsolete, dialectal or nonstandard.
+ * - `form(form, lemma, uncommon, pos)`: lowercase word form → lowercase lemma (only lemmas that
+ *   are headwords); `uncommon` = 1 when the form is archaic, obsolete, dialectal or nonstandard;
+ *   `pos`: the parts of speech of the lemma it inflects ([PartOfSpeech.code]s, space-separated;
+ *   empty when unknown).
  */
 object DictionaryFile {
-    const val FORMAT = 1
+    const val FORMAT = 2
 
     val SCHEMA = listOf(
         "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
         "CREATE TABLE article(id INTEGER PRIMARY KEY, source TEXT NOT NULL, headword TEXT NOT NULL, body BLOB NOT NULL)",
         "CREATE TABLE headword(key TEXT NOT NULL, loose INTEGER NOT NULL, article INTEGER NOT NULL, PRIMARY KEY(key, loose, article)) WITHOUT ROWID",
-        "CREATE TABLE form(form TEXT NOT NULL, lemma TEXT NOT NULL, uncommon INTEGER NOT NULL, PRIMARY KEY(form, lemma)) WITHOUT ROWID",
+        "CREATE TABLE form(form TEXT NOT NULL, lemma TEXT NOT NULL, uncommon INTEGER NOT NULL, pos TEXT NOT NULL, PRIMARY KEY(form, lemma)) WITHOUT ROWID",
     )
 
     const val SELECT_ARTICLES =
@@ -59,7 +61,7 @@ object DictionaryFile {
     const val SELECT_HAS_HEADWORD =
         "SELECT 1 FROM headword h JOIN article a ON a.id = h.article " +
             "WHERE h.key = ? AND h.loose = ? AND a.source = ? LIMIT 1"
-    const val SELECT_LEMMAS = "SELECT lemma, uncommon FROM form WHERE form = ? ORDER BY uncommon, lemma"
+    const val SELECT_LEMMAS = "SELECT lemma, uncommon, pos FROM form WHERE form = ? ORDER BY uncommon, lemma"
 
     /** A headword without letter case and punctuation: only letters and digits. */
     fun looseKey(headword: String): String = headword.lowercase().filter { it.isLetterOrDigit() }

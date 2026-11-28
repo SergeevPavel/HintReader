@@ -30,7 +30,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-34 | Close the reading settings sheet without a ✕ button | improvement | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-39 | Close an expanded footnote with one Back | improvement | done | — |
-| B-40 | Open the article at the homonym the word form belongs to | improvement | planned | — |
+| B-40 | Open the article at the homonym the word form belongs to | improvement | done | — |
 | B-41 | Keep the pressed word visible above the dictionary sheet | improvement | done | — |
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
@@ -301,7 +301,7 @@ a short note too; swipe down and tap outside still close it.
 
 ## B-40 · Open the article at the homonym the word form belongs to
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM question during M3 T4 (*minutest* → *minute*), Claude, 2026-11-23 (agreed by the PM, 2026-11-28)
 
 **Problem.** A pressed inflected form reaches the right headword but the article starts with

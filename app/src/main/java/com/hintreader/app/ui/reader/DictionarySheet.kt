@@ -24,6 +24,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -51,6 +58,10 @@ import kotlinx.coroutines.launch
  * height at most, a long article can be swiped up and scrolled; swipe down, tap outside or Back
  * (always, also when expanded) closes it. Renders only [LookupResult]: which dictionary and normaliser produced it is not
  * known here. Debuggable builds (HintReader Dev) add "Lookup details": the forms tried.
+ *
+ * An entry with a [com.hintreader.dict.DictEntry.focus] (the homonym or part of speech of the
+ * pressed form, B-40) opens scrolled to that block, marked by a bar on its left; the sheet
+ * expands when the block cannot be scrolled to the top of a half-height sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,10 +87,23 @@ internal fun DictionarySheet(
         BackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }
         val family = rememberFontFamily(fontId ?: FontIds.DEFAULT)
         val secondary = LocalContentColor.current.copy(alpha = 0.65f)
+        val mark = MaterialTheme.colorScheme.primary
+        val scroll = rememberScrollState()
+        // The first focused block, scrolled to once it is placed.
+        val focused = result.entries.indexOfFirst { it.focus != null }
+        var focusTop by remember(result) { mutableStateOf<Float?>(null) }
+        val density = LocalDensity.current
+        LaunchedEffect(focusTop) {
+            val top = focusTop ?: return@LaunchedEffect
+            val target = (top - with(density) { FocusMargin.toPx() }).toInt().coerceAtLeast(0)
+            scroll.scrollTo(target)
+            // A short article cannot scroll the block to the top: show the whole sheet instead.
+            if (scroll.value < target) sheetState.expand()
+        }
         Column(
             Modifier
                 .testTag(DICTIONARY_TAG)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 32.dp)
                 .padding(bottom = 32.dp),
         ) {
@@ -87,16 +111,20 @@ internal fun DictionarySheet(
                 Headword(result.word, family)
                 Text(stringResource(R.string.dictionary_not_found), color = secondary, fontSize = 16.sp)
             }
-            for (entry in result.entries) {
+            for ((e, entry) in result.entries.withIndex()) {
                 Headword(entry.headword, family)
                 entry.via?.let { Text(it, color = secondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 4.dp)) }
-                for (paragraph in entry.article.paragraphs) {
+                val block = entry.focus?.let { it until entry.article.blockEnd(it) } ?: IntRange.EMPTY
+                for ((i, paragraph) in entry.article.paragraphs.withIndex()) {
                     Text(
                         paragraph.annotated(secondary),
                         fontFamily = family,
                         fontSize = 18.sp,
                         lineHeight = 1.4.em,
-                        modifier = Modifier.padding(start = (paragraph.indent * 20).dp, bottom = 4.dp),
+                        modifier = Modifier
+                            .then(if (i in block) Modifier.testTag(FOCUS_TAG).drawBehind { focusBar(mark) } else Modifier)
+                            .then(if (e == focused && i == block.first) Modifier.onPlaced { focusTop = it.positionInParent().y } else Modifier)
+                            .padding(start = (paragraph.indent * 20).dp, bottom = 4.dp),
                     )
                 }
             }
@@ -108,6 +136,18 @@ internal fun DictionarySheet(
         }
     }
 }
+
+/** The bar left of a focused block's paragraph, running into the gap below it. */
+private fun DrawScope.focusBar(color: Color) {
+    val width = 3.dp.toPx()
+    drawRect(color, topLeft = Offset(-16.dp.toPx(), 0f), size = Size(width, size.height))
+}
+
+/** Space above a focused block when it is scrolled to the top of the sheet. */
+private val FocusMargin = 12.dp
+
+/** Test tag of the paragraphs of a focused block (UI tests). */
+internal const val FOCUS_TAG = "dictionary-focus"
 
 @Composable
 private fun Headword(text: String, family: FontFamily) {

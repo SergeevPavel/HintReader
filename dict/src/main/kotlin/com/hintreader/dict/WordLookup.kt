@@ -33,12 +33,16 @@ data class LookupResult(
  *   "went → go"; null for a direct match.
  * @property article the article, independent of the source's own markup.
  * @property source the dictionary's display name.
+ * @property focus the paragraph opening the block the looked-up word belongs to (the homonym
+ *   or part of speech of its form: *minutest* → *minute*, III, adjective; see
+ *   [ArticleText.blockEnd]); null when the article is shown from its top.
  */
 data class DictEntry(
     val headword: String,
     val via: String?,
     val article: ArticleText,
     val source: String,
+    val focus: Int? = null,
 )
 
 /** A form the normaliser proposed, the rule that produced it and whether it had an article. */

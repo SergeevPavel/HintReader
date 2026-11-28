@@ -2,6 +2,7 @@ package com.hintreader.dictbuilder
 
 import com.hintreader.dict.DictionaryFile
 import com.hintreader.dict.MuellerDictionary
+import com.hintreader.dict.PartOfSpeech
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -117,8 +118,18 @@ private val INFLECTIONS = setOf(
 )
 
 /**
- * Reads form → lemma pairs (lowercase) from the kaikki.org extract; the value is true when
- * every occurrence of the pair is tagged uncommon.
+ * A form → lemma link: [uncommon] when every occurrence is tagged uncommon; [parts] the parts of
+ * speech of the lemma entries listing it as an inflection (*minutest*: adjective).
+ */
+private class FormLink(var uncommon: Boolean, val parts: MutableSet<PartOfSpeech> = mutableSetOf())
+
+/** Wiktionary's parts of speech that the forms table records. */
+private val PARTS_OF_SPEECH = mapOf(
+    "noun" to PartOfSpeech.Noun, "verb" to PartOfSpeech.Verb, "adj" to PartOfSpeech.Adjective, "adv" to PartOfSpeech.Adverb,
+)
+
+/**
+ * Reads form → lemma links (lowercase) from the kaikki.org extract.
  *
  * Kept: lemmas that are Mueller headwords, of more than one letter (*is* is also the plural of
  * the letter *i*), without apostrophes (*we'll* as a dialect spelling of *well* would make it a
@@ -128,18 +139,21 @@ private val INFLECTIONS = setOf(
  * article confirms (*said*: "от say", *was*: "гл. to be") or regular inflections of a lemma of
  * ≥ 3 letters (*leaves* → *leave*) — not *his* → *hi*, *has* → *ha*, *went* → *wend*.
  */
-private fun readForms(file: File, mueller: Map<String, String>): Map<Pair<String, String>, Boolean> {
+private fun readForms(file: File, mueller: Map<String, String>): Map<Pair<String, String>, FormLink> {
     val headwords = mueller.keys
     val json = Json { ignoreUnknownKeys = true }
-    val pairs = HashMap<Pair<String, String>, Boolean>()
-    fun add(form: String, lemma: String, tags: List<String>) {
+    val pairs = HashMap<Pair<String, String>, FormLink>()
+    fun add(form: String, lemma: String, tags: List<String>, pos: String?) {
         val f = form.lowercase()
         val l = lemma.lowercase()
         if (f == l || ' ' in f || l !in headwords || l.count { it.isLetter() } < 2 || '\'' in l) return
         if (tags.any { it in NOT_SPELLINGS }) return
         if (f in headwords && (tags.none { it in INFLECTIONS } || !confirmed(f, l, mueller.getValue(f), byReference = false))) return
         val uncommon = tags.any { it in UNCOMMON }
-        pairs[f to l] = (pairs[f to l] ?: true) && uncommon
+        val link = pairs.getOrPut(f to l) { FormLink(uncommon = true) }
+        link.uncommon = link.uncommon && uncommon
+        // Only real inflections tell the part of speech (a spelling variant may be any).
+        if (tags.any { it in INFLECTIONS }) PARTS_OF_SPEECH[pos]?.let(link.parts::add)
     }
     fun JsonObject.tags() = (this["tags"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
     var lines = 0
@@ -150,18 +164,19 @@ private fun readForms(file: File, mueller: Map<String, String>): Map<Pair<String
             val e = json.parseToJsonElement(line).jsonObject
             if (e.str("lang_code") != "en") continue
             val word = e.str("word") ?: continue
+            val pos = e.str("pos")
             (e["forms"] as? JsonArray)?.forEach { f ->
                 val o = f.jsonObject
                 val tags = o.tags()
                 val form = o.str("form")
-                if (form != null && tags.none { it in NOT_FORMS }) add(form, word, tags)
+                if (form != null && tags.none { it in NOT_FORMS }) add(form, word, tags, pos)
             }
             (e["senses"] as? JsonArray)?.forEach { s ->
                 val sense = s.jsonObject
                 val tags = sense.tags()
                 for (k in listOf("form_of", "alt_of")) {
                     if (k == "alt_of" && tags.any { it in NOT_SPELLINGS }) continue
-                    (sense[k] as? JsonArray)?.forEach { b -> b.jsonObject.str("word")?.let { add(word, it, tags) } }
+                    (sense[k] as? JsonArray)?.forEach { b -> b.jsonObject.str("word")?.let { add(word, it, tags, pos) } }
                 }
             }
         }
@@ -193,7 +208,7 @@ private fun regularInflections(lemma: String): Set<String> {
  * For a form that is a headword: when its article names any of its lemmas, keep only those
  * (*does*: "гл. do" → *do*, not *doe*; *says* → *say*, not *saith*).
  */
-private fun keepReferenced(pairs: MutableMap<Pair<String, String>, Boolean>, mueller: Map<String, String>) {
+private fun keepReferenced(pairs: MutableMap<Pair<String, String>, FormLink>, mueller: Map<String, String>) {
     val byForm = pairs.keys.filter { it.first in mueller }.groupBy { it.first }
     for ((form, links) in byForm) {
         val article = mueller.getValue(form)
@@ -204,10 +219,11 @@ private fun keepReferenced(pairs: MutableMap<Pair<String, String>, Boolean>, mue
 
 private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content
 
-private fun writeForms(db: Connection, pairs: Map<Pair<String, String>, Boolean>) {
-    db.prepareStatement("INSERT INTO form(form, lemma, uncommon) VALUES (?, ?, ?)").use { st ->
-        for ((pair, uncommon) in pairs.entries.sortedWith(compareBy({ it.key.first }, { it.key.second }))) {
-            st.setString(1, pair.first); st.setString(2, pair.second); st.setInt(3, if (uncommon) 1 else 0)
+private fun writeForms(db: Connection, pairs: Map<Pair<String, String>, FormLink>) {
+    db.prepareStatement("INSERT INTO form(form, lemma, uncommon, pos) VALUES (?, ?, ?, ?)").use { st ->
+        for ((pair, link) in pairs.entries.sortedWith(compareBy({ it.key.first }, { it.key.second }))) {
+            st.setString(1, pair.first); st.setString(2, pair.second); st.setInt(3, if (link.uncommon) 1 else 0)
+            st.setString(4, PartOfSpeech.format(link.parts))
             st.executeUpdate()
         }
     }

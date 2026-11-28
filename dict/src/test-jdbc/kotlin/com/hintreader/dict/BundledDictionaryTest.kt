@@ -65,6 +65,23 @@ class BundledDictionaryTest {
         assertTrue("wend" !in heads("went"))
     }
 
+    /** B-40: the article opens at the homonym / part of speech of the pressed form. */
+    @Test
+    fun inflectedFormOpensAtItsPartOfSpeech() {
+        val l = lookup()
+        fun focus(word: String): String? = l.lookup(word).entries.firstNotNullOfOrNull { e ->
+            e.focus?.let { i -> e.article.paragraphs[i].runs.joinToString("") { it.text } }
+        }
+        assertEquals("III [maɪˈnju:t] a.", focus("minutest"))
+        assertTrue(focus("booked")!!.startsWith("2. v."))
+        assertTrue(focus("led")!!, focus("led")!!.startsWith("2. v. (led)")) // lead II, not I (свинец)
+        assertTrue(focus("tired")!!, focus("tired")!!.startsWith("III")) // tire III, not the obsolete II
+        assertEquals(null, focus("went")) // go: its article starts with the verb
+        assertEquals(null, focus("minute")) // the headword itself
+        assertEquals(null, focus("minutes")) // noun and verb: no single part of speech
+        assertEquals(null, focus("peering")) // peer I or II: both have a verb
+    }
+
     @Test
     fun lookupIsFast() {
         val l = lookup()

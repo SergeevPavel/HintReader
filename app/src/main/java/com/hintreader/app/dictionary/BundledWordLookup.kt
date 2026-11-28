@@ -9,6 +9,7 @@ import com.hintreader.dict.EnglishNormalizer
 import com.hintreader.dict.Lemma
 import com.hintreader.dict.LookupResult
 import com.hintreader.dict.MuellerDictionary
+import com.hintreader.dict.PartOfSpeech
 import com.hintreader.dict.StoreFormIndex
 import com.hintreader.dict.StoredArticle
 import com.hintreader.dict.WordLookup
@@ -74,6 +75,6 @@ private class SqliteDictionaryStore(private val db: SQLiteDatabase) : Dictionary
 
     override fun lemmas(form: String): List<Lemma> =
         db.rawQuery(DictionaryFile.SELECT_LEMMAS, arrayOf(form)).use { c ->
-            buildList { while (c.moveToNext()) add(Lemma(c.getString(0), c.getInt(1) != 0)) }
+            buildList { while (c.moveToNext()) add(Lemma(c.getString(0), c.getInt(1) != 0, PartOfSpeech.parse(c.getString(2)))) }
         }
 }
