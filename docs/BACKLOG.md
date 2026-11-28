@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-49.**
+IDs are never reused. **Next free ID: B-50.**
 
 ## Index
 
@@ -32,6 +32,7 @@ IDs are never reused. **Next free ID: B-49.**
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
+| B-49 | Easier-to-read dictionary articles | improvement | open | — |
 
 ---
 
@@ -349,3 +350,25 @@ train on free-tier data; Groq/OpenRouter are the alternatives).
 **Done when.** On the tablet, with a free Gemini or Groq key entered in settings, a test
 request from the settings screen returns an answer; a wrong key and an exhausted limit
 each show a clear message; the key survives an app update and does not appear in logcat.
+
+## B-49 · Easier-to-read dictionary articles
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-28
+
+**Problem.** The dictionary sheet shows Mueller's full article only lightly formatted (the
+M3 decision). Long articles (*give*, *set*, *run*) are hard to scan: translations, examples,
+phrasal verbs and idioms all look much alike, so finding the meaning that fits the sentence
+takes effort.
+
+**Proposal.** Improve `MuellerFormatter` and the sheet's rendering of `ArticleText`: set
+translations apart from examples, give numbered meanings and the `#)` phrasal-verb and `*)`
+idiom sections clear structure, tune indents and spacing. Possibly collapse long sections or
+open a shortened article with "show all". This revisits the M3 decision (full article,
+lightly formatted). The file keeps raw markup, so no dictionary rebuild is needed. Open PM
+question: which problems matter most in the current articles (with examples from books);
+answered in the design proposal with a mockup.
+
+**Done when.** On the tablet, *give*, *set* and a short word (*minute*) open in the new
+layout the PM approved; `MuellerFormatterTest` covers the new structure, and no article text
+is lost (checked over the whole dictionary).
