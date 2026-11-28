@@ -167,12 +167,17 @@ class PageRenderer(
         return (layout.getParagraphRight(line) - naturalRight) / spaces
     }
 
-    /** Boxes of [hit] on [page] (one per line), in content-area coordinates, for highlighting. */
+    /**
+     * Boxes of [hit] on [page] (one per line), in content-area coordinates, for highlighting:
+     * from the font's ascent to its descent around the baseline, not the whole line slot (whose
+     * line spacing would show as a band under the word).
+     */
     fun wordRects(page: Page, hit: WordHit): List<RectF> {
         val rects = mutableListOf<RectF>()
         for (slice in page.slices) {
             if (slice !is TextSlice || slice.blockIndex != hit.blockIndex) continue
             val layout = layout(slice.blockIndex)
+            val metrics = layout.paint.fontMetrics
             val dy = slice.top - layout.getLineTop(slice.lineStart)
             for (line in slice.lineStart until slice.lineEnd) {
                 val from = maxOf(hit.start, layout.getLineStart(line))
@@ -180,10 +185,8 @@ class PageRenderer(
                 if (from >= to) continue
                 val left = charBox(layout, line, from).first
                 val right = charBox(layout, line, to - 1).second
-                rects += RectF(
-                    slice.left + left, (layout.getLineTop(line) + dy).toFloat(),
-                    slice.left + right, (layout.getLineBottom(line) + dy).toFloat(),
-                )
+                val baseline = (layout.getLineBaseline(line) + dy).toFloat()
+                rects += RectF(slice.left + left, baseline + metrics.ascent, slice.left + right, baseline + metrics.descent)
             }
         }
         return rects

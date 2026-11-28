@@ -41,8 +41,10 @@ class WordHitTest {
         val layout = renderer.layout(slice.blockIndex)
         val line = layout.getLineForOffset(index)
         val word = Words.at(block.text, index)!!
+        val lineTop = slice.top + layout.getLineTop(line) - layout.getLineTop(slice.lineStart)
+        val lineBottom = slice.top + layout.getLineBottom(line) - layout.getLineTop(slice.lineStart)
         val box = renderer.wordRects(page, WordHit(slice.blockIndex, word.first, word.last + 1, "")).first {
-            it.top <= slice.top + layout.getLineTop(line) - layout.getLineTop(slice.lineStart) + 1
+            it.centerY() in lineTop.toFloat()..lineBottom.toFloat()
         }
         // Proportional position of the character within its word's drawn box.
         val x = box.left + box.width() * (index - word.first + 0.5f) / (word.last + 1 - word.first)
@@ -73,7 +75,7 @@ class WordHitTest {
         while (i < layout.getLineEnd(line)) {
             val range = Words.at(block.text, i)
             if (range == null) { i++; continue }
-            val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.top.toInt() == top }
+            val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.centerY() in top.toFloat()..bottom.toFloat() }
             assertTrue("ink inside ${Words.text(block.text, range)} $box", (box.left.toInt()..box.right.toInt()).any(::ink))
             // Outside the box is a gap where the neighbour is a space (not a quote or a full stop).
             if (block.text.getOrNull(range.first - 1) == ' ') {
@@ -130,7 +132,7 @@ class WordHitTest {
                 val range = Words.at(text, i)
                 if (range == null) { i++; continue }
                 val word = Words.text(text, range)
-                val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.top.toInt() == top }
+                val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.centerY() in top.toFloat()..bottom.toFloat() }
                 if ((box.left.toInt()..box.right.toInt()).none(::ink)) errors += "line $line: no ink in $word $box"
                 if (text.getOrNull(range.first - 1) == ' ' && ink(box.left.toInt() - 5)) errors += "line $line: ink left of $word $box"
                 if (text.getOrNull(range.last + 1) == ' ' && ink(box.right.toInt() + 5)) errors += "line $line: ink right of $word $box"
@@ -203,5 +205,31 @@ class WordHitTest {
         assertTrue(rects.isNotEmpty())
         val (x, y) = pointAt(start + 6)
         assertTrue("$rects contains ($x, $y)", rects.any { it.contains(x, y) })
+    }
+
+    /**
+     * The highlight hugs the letters vertically: all of a word's ink on its line is inside the
+     * box, and the box leaves out the line spacing below the text.
+     */
+    @Test
+    fun highlightHugsTheLettersVertically() {
+        val bitmap = Bitmap.createBitmap(geometry.widthPx, geometry.heightPx, Bitmap.Config.ARGB_8888)
+        renderer.draw(Canvas(bitmap).apply { drawColor(Color.WHITE) }, page)
+        val layout = renderer.layout(slice.blockIndex)
+        val dy = slice.top - layout.getLineTop(slice.lineStart)
+        val line = 1
+        val top = layout.getLineTop(line) + dy
+        val bottom = layout.getLineBottom(line) + dy
+        var checked = 0
+        for (word in listOf("Humpty", "Dumpty", "contemptuously", "glory", "Alice", "said", "smiled")) {
+            val start = block.text.indexOf(word)
+            if (layout.getLineForOffset(start) != line) continue
+            checked++
+            val box = renderer.wordRects(page, WordHit(slice.blockIndex, start, start + word.length, word)).single()
+            val inkRows = (top until bottom).filter { y -> (box.left.toInt()..box.right.toInt()).any { x -> Color.red(bitmap.getPixel(x, y)) < 128 } }
+            assertTrue("$word: ink ${inkRows.first()}..${inkRows.last()} inside $box", inkRows.first() >= box.top - 1 && inkRows.last() <= box.bottom + 1)
+            assertTrue("$word: box $box leaves out the line spacing (line $top..$bottom)", box.bottom < bottom - (bottom - top) * 0.15f)
+        }
+        assertTrue("words checked: $checked", checked >= 2)
     }
 }
