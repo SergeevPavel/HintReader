@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-55.**
+IDs are never reused. **Next free ID: B-56.**
 
 ## Index
 
@@ -38,6 +38,7 @@ IDs are never reused. **Next free ID: B-55.**
 | B-52 | A tap in the middle of the page never turns it | bug | done | — |
 | B-53 | Keep the system bars hidden while a sheet is open | bug | done | — |
 | B-54 | A dictionary article readable in landscape at first sight | bug | done | — |
+| B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 
 ---
 
@@ -461,4 +462,22 @@ only the headword and one sense are visible until the reader drags it up.
 
 **Done when.** On a phone in landscape a looked-up word's article opens showing several
 senses; portrait and the tablet behave as before.
+
+## B-55 · Justified text on phones whose system ignores justification
+
+- **Status:** open · **Type:** bug · **Priority:** low · **Milestone:** —
+- **Origin:** M5 QA finding F8, 2026-11-28 (backlog with low priority: PM, 2026-11-28)
+
+**Problem.** On the PM's realme 8 (realme UI, Android 13) every justified paragraph is drawn
+ragged-right: realme UI ignores Android's inter-word justification when drawing a
+`StaticLayout`, with any break strategy (lines end at 771–813 px in an 870 px column; stock
+Android 13 reaches 866–872). Stock Android, the tablet and the emulators justify. The PM: low
+priority while only this vendor departs from Android.
+
+**Proposal.** Detect a system that does not stretch (the drawn-line check of B-50 already
+sees it) and stretch the lines in the app: draw each justified line with extra word spacing
+(`Paint.wordSpacing`, API 29+) or word by word. Highlight positions must follow.
+
+**Done when.** On the realme, justified paragraphs end flush at the right margin;
+`WordHitTest` stays green there and on the tablet; stock devices draw as before.
 
