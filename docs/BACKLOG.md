@@ -31,7 +31,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-39 | Close an expanded footnote with one Back | improvement | done | — |
 | B-40 | Open the article at the homonym the word form belongs to | improvement | planned | — |
-| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | planned | — |
+| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | done | — |
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
@@ -320,7 +320,7 @@ view; *went* still shows *go*'s verb; words reached without a form tag behave as
 
 ## B-41 · Keep the pressed word visible above the dictionary sheet
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** M3 QA finding F4, 2026-11-23
 
 **Problem.** A word in the lower half of the page is covered by the dictionary sheet (half

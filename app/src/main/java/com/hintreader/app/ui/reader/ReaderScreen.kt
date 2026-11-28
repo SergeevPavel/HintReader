@@ -72,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -153,6 +154,8 @@ fun ReaderScreen(
     val preparation = viewModel.preparation.collectAsStateWithLifecycle()
     val prepared = { preparation.value.done }
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
+    // Top of the dictionary sheet in the window while it is shown (B-41).
+    var sheetTop by remember { mutableStateOf<Float?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
     SystemBars(visible = barsVisible)
     // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
@@ -206,6 +209,13 @@ fun ReaderScreen(
                 onNote = { href -> openNote = href },
                 pressed = pressed,
                 prepared = prepared,
+                // The pressed word's line stays visible above the dictionary sheet (B-41).
+                shift = {
+                    val top = sheetTop
+                    val bottom = pressed?.lineBottom
+                    val height = pageArea?.height?.toFloat()
+                    if (top == null || bottom == null || height == null) 0f else wordShift(bottom, with(density) { WordGap.toPx() }, top, height)
+                },
                 onWord = { word ->
                     pressed = word
                     viewModel.lookUp(word.hit.text)
@@ -238,10 +248,16 @@ fun ReaderScreen(
         // not, the page is laid out anew).
         val result = lookup
         if (result != null) {
-            DictionarySheet(result, fontId = textSettings?.fontId, onClose = {
-                pressed = null
-                viewModel.closeLookup()
-            })
+            DictionarySheet(
+                result,
+                fontId = textSettings?.fontId,
+                onSheetTop = { sheetTop = it },
+                onClose = {
+                    pressed = null
+                    sheetTop = null
+                    viewModel.closeLookup()
+                },
+            )
         }
         val text = textSettings
         val mode = theme
@@ -393,6 +409,7 @@ private fun PageContent(
     onNote: (href: String) -> Unit,
     pressed: PressedWord?,
     prepared: () -> Float,
+    shift: () -> Float,
     onWord: (PressedWord) -> Unit,
 ) {
     val textColor = LocalContentColor.current.toArgb()
@@ -428,6 +445,7 @@ private fun PageContent(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .graphicsLayer { translationY = -shift() }
                 .clipToBounds()
                 .pointerInput(Unit) {
                     val velocity = VelocityTracker()
@@ -457,7 +475,8 @@ private fun PageContent(
                             if (currentRenderer.noteAt(currentPage, x, y, noteSlop) != null) return@detectTapGestures
                             val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop) ?: return@detectTapGestures
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            pressWord(PressedWord(currentPageIndex, hit))
+                            val lineBottom = top + (currentRenderer.wordRects(currentPage, hit).maxOfOrNull { it.bottom } ?: y)
+                            pressWord(PressedWord(currentPageIndex, hit, lineBottom))
                         },
                     ) { offset ->
                         val note = currentRenderer.noteAt(currentPage, offset.x - left, offset.y - top, noteSlop)
@@ -668,7 +687,11 @@ internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose:
 }
 
 /** A pressed word and the page it is on. */
-internal data class PressedWord(val pageIndex: Int, val hit: WordHit)
+/** [lineBottom]: bottom of the word's (last) line in the page area, px. */
+internal data class PressedWord(val pageIndex: Int, val hit: WordHit, val lineBottom: Float)
+
+/** Space kept between the pressed word's line and the dictionary sheet (B-41). */
+private val WordGap = 16.dp
 
 /** Test tag of the scrollable note text (UI tests). */
 internal const val NOTE_TAG = "note"

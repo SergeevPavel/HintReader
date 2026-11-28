@@ -15,10 +15,13 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,11 +54,21 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DictionarySheet(result: LookupResult, fontId: String?, onClose: () -> Unit) {
+internal fun DictionarySheet(
+    result: LookupResult,
+    fontId: String?,
+    onClose: () -> Unit,
+    /** The sheet's top in the window, px, whenever it moves (B-41: the page moves up). */
+    onSheetTop: (Float) -> Unit = {},
+) {
     val context = LocalContext.current
     val debuggable = remember(context) { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
+    val sheetTop by rememberUpdatedState(onSheetTop)
+    LaunchedEffect(sheetState) {
+        snapshotFlow { runCatching { sheetState.requireOffset() }.getOrNull() }.collect { it?.let(sheetTop) }
+    }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         // Back closes the sheet. The sheet's own Back goes from Expanded to half height first,
         // which is invisible when the article fits at half height (it becomes "Expanded" when
