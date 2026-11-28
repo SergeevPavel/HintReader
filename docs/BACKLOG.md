@@ -33,7 +33,7 @@ IDs are never reused. **Next free ID: B-53.**
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
-| B-50 | Highlight exactly the pressed word on hyphenated lines | bug | planned | — |
+| B-50 | Highlight exactly the pressed word on hyphenated lines | bug | done | — |
 | B-51 | Page margins that fit a phone screen | bug | planned | — |
 | B-52 | A tap in the middle of the page never turns it | bug | planned | — |
 
@@ -378,7 +378,7 @@ is lost (checked over the whole dictionary).
 
 ## B-50 · Highlight exactly the pressed word on hyphenated lines
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
 - **Origin:** PM report on the realme 8 phone (Android 13, HintReader 0.4.0), 2026-11-28
 
 **Problem.** On the phone the highlight of a pressed word is shifted sideways off the word.

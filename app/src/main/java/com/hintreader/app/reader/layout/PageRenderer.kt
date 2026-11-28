@@ -163,8 +163,23 @@ class PageRenderer(
         var spaces = 0
         for (i in start until end) if (text[i] == ' ') spaces++
         if (spaces == 0) return 0f
-        val naturalRight = layout.getPrimaryHorizontal(end - 1) + layout.paint.measureText(text, end - 1, end)
+        val naturalRight = layout.getPrimaryHorizontal(end - 1) + layout.paint.measureText(text, end - 1, end) +
+            hyphenWidth(layout, line)
         return (layout.getParagraphRight(line) - naturalRight) / spaces
+    }
+
+    /**
+     * Width of the hyphen Android draws after [line] when it broke a word there (the line ends
+     * between two letters); 0 otherwise. The hyphen is not in the text: measuring the line up
+     * to its last character missed it and spread its width over the spaces, shifting the boxes
+     * right (phones, whose narrow columns hyphenate often). Android draws U+002D (checked on
+     * Android 10 and 17; `getLineMax` includes it but is wrong for PT Serif).
+     */
+    private fun hyphenWidth(layout: StaticLayout, line: Int): Float {
+        val text = layout.text
+        val end = layout.getLineEnd(line)
+        if (end >= text.length || !text[end - 1].isLetter() || !text[end].isLetter()) return 0f
+        return layout.paint.measureText("-")
     }
 
     /**

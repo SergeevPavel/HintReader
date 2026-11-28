@@ -22,6 +22,19 @@ import java.util.Locale
 class WordHitTest {
 
     private val geometry = PageGeometry(1040, 1700, 36f, 2f, Locale.ENGLISH)
+
+    /**
+     * A box edge sits in the gap next to its word: some column within [EDGE] px outside it has no
+     * ink. Not a fixed distance: narrowed gaps (a line fitted a few px wider than the column) are
+     * only ~5 px wide, and italic letters and an *f* overhang their advance by 2–4 px.
+     */
+    private val EDGE = 5
+
+    /** Whether a column without ink lies within [EDGE] px left of [x] ([direction] -1) or right (+1). */
+    private fun gapBeside(x: Float, direction: Int, ink: (Int) -> Boolean): Boolean {
+        val edge = if (direction < 0) x.toInt() else kotlin.math.ceil(x).toInt()
+        return (1..EDGE).any { !ink(edge + direction * it) }
+    }
     private val text = "“I don’t know what you mean by ‘glory,’” Alice said. Humpty Dumpty smiled " +
         "contemptuously. “Of course you don’t—till I tell you. I meant ‘there’s a nice " +
         "knock-down argument for you!’” “But ‘glory’ doesn’t mean ‘a nice knock-down argument,’” Alice objected."
@@ -79,10 +92,10 @@ class WordHitTest {
             assertTrue("ink inside ${Words.text(block.text, range)} $box", (box.left.toInt()..box.right.toInt()).any(::ink))
             // Outside the box is a gap where the neighbour is a space (not a quote or a full stop).
             if (block.text.getOrNull(range.first - 1) == ' ') {
-                assertTrue("no ink 5 px left of ${Words.text(block.text, range)} $box", !ink(box.left.toInt() - 5))
+                assertTrue("no gap left of ${Words.text(block.text, range)} $box", gapBeside(box.left, -1, ::ink))
             }
             if (block.text.getOrNull(range.last + 1) == ' ') {
-                assertTrue("no ink 5 px right of ${Words.text(block.text, range)} $box", !ink(box.right.toInt() + 5))
+                assertTrue("no gap right of ${Words.text(block.text, range)} $box", gapBeside(box.right, 1, ::ink))
             }
             checked++
             i = range.last + 1
@@ -101,12 +114,44 @@ class WordHitTest {
         assertTrue("${errors.size} misplaced boxes:\n" + errors.joinToString("\n"), errors.isEmpty())
     }
 
-    private fun misplacedBoxes(geometry: PageGeometry): List<String> {
-        val styled = "Alice was <emphasis>beginning to get very tired</emphasis> of sitting by her sister on " +
-            "the bank, and of having <strong>nothing to do</strong>: once or twice she had peeped into the " +
-            "book her sister was reading, but it had <emphasis>no pictures or conversations</emphasis> in it, " +
-            "“and what is the use of a <emphasis>book</emphasis>,” thought Alice, “without pictures or " +
-            "<emphasis>conversations</emphasis>?” So she was considering in her own mind (as well as she could)."
+    /**
+     * Phone width (a 411 dp phone at 2.625 px/dp, 18 sp text): narrow columns hyphenate long
+     * words. Every word's box matches its ink also on hyphenated lines, whose hyphen is drawn
+     * after the line's last character but is not part of the text.
+     */
+    @Test
+    fun highlightMatchesTheDrawnWordsOnHyphenatedLines() {
+        val phone = PageGeometry(870, 2200, 47.25f, 2.625f, Locale.ENGLISH)
+        val text = "Presently she began again. “I wonder if I shall fall right through the earth! How " +
+            "funny it’ll seem to come out among the people that walk with their heads downward! The " +
+            "Antipathies, I think—” (she was rather glad there was no one listening, this time, as it " +
+            "didn’t sound at all the right word) “—but I shall have to ask them what the name of the " +
+            "country is, you know. Please, Ma’am, is this New Zealand or Australia?” (and she tried to " +
+            "curtsey as she spoke—fancy curtseying as you’re falling through the air! Do you think you " +
+            "could manage it?) “And what an ignorant little girl she’ll think me for asking! No, it’ll " +
+            "never do to ask: perhaps I shall see it written up somewhere. Unquestionably, the " +
+            "extraordinarily disproportionate circumstances notwithstanding, uncharacteristically " +
+            "indefatigable investigations continued.”"
+        var hyphenated = 0
+        val errors = FontIds.BUILT_IN.flatMap { font ->
+            misplacedBoxes(phone.copy(fontId = font), text) { hyphenated += it }.map { "$font: $it" }
+        }
+        assertTrue("no hyphenated line: the test does not cover them", hyphenated > 0)
+        assertTrue("${errors.size} misplaced boxes:\n" + errors.joinToString("\n"), errors.isEmpty())
+    }
+
+    private val styledParagraph = "Alice was <emphasis>beginning to get very tired</emphasis> of sitting by her sister on " +
+        "the bank, and of having <strong>nothing to do</strong>: once or twice she had peeped into the " +
+        "book her sister was reading, but it had <emphasis>no pictures or conversations</emphasis> in it, " +
+        "“and what is the use of a <emphasis>book</emphasis>,” thought Alice, “without pictures or " +
+        "<emphasis>conversations</emphasis>?” So she was considering in her own mind (as well as she could)."
+
+    /** [onHyphenated]: the number of hyphenated lines on the page. */
+    private fun misplacedBoxes(
+        geometry: PageGeometry,
+        styled: String = styledParagraph,
+        onHyphenated: (Int) -> Unit = {},
+    ): List<String> {
         val book = BlockStyler().style(
             PullFb2Parser().parse(
                 ("""<FictionBook><description><title-info><book-title>T</book-title><lang>en</lang></title-info></description>""" +
@@ -123,6 +168,10 @@ class WordHitTest {
         val layout = renderer.layout(slice.blockIndex)
         val dy = slice.top - layout.getLineTop(slice.lineStart)
         val errors = mutableListOf<String>()
+        onHyphenated((slice.lineStart until slice.lineEnd).count { line ->
+            val end = layout.getLineEnd(line)
+            end < text.length && text[end - 1].isLetter() && text[end].isLetter()
+        })
         for (line in slice.lineStart until slice.lineEnd) {
             val top = layout.getLineTop(line) + dy
             val bottom = layout.getLineBottom(line) + dy
@@ -134,8 +183,10 @@ class WordHitTest {
                 val word = Words.text(text, range)
                 val box = renderer.wordRects(page, WordHit(slice.blockIndex, range.first, range.last + 1, "")).first { it.centerY() in top.toFloat()..bottom.toFloat() }
                 if ((box.left.toInt()..box.right.toInt()).none(::ink)) errors += "line $line: no ink in $word $box"
-                if (text.getOrNull(range.first - 1) == ' ' && ink(box.left.toInt() - 5)) errors += "line $line: ink left of $word $box"
-                if (text.getOrNull(range.last + 1) == ' ' && ink(box.right.toInt() + 5)) errors += "line $line: ink right of $word $box"
+                if (text.getOrNull(range.first - 1) == ' ' && !gapBeside(box.left, -1, ::ink)) errors += "line $line: no gap left of $word $box"
+                // A word continued on the next line has the drawn hyphen right after its box.
+                val continued = range.last + 1 > layout.getLineEnd(line)
+                if (!continued && text.getOrNull(range.last + 1) == ' ' && !gapBeside(box.right, 1, ::ink)) errors += "line $line: no gap right of $word $box"
                 i = range.last + 1
             }
         }

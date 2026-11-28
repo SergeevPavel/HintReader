@@ -153,13 +153,16 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 - **Consuming pointer events in a parent** cancels the children's tap and drag detectors
   (they check for consumption in the final pass): a slider cannot be dragged and taps are lost.
   To keep touches from views below, rely on `Surface` (it blocks them already).
-- **Justified text positions on Android 10:** `getPrimaryHorizontal` and `getOffsetForHorizontal`
-  ignore inter-word justification (a word late in a stretched line is reported ~10 px left of
-  where it is drawn); `Layout.getJustificationMode` needs API 33. `PageRenderer.drawnX` adds the
-  line's extra per U+0020 space (paragraph right − natural right of the last visible
-  character, ÷ spaces; trailing spaces and the paragraph's last line are not stretched);
-  `TextLayoutFactory.isJustified` tells which layouts it justified. Checked against the drawn
-  ink in `WordHitTest`.
+- **Justified text positions (Android 10 and 17):** `getPrimaryHorizontal` and
+  `getOffsetForHorizontal` ignore inter-word justification (a word late in a stretched line is
+  reported ~10 px left of where it is drawn); `Layout.getJustificationMode` needs API 33.
+  `PageRenderer.drawnX` adds the line's extra per U+0020 space (paragraph right − natural right
+  of the last visible character, ÷ spaces; trailing spaces and the paragraph's last line are
+  not stretched); `TextLayoutFactory.isJustified` tells which layouts it justified. A line
+  ending in a word Android hyphenated has a drawn `-` (U+002D) that is not in the text: its
+  width belongs to the natural right, or every box drifts right. `getLineMax` includes the
+  hyphen but is wrong for PT Serif. Checked against the drawn ink in `WordHitTest`, also at
+  phone width.
 - **ModalBottomSheet Back:** from `Expanded` the sheet's own Back goes to half height first.
   When the content fits at half height, it still becomes `Expanded` as soon as it grows (e.g.
   a section opened inside it), so Back looks like it does nothing; the dictionary and footnote

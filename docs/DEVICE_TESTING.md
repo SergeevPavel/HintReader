@@ -123,7 +123,7 @@ the app after the run, wiping the library.
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
 | `reader.layout.TextLayoutFactoryTest`, `ReaderFontsTest` | Text layout and the reading fonts |
 | `reader.layout.NoteHitTest` | Taps on note marks |
-| `reader.layout.WordHitTest` | The word under a press; highlight boxes match the drawn ink on justified lines |
+| `reader.layout.WordHitTest` | The word under a press; highlight boxes match the drawn ink on justified and hyphenated lines (tablet and phone width) |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |

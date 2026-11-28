@@ -11,6 +11,7 @@ reported bugs were seen.
 |---|---|---|
 | Medium phone, gesture navigation | 1080×2400 @ 420 dpi (411×914 dp) | margins too big (B-51) |
 | Medium phone, hole cutout, 3-button navigation | 1080×2400 @ 420 dpi | middle taps toggle the bars, no re-pagination |
+| Medium phone, font scale 1.3 | 1080×2400 @ 420 dpi | hyphenated lines: highlight exact after B-50 |
 
 ## Findings
 
@@ -18,6 +19,6 @@ By: C = found by Claude, PM = reported by the PM.
 
 | # | Finding | By | Status |
 |---|---|---|---|
-| F1 | Highlight shifted sideways on the phone | PM | Must fix ([B-50](../BACKLOG.md#b-50--highlight-exactly-the-pressed-word-on-hyphenated-lines)) |
+| F1 | Highlight shifted sideways on the phone | PM | Fixed ([B-50](../BACKLOG.md#b-50--highlight-exactly-the-pressed-word-on-hyphenated-lines)) |
 | F2 | Margins too big on the phone | PM | Must fix ([B-51](../BACKLOG.md#b-51--page-margins-that-fit-a-phone-screen)) |
 | F3 | A tap in the middle turns the page on the phone | PM | Must fix ([B-52](../BACKLOG.md#b-52--a-tap-in-the-middle-of-the-page-never-turns-it)) |
