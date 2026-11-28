@@ -33,7 +33,7 @@ IDs are never reused. **Next free ID: B-53.**
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
-| B-50 | Highlight exactly the pressed word on hyphenated lines | bug | done | — |
+| B-50 | Highlight exactly the pressed word on phones | bug | done | — |
 | B-51 | Page margins that fit a phone screen | bug | planned | — |
 | B-52 | A tap in the middle of the page never turns it | bug | planned | — |
 
@@ -376,22 +376,24 @@ answered in the design proposal with a mockup.
 layout the PM approved; `MuellerFormatterTest` covers the new structure, and no article text
 is lost (checked over the whole dictionary).
 
-## B-50 · Highlight exactly the pressed word on hyphenated lines
+## B-50 · Highlight exactly the pressed word on phones
 
 - **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
 - **Origin:** PM report on the realme 8 phone (Android 13, HintReader 0.4.0), 2026-11-28
 
 **Problem.** On the phone the highlight of a pressed word is shifted sideways off the word.
-Narrow phone columns hyphenate often; on a line that ends in a hyphenated word, every box was
-drawn right of its word, by up to the hyphen's width at the line end. Reproduced on the
-tablet and the Android 17 emulator at phone width (`WordHitTest`).
+Two causes: (1) narrow phone columns hyphenate often, and on a line that ends in a hyphenated
+word every box was drawn right of its word, by up to the hyphen's width at the line end
+(reproduced on the tablet and the Android 17 emulator at phone width); (2) realme UI draws
+some justified lines of the bundled fonts unstretched, where stock Android stretches them,
+so the predicted stretch moved the boxes right (on the realme only).
 
-**Proposal.** The justification correction measures the line's natural width up to its last
-character; add the hyphen Android draws after it (not part of the text).
+**Proposal.** Add the hyphen Android draws (not part of the text) to the line's natural
+width; check each pressed line once against its drawn ink before applying the stretch.
 
 **Done when.** `WordHitTest` checks every word's box against its drawn ink on hyphenated
-lines at phone width in all four fonts, green on the tablet and the emulator; on a phone a
-word on a hyphenated line is highlighted exactly.
+lines at phone width in all four fonts, green on the tablet, the realme and the emulators
+(Android 13, 17); on the realme a pressed word is highlighted exactly.
 
 ## B-51 · Page margins that fit a phone screen
 

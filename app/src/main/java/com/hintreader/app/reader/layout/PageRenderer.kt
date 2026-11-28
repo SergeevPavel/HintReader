@@ -3,6 +3,7 @@ package com.hintreader.app.reader.layout
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -13,6 +14,7 @@ import com.hintreader.app.reader.style.SpanStyle
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
 import com.hintreader.dict.Words
+import kotlin.math.abs
 
 /** A word on a page: its block, its character range in the block's text and the word itself. */
 data class WordHit(val blockIndex: Int, val start: Int, val end: Int, val text: String)
@@ -33,6 +35,9 @@ class PageRenderer(
     }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val bleed = geometry.em(1f) // horizontal clip slack for italic overhangs
+    /** Justification extra per line as drawn (see [justificationExtra]), per layout. */
+    private val drawnExtras = java.util.WeakHashMap<StaticLayout, MutableMap<Int, Float>>()
+    private var lineBitmap: Bitmap? = null
 
     /** Draws [page] with its content area's top-left at the canvas origin. */
     fun draw(canvas: Canvas, page: Page) {
@@ -153,7 +158,44 @@ class PageRenderer(
      * Negative when the line breaker fitted a line a few px wider than the column (most often
      * with PT Serif next to italic runs): Android then draws its spaces narrower (B-48).
      */
-    private fun justificationExtra(layout: StaticLayout, line: Int): Float {
+    private fun justificationExtra(layout: StaticLayout, line: Int): Float =
+        drawnExtras.getOrPut(layout) { HashMap() }.getOrPut(line) {
+            val computed = computedExtra(layout, line)
+            if (computed == 0f) 0f else if (drawnStretched(layout, line, computed)) computed else 0f
+        }
+
+    /**
+     * Whether [line] is drawn stretched by [extra] per space, as stock Android draws justified
+     * lines, or at its natural width: realme UI (Android 13) leaves some lines of the bundled
+     * fonts unstretched, so predicted boxes drifted right (B-50). The line is drawn once into a
+     * bitmap and its ink's right edge compared with both widths.
+     */
+    private fun drawnStretched(layout: StaticLayout, line: Int, extra: Float): Boolean {
+        val top = layout.getLineTop(line)
+        val height = layout.getLineBottom(line) - top
+        val width = layout.width + 2 * bleed
+        val bitmap = lineBitmap?.takeIf { it.width >= width && it.height >= height }
+            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8).also { lineBitmap = it }
+        bitmap.eraseColor(0)
+        Canvas(bitmap).withTranslation(bleed.toFloat(), -top.toFloat()) {
+            clipRect(-bleed, top, layout.width + bleed, top + height)
+            layout.draw(this)
+        }
+        val inkRight = (width - 1 downTo 0).firstOrNull { x -> (0 until height).any { y -> Color.alpha(bitmap.getPixel(x, y)) > 64 } }
+            ?.let { it - bleed } ?: return true
+        val stretchedRight = layout.getParagraphRight(line).toFloat()
+        val naturalRight = stretchedRight - extra * spaces(layout, line)
+        return abs(inkRight - stretchedRight) <= abs(inkRight - naturalRight)
+    }
+
+    /** U+0020 spaces on [line] before its trailing whitespace (the ones justification stretches). */
+    private fun spaces(layout: StaticLayout, line: Int): Int {
+        val text = layout.text
+        return (layout.getLineStart(line) until visibleEnd(layout, line)).count { text[it] == ' ' }
+    }
+
+    /** The extra per space if [line] is drawn justified as stock Android draws it. */
+    private fun computedExtra(layout: StaticLayout, line: Int): Float {
         if (!factory.isJustified(layout)) return 0f
         if (line == layout.lineCount - 1) return 0f // a paragraph's last line is not justified
         val text = layout.text

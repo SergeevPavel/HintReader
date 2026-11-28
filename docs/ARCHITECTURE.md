@@ -161,8 +161,10 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
   not stretched); `TextLayoutFactory.isJustified` tells which layouts it justified. A line
   ending in a word Android hyphenated has a drawn `-` (U+002D) that is not in the text: its
   width belongs to the natural right, or every box drifts right. `getLineMax` includes the
-  hyphen but is wrong for PT Serif. Checked against the drawn ink in `WordHitTest`, also at
-  phone width.
+  hyphen but is wrong for PT Serif. Vendors differ: realme UI leaves some justified lines of
+  the bundled fonts unstretched, so before applying the stretch `PageRenderer` draws the
+  pressed line once into a bitmap and checks where its ink ends (cached per line). Checked
+  against the drawn ink in `WordHitTest`, also at phone width.
 - **ModalBottomSheet Back:** from `Expanded` the sheet's own Back goes to half height first.
   When the content fits at half height, it still becomes `Expanded` as soon as it grows (e.g.
   a section opened inside it), so Back looks like it does nothing; the dictionary and footnote

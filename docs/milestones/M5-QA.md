@@ -12,6 +12,8 @@ reported bugs were seen.
 | Medium phone, gesture navigation | 1080×2400 @ 420 dpi (411×914 dp) | margins too big (F2) |
 | Medium phone, hole cutout, 3-button navigation | 1080×2400 @ 420 dpi | middle taps toggle the bars, no re-pagination; fast 11–27 dp twitches do not turn the page |
 | Medium phone, font scale 1.3 | 1080×2400 @ 420 dpi | hyphenated lines: highlight exact after B-50 |
+| Stock Android 13 emulator (`HintReader_Phone_API33`) | 1080×2400 @ 480 dpi (360×800 dp) | `WordHitTest` green (before the realme fix too) |
+| realme 8 (the PM's phone, HintReader Dev) | 1080×2400 @ 480 dpi, 110 px top cutout, 3-button navigation | highlight off for the bundled fonts until the drawn-line check (B-50); `WordHitTest` green after it |
 | realme 8 as configured (density 480) | 1080×2400 @ 480 dpi (360×800 dp) | margins too big (F2); sheets bring the bars back (F6) |
 | Small phone | 720×1280 @ 320 dpi (360×640 dp) | as above; no other problem |
 | Large phone | 1440×3120 @ 560 dpi (411×891 dp) | as the medium phone |
@@ -20,8 +22,7 @@ reported bugs were seen.
 | Medium phone, landscape | 2400×1080 @ 420 dpi | ~95 characters per line (F4); dictionary sheet opens very low (F5) |
 
 All: one pagination per opening (no re-pagination on bar toggles), no crashes. Not covered:
-Android 11–14 emulator images (installing one needs the SDK licences accepted, PM's call),
-the realme 8 itself (not connected).
+Android 11, 12 and 14.
 
 ## Findings
 
