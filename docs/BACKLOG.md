@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-45.**
+IDs are never reused. **Next free ID: B-46.**
 
 ## Index
 
@@ -35,6 +35,7 @@ IDs are never reused. **Next free ID: B-45.**
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
+| B-45 | Show how common a looked-up word is | feature | open | — |
 
 ---
 
@@ -380,3 +381,24 @@ dictionary data.
 **Done when.** On the tablet, a press on *gave* in "gave up smoking" shows *give up* first; a
 press on a verb without a particle behaves as today.
 
+
+## B-45 · Show how common a looked-up word is
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-28
+
+**Problem.** The dictionary sheet shows what a word means but not whether it is worth learning:
+a reader cannot tell a common word they should remember from a rare one they can skip. The
+goal is to help the reader find the common words they do not know yet.
+
+**Proposal.** Show a frequency mark (e.g. a band like "top 1000 / top 5000 / rare") next to the
+headword in the dictionary sheet, from a word-frequency list bundled with the app (lemma-based,
+so *gave* counts as *give*). Ideally take the context into account: the frequency of the sense
+or part of speech used in the sentence (*book* as a noun vs. a verb), or of the phrasal verb
+or expression the word belongs to (see B-44). Context-aware frequency needs sense-tagged data
+and is a later step; the plain word frequency comes first. Pairs with the vocabulary list
+(B-42), which could sort or filter looked-up words by frequency.
+
+**Done when.** On the tablet, a press on a common word (*house*) and a rare one (*parsimonious*)
+shows clearly different frequency marks in the dictionary sheet; a word missing from the list
+shows no mark.
