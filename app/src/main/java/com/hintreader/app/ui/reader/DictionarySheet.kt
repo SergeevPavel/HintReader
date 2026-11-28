@@ -83,7 +83,13 @@ internal fun DictionarySheet(
 ) {
     val context = LocalContext.current
     val debuggable = remember(context) { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded))
+    // On a short window (a phone in landscape) half height shows little more than the headword:
+    // the sheet opens expanded there (B-54).
+    val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < ShortWindowHeight
+    val sheetState = rememberBottomSheetState(
+        SheetValue.Hidden,
+        if (short) setOf(SheetValue.Hidden, SheetValue.Expanded) else setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
     val sheetTop by rememberUpdatedState(onSheetTop)
     LaunchedEffect(sheetState) {
@@ -178,6 +184,9 @@ private val FocusMargin = 12.dp
 
 /** The sheet's drag handle area above the article. */
 private val SheetHeaderHeight = 48.dp
+
+/** Windows shorter than this (a phone in landscape) open the sheet expanded (B-54). */
+private val ShortWindowHeight = 480.dp
 
 /** Test tag of the paragraphs of a focused block (UI tests). */
 internal const val FOCUS_TAG = "dictionary-focus"

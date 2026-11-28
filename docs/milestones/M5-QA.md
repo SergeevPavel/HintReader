@@ -34,7 +34,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F2 | Margins too big on the phone | PM | Fixed ([B-51](../BACKLOG.md#b-51--page-margins-that-fit-a-phone-screen)) |
 | F3 | A tap in the middle turns the page on the phone | PM | Fixed ([B-52](../BACKLOG.md#b-52--a-tap-in-the-middle-of-the-page-never-turns-it)) |
 | F4 | Wide screens (7" tablet portrait, foldable, phone landscape): 95–110 characters per line, tiring to read | C | Fixed in T2 (column at most 36 em, centred) |
-| F5 | Landscape phone: the dictionary sheet opens at half of a short screen, showing only the headword and one sense | C | Must fix (PM) ([B-54](../BACKLOG.md#b-54--a-dictionary-article-readable-in-landscape-at-first-sight)) |
+| F5 | Landscape phone: the dictionary sheet opens at half of a short screen, showing only the headword and one sense | C | Fixed ([B-54](../BACKLOG.md#b-54--a-dictionary-article-readable-in-landscape-at-first-sight)) |
 | F6 | An open dictionary or footnote sheet brings the status and navigation bars back over the page (the sheet is its own window) | C | Fixed ([B-53](../BACKLOG.md#b-53--keep-the-system-bars-hidden-while-a-sheet-is-open)) |
 | F7 | Opening a book from another app while another book is open shows the status bar over the page until the next tap in the middle (seen on the tablet with `device.sh open`; probably older than M5) | C | Open |
 
