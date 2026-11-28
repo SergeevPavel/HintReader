@@ -9,6 +9,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.text.StaticLayout
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.withTranslation
 import com.hintreader.app.reader.style.SpanStyle
 import com.hintreader.app.reader.style.StyledBook
@@ -175,13 +177,13 @@ class PageRenderer(
         val height = layout.getLineBottom(line) - top
         val width = layout.width + 2 * bleed
         val bitmap = lineBitmap?.takeIf { it.width >= width && it.height >= height }
-            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8).also { lineBitmap = it }
+            ?: createBitmap(width, height, Bitmap.Config.ALPHA_8).also { lineBitmap = it }
         bitmap.eraseColor(0)
         Canvas(bitmap).withTranslation(bleed.toFloat(), -top.toFloat()) {
             clipRect(-bleed, top, layout.width + bleed, top + height)
             layout.draw(this)
         }
-        val inkRight = (width - 1 downTo 0).firstOrNull { x -> (0 until height).any { y -> Color.alpha(bitmap.getPixel(x, y)) > 64 } }
+        val inkRight = (width - 1 downTo 0).firstOrNull { x -> (0 until height).any { y -> Color.alpha(bitmap[x, y]) > 64 } }
             ?.let { it - bleed } ?: return true
         val stretchedRight = layout.getParagraphRight(line).toFloat()
         val naturalRight = stretchedRight - extra * spaces(layout, line)
