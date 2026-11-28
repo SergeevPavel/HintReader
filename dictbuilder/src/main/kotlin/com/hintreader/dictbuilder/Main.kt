@@ -206,14 +206,21 @@ private fun regularInflections(lemma: String): Set<String> {
 
 /**
  * For a form that is a headword: when its article names any of its lemmas, keep only those
- * (*does*: "гл. do" → *do*, not *doe*; *says* → *say*, not *saith*).
+ * (*does*: "гл. do" → *do*, not *doe*; *says* → *say*, not *saith*), and a verb when the named
+ * ones have none: the article explains the noun reading only (*leaves*: "pl. от leaf" — also
+ * *she leaves* → *leave*; *lives* → *life*, *live*; *imagines* → *imago*, *imagine*).
  */
 private fun keepReferenced(pairs: MutableMap<Pair<String, String>, FormLink>, mueller: Map<String, String>) {
     val byForm = pairs.keys.filter { it.first in mueller }.groupBy { it.first }
     for ((form, links) in byForm) {
         val article = mueller.getValue(form)
         val referenced = links.filter { referenced(it.second, article) }
-        if (referenced.isNotEmpty()) (links - referenced.toSet()).forEach { pairs.remove(it) }
+        if (referenced.isEmpty()) continue
+        val namedVerb = referenced.any { PartOfSpeech.Verb in pairs.getValue(it).parts }
+        for (link in links - referenced.toSet()) {
+            if (!namedVerb && PartOfSpeech.Verb in pairs.getValue(link).parts) continue
+            pairs.remove(link)
+        }
     }
 }
 

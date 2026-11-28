@@ -23,6 +23,7 @@ class BundledWordLookupTest {
         assertTrue(bank.article.paragraphs.any { p -> p.runs.any { it.style == RunStyle.Label && it.text == "n." } })
         assertEquals(listOf("went", "go"), lookup.lookup("went").entries.map { it.headword }.distinct())
         assertTrue("child" in lookup.lookup("children").entries.map { it.headword })
+        assertTrue(lookup.lookup("leaves").entries.map { it.headword }.containsAll(listOf("leaf", "leave")))
         assertFalse(lookup.lookup("Wemmick").found)
         // B-40: the form's part of speech (forms table) points at its homonym.
         val minute = lookup.lookup("minutest").entries.single { it.headword == "minute" }

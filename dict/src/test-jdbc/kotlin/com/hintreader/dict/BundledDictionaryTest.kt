@@ -62,6 +62,10 @@ class BundledDictionaryTest {
         assertEquals(listOf("has", "have"), heads("has")) // not "ha"
         assertEquals(listOf("was", "be"), heads("was"))
         assertTrue(heads("leaves").containsAll(listOf("leave", "leaf")))
+        assertTrue(heads("lives").containsAll(listOf("life", "live")))
+        assertTrue("imagine" in heads("imagines"))
+        assertTrue("doe" !in heads("does") && "doe" !in heads("doing"))
+        assertTrue("singe" !in heads("singing") && "lye" !in heads("lying"))
         assertTrue("wend" !in heads("went"))
     }
 
