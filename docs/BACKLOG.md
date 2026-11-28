@@ -20,25 +20,18 @@ IDs are never reused. **Next free ID: B-49.**
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
-| B-25 | Show preparation progress instead of "…" in the footer | improvement | done | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
-| B-31 | Start the app faster | improvement | done | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
-| B-34 | Close the reading settings sheet without a ✕ button | improvement | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-39 | Close an expanded footnote with one Back | improvement | done | — |
-| B-40 | Open the article at the homonym the word form belongs to | improvement | done | — |
-| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | done | — |
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
-| B-48 | Highlight exactly the pressed word | bug | done | — |
 
 ---
 
@@ -131,23 +124,6 @@ them (app install + book hash), so any app update rebuilds it. Load it instead o
 **Done when.** War and Peace vol. 4 with saved data opens in < 0.3 s on the tablet; a test
 shows the loaded book equals a freshly styled one for every corpus book.
 
-## B-25 · Show preparation progress instead of "…" in the footer
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** PM request (after M2 T3), 2026-11-21
-
-**Problem.** On the first open of a book (no saved pagination), the footer shows "…" instead
-of the page number for 1–4 s while the book is being paginated in the background. The reader
-cannot tell how long it will take.
-
-**Proposal.** In place of "…", a small progress indicator of the background pagination (e.g.
-a thin ring or a short bar with "34 %", in the footer's dim colour), replaced by `X / N` when
-done. The paginator has to report progress per laid-out chunk (it does not now). It shows how far
-the pages are prepared, not how far the reader is in the book.
-
-**Done when.** On the tablet, the first open of War and Peace vol. 4 without a saved
-pagination shows the indicator growing in the footer and then `X / N`; no "…" appears.
-
 ## B-26 · Choose among several reading colour schemes for each theme
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
@@ -215,23 +191,6 @@ unchanged. Replaces the current jump on release.
 page text continuously with no visible lag or jank; after release the page and saved
 position match the number shown; a drag that ends on the original page does not move it.
 
-## B-31 · Start the app faster
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** PM request, 2026-11-22
-
-**Problem.** The PM saw cold starts of more than 5 s on a debug build (2.2 s to the first frame
-there). The release build shows its first screen 0.22–0.25 s after a cold start when opening a
-book ([M2-QA.md](milestones/M2-QA.md)); the start into a usable library has not been measured.
-
-**Proposal.** Measure the release build's cold start to a usable library (`am start -W`,
-`Displayed` in logcat, a trace of the main thread). If it misses the target, fix what the trace
-shows (work on the main thread during `Application`/first composition, database or library
-loading, cover decoding) and add a baseline profile for startup.
-
-**Done when.** Cold start to a usable library takes < 1.5 s on the tablet in the build the PM
-reads with, measured as the median of 5 runs and recorded in the milestone QA doc.
-
 ## B-33 · Adjust screen brightness from the reader
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
@@ -251,22 +210,6 @@ it applies outside the reader) go to the design proposal when the item is planne
 the system controls; the chosen level survives closing and reopening the book; "system" restores
 the device brightness; the system brightness setting itself is not changed.
 
-## B-34 · Close the reading settings sheet without a ✕ button
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** PM request, 2026-11-22
-
-**Problem.** The reading settings sheet has a ✕ button in its header. It is redundant: the
-sheet always closes with a swipe down (or a tap outside), and the button takes space in the
-header.
-
-**Proposal.** Remove the ✕ from `ReadingSettingsSheet`; keep the title, swipe down, tap outside
-and Back. Revisits the M2 reading-settings mockup ("drag down or ✕ to close"). The footnote
-sheet already works this way.
-
-**Done when.** On the tablet the reading settings sheet shows no ✕ and closes by swipe down,
-tap outside and Back.
-
 ## B-38 · Wiktionary translations for words Mueller lacks
 
 - **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
@@ -283,57 +226,6 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 **Done when.** On the tablet a word missing from Mueller but translated in Wiktionary (e.g.
 *motorboat*) shows a Wiktionary article; words Mueller has still show Mueller first.
-
-## B-39 · Close an expanded footnote with one Back
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** PM request during M3 T4, 2026-11-23
-
-**Problem.** When a long footnote has been swiped up to full height, the first Back only
-shrinks it to half height; a second Back closes it. When the note fits at half height but has
-become "expanded", the first Back seems to do nothing at all. The dictionary sheet closes with
-one Back (M3 T4).
-
-**Proposal.** Give `NoteSheet` the dictionary sheet's own `BackHandler`: Back always hides the
-sheet. Revisits the M2 footnote sheet behaviour (Material's default).
-
-**Done when.** On the tablet a long footnote swiped up to full height closes with one Back;
-a short note too; swipe down and tap outside still close it.
-
-## B-40 · Open the article at the homonym the word form belongs to
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** PM question during M3 T4 (*minutest* → *minute*), Claude, 2026-11-23 (agreed by the PM, 2026-11-28)
-
-**Problem.** A pressed inflected form reaches the right headword but the article starts with
-the wrong homonym. *minutest* (superlative of the adjective *minute* [maɪˈnjuːt], "мельчайший")
-opens Mueller's *minute* at I [ˈmɪnɪt] "минута"; the adjective is homonym III at the bottom of a
-long article, so the reader has to scroll past unrelated meanings.
-
-**Proposal.** Keep the part of speech implied by the Wiktionary form tags in the forms table
-(comparative/superlative → adjective, past/participle → verb, plural → noun) and pass it with
-the candidate; the sheet scrolls to (or shows first) the homonym / part-of-speech block with that
-label (`_a.`, `_v.`, `_n.`) and marks it. Needs a data rebuild (forms table column) and
-`ArticleText` blocks tagged with their part of speech by `MuellerFormatter`.
-
-**Done when.** On the tablet *minutest* opens with "III [maɪˈnju:t] a. мелкий, мельчайший" in
-view; *went* still shows *go*'s verb; words reached without a form tag behave as today.
-
-## B-41 · Keep the pressed word visible above the dictionary sheet
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
-- **Origin:** M3 QA finding F4, 2026-11-23
-
-**Problem.** A word in the lower half of the page is covered by the dictionary sheet (half
-height), so its highlight is not seen and the sentence around it cannot be read while the
-article is open; most visible on a phone. The sheet's first line names the word.
-
-**Proposal.** When the highlighted word would end up under the sheet, open the sheet lower
-(only as high as the space below the word allows, with a minimum height) or shift the page
-content up while the sheet is open; options to be tried on the tablet and a phone.
-
-**Done when.** On the tablet and a phone, pressing a word in the bottom third of the page opens
-the article with the highlighted word and its line still visible.
 
 ## B-42 · Vocabulary list of looked-up words
 
@@ -386,7 +278,6 @@ dictionary data.
 
 **Done when.** On the tablet, a press on *gave* in "gave up smoking" shows *give up* first; a
 press on a verb without a particle behaves as today.
-
 
 ## B-45 · Show how common a looked-up word is
 
@@ -458,19 +349,3 @@ train on free-tier data; Groq/OpenRouter are the alternatives).
 **Done when.** On the tablet, with a free Gemini or Groq key entered in settings, a test
 request from the settings screen returns an answer; a wrong key and an exhausted limit
 each show a clear message; the key survives an app update and does not appear in logcat.
-
-## B-48 · Highlight exactly the pressed word
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M4
-- **Origin:** PM report, 2026-11-28
-
-**Problem.** The highlight of the selected word is sometimes shifted off the word (covering part
-of it or of a neighbour), especially when italic text comes before it on the line.
-
-**Proposal.** Compute the highlight bounds from the laid-out text with the actual styles of
-every run on the line (italic glyphs differ in advance width from regular ones), not from
-offsets measured in a single style.
-
-**Done when.** On the tablet, words pressed right after italic text (and after bold or other
-styled runs) are highlighted exactly over their glyphs; a test covers a line mixing italic and
-regular text.
