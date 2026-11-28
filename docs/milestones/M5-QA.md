@@ -9,9 +9,19 @@ reported bugs were seen.
 
 | Configuration | Screen | Result |
 |---|---|---|
-| Medium phone, gesture navigation | 1080×2400 @ 420 dpi (411×914 dp) | margins too big (B-51) |
-| Medium phone, hole cutout, 3-button navigation | 1080×2400 @ 420 dpi | middle taps toggle the bars, no re-pagination |
+| Medium phone, gesture navigation | 1080×2400 @ 420 dpi (411×914 dp) | margins too big (F2) |
+| Medium phone, hole cutout, 3-button navigation | 1080×2400 @ 420 dpi | middle taps toggle the bars, no re-pagination; fast 11–27 dp twitches do not turn the page |
 | Medium phone, font scale 1.3 | 1080×2400 @ 420 dpi | hyphenated lines: highlight exact after B-50 |
+| realme 8 as configured (density 480) | 1080×2400 @ 480 dpi (360×800 dp) | margins too big (F2); sheets bring the bars back (F6) |
+| Small phone | 720×1280 @ 320 dpi (360×640 dp) | as above; no other problem |
+| Large phone | 1440×3120 @ 560 dpi (411×891 dp) | as the medium phone |
+| 7" tablet, portrait | 1200×1920 @ 240 dpi (800×1280 dp) | ~110 characters per line (F4) |
+| Foldable, inner screen | 1840×2208 @ 420 dpi (701×841 dp) | ~95 characters per line (F4); the taskbar covers the sheet's bottom while it scrolls (the end stays reachable) |
+| Medium phone, landscape | 2400×1080 @ 420 dpi | ~95 characters per line (F4); dictionary sheet opens very low (F5) |
+
+All: one pagination per opening (no re-pagination on bar toggles), no crashes. Not covered:
+Android 11–14 emulator images (installing one needs the SDK licences accepted, PM's call),
+the realme 8 itself (not connected).
 
 ## Findings
 
@@ -22,3 +32,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F1 | Highlight shifted sideways on the phone | PM | Fixed ([B-50](../BACKLOG.md#b-50--highlight-exactly-the-pressed-word-on-hyphenated-lines)) |
 | F2 | Margins too big on the phone | PM | Must fix ([B-51](../BACKLOG.md#b-51--page-margins-that-fit-a-phone-screen)) |
 | F3 | A tap in the middle turns the page on the phone | PM | Must fix ([B-52](../BACKLOG.md#b-52--a-tap-in-the-middle-of-the-page-never-turns-it)) |
+| F4 | Wide screens (7" tablet portrait, foldable, phone landscape): 95–110 characters per line, tiring to read | C | Proposed in T2 (cap the column width) |
+| F5 | Landscape phone: the dictionary sheet opens at half of a short screen, showing only the headword and one sense | C | Open |
+| F6 | An open dictionary or footnote sheet brings the status and navigation bars back over the page (the sheet is its own window) | C | Open |
+
