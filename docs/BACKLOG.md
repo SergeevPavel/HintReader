@@ -33,11 +33,6 @@ IDs are never reused. **Next free ID: B-56.**
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
-| B-50 | Highlight exactly the pressed word on phones | bug | done | — |
-| B-51 | Page margins that fit a phone screen | bug | done | — |
-| B-52 | A tap in the middle of the page never turns it | bug | done | — |
-| B-53 | Keep the system bars hidden while a sheet is open | bug | done | — |
-| B-54 | A dictionary article readable in landscape at first sight | bug | done | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 
 ---
@@ -379,90 +374,6 @@ answered in the design proposal with a mockup.
 layout the PM approved; `MuellerFormatterTest` covers the new structure, and no article text
 is lost (checked over the whole dictionary).
 
-## B-50 · Highlight exactly the pressed word on phones
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
-- **Origin:** PM report on the realme 8 phone (Android 13, HintReader 0.4.0), 2026-11-28
-
-**Problem.** On the phone the highlight of a pressed word is shifted sideways off the word.
-Two causes: (1) narrow phone columns hyphenate often, and on a line that ends in a hyphenated
-word every box was drawn right of its word, by up to the hyphen's width at the line end
-(reproduced on the tablet and the Android 17 emulator at phone width); (2) realme UI draws
-some justified lines of the bundled fonts unstretched, where stock Android stretches them,
-so the predicted stretch moved the boxes right (on the realme only).
-
-**Proposal.** Add the hyphen Android draws (not part of the text) to the line's natural
-width; check each pressed line once against its drawn ink before applying the stretch.
-
-**Done when.** `WordHitTest` checks every word's box against its drawn ink on hyphenated
-lines at phone width in all four fonts, green on the tablet, the realme and the emulators
-(Android 13, 17); on the realme a pressed word is highlighted exactly.
-
-## B-51 · Page margins that fit a phone screen
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
-- **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
-
-**Problem.** The page margins are fixed (40 dp at the sides, 32 dp top, 40 dp footer),
-chosen on the 10" tablet. On a phone 360–411 dp wide the side margins take a fifth of the
-width: ~33 characters per line at 18 sp, so justified lines open wide gaps.
-
-**Proposal.** Margins that scale with the screen width, capped at today's tablet values (a
-design proposal with screenshots in M5).
-
-**Done when.** On phone emulators of several sizes the margins match the approved proposal;
-the tablet's page is unchanged.
-
-## B-52 · A tap in the middle of the page never turns it
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
-- **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
-
-**Problem.** On the phone, tapping the middle of the page turns the page (the turn animation
-plays and the page number changes) instead of only showing the bars. On the realme every tap
-re-paginated the book (210 ↔ 215 pages): the window was 110 px shorter while the bars were
-hidden (kept out of the camera cutout, a black band at the top) than while they were shown,
-and the reader slid to the page holding the reading position in the new pagination. Stock
-Android 13 does the same; Android 15+ and the cutout-less tablet do not.
-
-**Proposal.** Apply the edge-to-edge window settings before the window is attached (the
-cutout mode set later was ignored), and keep the page itself out of the cutout, so its size
-does not depend on the bars or on how a vendor treats the cutout.
-
-**Done when.** On the realme and a stock Android 13 emulator with a cutout, middle taps toggle
-the bars without re-paginating (one pagination in the log) and the page stays in place; no
-text under the camera hole; the tablet unchanged.
-
-## B-53 · Keep the system bars hidden while a sheet is open
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
-- **Origin:** M5 QA finding F6 (fix in M5: PM, 2026-11-28), 2026-11-28
-
-**Problem.** Opening the dictionary, footnote or reading-settings sheet brings the status and
-navigation bars back over the page, which the reader keeps hidden: the clock and icons sit on
-the top lines of text, and the navigation bar covers the sheet's bottom. Each sheet is its own
-window, and a new window shows the bars.
-
-**Proposal.** The sheets hide the bars in their own window too, unless the reader shows them
-(top bar open).
-
-**Done when.** On the tablet and a phone, a word's article, a footnote and the reading
-settings open with no status or navigation bar; closing them leaves the bars hidden.
-
-## B-54 · A dictionary article readable in landscape at first sight
-
-- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
-- **Origin:** M5 QA finding F5 (fix in M5: PM, 2026-11-28), 2026-11-28
-
-**Problem.** On a phone in landscape the dictionary sheet opens at half of a short screen:
-only the headword and one sense are visible until the reader drags it up.
-
-**Proposal.** On a short screen (landscape phone), open the sheet expanded; the page shift
-(B-41) keeps the pressed word visible where it can.
-
-**Done when.** On a phone in landscape a looked-up word's article opens showing several
-senses; portrait and the tablet behave as before.
-
 ## B-55 · Justified text on phones whose system ignores justification
 
 - **Status:** open · **Type:** bug · **Priority:** low · **Milestone:** —
@@ -474,10 +385,9 @@ ragged-right: realme UI ignores Android's inter-word justification when drawing 
 Android 13 reaches 866–872). Stock Android, the tablet and the emulators justify. The PM: low
 priority while only this vendor departs from Android.
 
-**Proposal.** Detect a system that does not stretch (the drawn-line check of B-50 already
+**Proposal.** Detect a system that does not stretch (`PageRenderer`'s drawn-line check already
 sees it) and stretch the lines in the app: draw each justified line with extra word spacing
 (`Paint.wordSpacing`, API 29+) or word by word. Highlight positions must follow.
 
 **Done when.** On the realme, justified paragraphs end flush at the right margin;
 `WordHitTest` stays green there and on the tablet; stock devices draw as before.
-
