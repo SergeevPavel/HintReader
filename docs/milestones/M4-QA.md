@@ -19,3 +19,9 @@ A screenshot taken right after a sixth cold start (189 ms to the first frame; th
 itself takes ~0.3 s) shows the library complete, covers included: a usable library in < 0.5 s.
 Target < 1.5 s: met, no change needed. The slow starts the PM saw were the debug build
 (2.2 s to the first frame, [M2-QA.md](M2-QA.md)).
+
+## Findings
+
+| # | Finding | Owner | Status |
+|---|---|---|---|
+| F1 | `BundledDictionaryTest.formsTableHasNoNoiseForCommonWords` has failed since M3's QA fix (`c36269c`): it expects *leaves* to show *leave* as well as *leaf*, but the rule added in that fix keeps, for a form that is a headword, only the lemmas its Mueller article names, and *leaves* says only "_pl. от leaf". So *she leaves* shows *leaf* only. Re-adding regular inflections there would bring back the noise the rule removed (*does* → *doe*). Found during T5; not caused by it (same result on the data before T5) | Claude | PM to decide: fix in M4 or → backlog |
