@@ -1,6 +1,7 @@
 package com.hintreader.app
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.graphics.Color
@@ -33,15 +34,16 @@ class MainActivity : ComponentActivity() {
         val settings = (application as HintReaderApplication).container.settings
         // Read before the first frame (a tiny local file), so the app never flashes the wrong theme.
         val initialTheme = runBlocking { settings.theme.first() }
+        // Before the window is attached: the display cutout mode it sets is applied only then.
+        // Set later, Android 9–14 kept the window out of the cutout while the bars were hidden
+        // (a black band at the top) and resized it whenever they showed or hid (B-52).
+        edgeToEdge(initialTheme.isDark(isNightMode()))
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = initialTheme)
             val dark = theme.isDark(isSystemInDarkTheme())
             // System bar icons follow the app's theme, not the device's dark mode.
             DisposableEffect(dark) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
-                )
+                edgeToEdge(dark)
                 onDispose {}
             }
             HintReaderTheme(darkTheme = dark) {
@@ -54,6 +56,14 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun edgeToEdge(dark: Boolean) = enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+    )
+
+    private fun isNightMode() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

@@ -35,7 +35,7 @@ IDs are never reused. **Next free ID: B-53.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-50 | Highlight exactly the pressed word on phones | bug | done | — |
 | B-51 | Page margins that fit a phone screen | bug | planned | — |
-| B-52 | A tap in the middle of the page never turns it | bug | planned | — |
+| B-52 | A tap in the middle of the page never turns it | bug | done | — |
 
 ---
 
@@ -412,19 +412,20 @@ the tablet's page is unchanged.
 
 ## B-52 · A tap in the middle of the page never turns it
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
 - **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
 
-**Problem.** On the phone, tapping the middle of the page sometimes turns the page (the turn
-animation plays and the page number changes) instead of showing the bars. Not reproduced
-with clean taps on the emulator (Android 17, also with a cutout and 3-button navigation): the
-page area does not change size. Suspected: a finger that drifts past the touch slop during a
-tap starts a drag, and a phone's fast touch sampling gives the short movement a fling
-velocity (> 300 dp/s), which turns the page.
+**Problem.** On the phone, tapping the middle of the page turns the page (the turn animation
+plays and the page number changes) instead of only showing the bars. On the realme every tap
+re-paginated the book (210 ↔ 215 pages): the window was 110 px shorter while the bars were
+hidden (kept out of the camera cutout, a black band at the top) than while they were shown,
+and the reader slid to the page holding the reading position in the new pagination. Stock
+Android 13 does the same; Android 15+ and the cutout-less tablet do not.
 
-**Proposal.** Confirm on the phone; a fling turns the page only after a minimum drag
-distance as well (Android's pagers use ~25 dp).
+**Proposal.** Apply the edge-to-edge window settings before the window is attached (the
+cutout mode set later was ignored), and keep the page itself out of the cutout, so its size
+does not depend on the bars or on how a vendor treats the cutout.
 
-**Done when.** On the phone, taps in the middle only toggle the bars; short flicks and drags
-still turn pages as before (`PageTurnTest` covers the rule).
-
+**Done when.** On the realme and a stock Android 13 emulator with a cutout, middle taps toggle
+the bars without re-paginating (one pagination in the log) and the page stays in place; no
+text under the camera hole; the tablet unchanged.

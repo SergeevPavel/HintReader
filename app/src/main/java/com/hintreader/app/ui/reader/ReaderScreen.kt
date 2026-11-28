@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -154,6 +157,9 @@ fun ReaderScreen(
     val preparation = viewModel.preparation.collectAsStateWithLifecycle()
     val prepared = { preparation.value.done }
     var pageArea by remember { mutableStateOf<IntSize?>(null) }
+    var windowHeight by remember { mutableStateOf<Int?>(null) }
+    // The page stays out of the display cutout (B-52): see below.
+    val cutoutTop = WindowInsets.displayCutout.getTop(LocalDensity.current)
     // Top of the dictionary sheet in the window while it is shown (B-41).
     var sheetTop by remember { mutableStateOf<Float?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
@@ -196,8 +202,18 @@ fun ReaderScreen(
         Modifier
             .fillMaxSize()
             .onAnyTouch { touches++ }
-            .onSizeChanged { size -> pageArea = size },
+            .onSizeChanged { size -> windowHeight = size.height },
     ) {
+        // The page keeps out of the display cutout (camera hole, notch), so no text is drawn
+        // under it, and so its size does not change when the bars show or hide: some phones
+        // (realme UI) give the window the cutout area only while the status bar is shown, which
+        // re-paginated the book on every tap in the middle (B-52). The bars overlay the page.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout)
+                .onSizeChanged { size -> pageArea = size },
+        ) {
         when (val s = state) {
             is ReaderState.Loading -> LoadingContent(s)
             is ReaderState.Error -> ErrorContent(onBack)
@@ -213,14 +229,16 @@ fun ReaderScreen(
                 shift = {
                     val top = sheetTop
                     val bottom = pressed?.lineBottom
-                    val height = pageArea?.height?.toFloat()
-                    if (top == null || bottom == null || height == null) 0f else wordShift(bottom, with(density) { WordGap.toPx() }, top, height)
+                    val height = windowHeight?.toFloat()
+                    // The sheet's top is in the window; the word's line in the page area, below the cutout.
+                    if (top == null || bottom == null || height == null) 0f else wordShift(bottom + cutoutTop, with(density) { WordGap.toPx() }, top, height)
                 },
                 onWord = { word ->
                     pressed = word
                     viewModel.lookUp(word.hit.text)
                 },
             )
+        }
         }
         if (barsVisible || state is ReaderState.Error) {
             ReaderTopBar(
