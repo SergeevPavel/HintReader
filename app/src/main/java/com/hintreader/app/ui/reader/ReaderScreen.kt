@@ -91,6 +91,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -119,8 +120,7 @@ import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlinx.coroutines.launch
 
-/** Page layout constants (dp/sp); see [PageGeometry]. */
-private val HorizontalMargin = 40.dp
+/** Page layout constants (dp/sp); see [PageGeometry]. Side margins: [sideMargin]. */
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
 /** A release faster than this turns the page even after a short drag (B-10). */
@@ -237,6 +237,7 @@ fun ReaderScreen(
                     pressed = word
                     viewModel.lookUp(word.hit.text)
                 },
+                areaWidth = pageArea?.width ?: s.geometry.widthPx,
             )
         }
         }
@@ -409,10 +410,11 @@ private fun stateTitle(state: ReaderState) = when (state) {
 }
 
 private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density, text: TextSettings): PageGeometry = with(density) {
+    val textSizePx = text.fontSizeSp.sp.toPx()
     PageGeometry(
-        widthPx = size.width - 2 * HorizontalMargin.roundToPx(),
+        widthPx = size.width - 2 * sideMargin(size.width, this.density, textSizePx),
         heightPx = size.height - TopMargin.roundToPx() - FooterHeight.roundToPx(),
-        textSizePx = text.fontSizeSp.sp.toPx(),
+        textSizePx = textSizePx,
         density = this.density,
         fontId = text.fontId,
     )
@@ -429,12 +431,15 @@ private fun PageContent(
     prepared: () -> Float,
     shift: () -> Float,
     onWord: (PressedWord) -> Unit,
+    /** Width of the page area, px (the column and its margins). */
+    areaWidth: Int,
 ) {
     val textColor = LocalContentColor.current.toArgb()
     val renderer = remember(state.book, state.geometry, textColor) { PageRenderer(state.book, state.geometry, textColor) }
     val page = state.pagination.pages[state.pageIndex]
     val density = LocalDensity.current
-    val left = with(density) { HorizontalMargin.toPx() }
+    // The column is centred in the page area: its side margin follows from the geometry (B-51).
+    val left = ((areaWidth - state.geometry.widthPx) / 2f).coerceAtLeast(0f)
     val top = with(density) { TopMargin.toPx() }
     val flingVelocity = with(density) { FlingVelocity.toPx() }
     val showPage by rememberUpdatedState(onShowPage)
@@ -553,17 +558,18 @@ private fun PageContent(
             // far it has got (B-25).
             position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else null,
             prepared = prepared,
+            margin = with(density) { left.toDp() },
         )
     }
 }
 
 @Composable
-private fun Footer(chapter: String, position: String?, prepared: () -> Float) {
+private fun Footer(chapter: String, position: String?, prepared: () -> Float, margin: Dp) {
     Row(
         Modifier
             .fillMaxWidth()
             .height(FooterHeight)
-            .padding(horizontal = HorizontalMargin),
+            .padding(horizontal = margin),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

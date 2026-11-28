@@ -31,9 +31,9 @@ By: C = found by Claude, PM = reported by the PM.
 | # | Finding | By | Status |
 |---|---|---|---|
 | F1 | Highlight shifted sideways on the phone | PM | Fixed ([B-50](../BACKLOG.md#b-50--highlight-exactly-the-pressed-word-on-phones)) |
-| F2 | Margins too big on the phone | PM | Must fix ([B-51](../BACKLOG.md#b-51--page-margins-that-fit-a-phone-screen)) |
+| F2 | Margins too big on the phone | PM | Fixed ([B-51](../BACKLOG.md#b-51--page-margins-that-fit-a-phone-screen)) |
 | F3 | A tap in the middle turns the page on the phone | PM | Fixed ([B-52](../BACKLOG.md#b-52--a-tap-in-the-middle-of-the-page-never-turns-it)) |
-| F4 | Wide screens (7" tablet portrait, foldable, phone landscape): 95–110 characters per line, tiring to read | C | Proposed in T2 (cap the column width) |
+| F4 | Wide screens (7" tablet portrait, foldable, phone landscape): 95–110 characters per line, tiring to read | C | Fixed in T2 (column at most 36 em, centred) |
 | F5 | Landscape phone: the dictionary sheet opens at half of a short screen, showing only the headword and one sense | C | Open |
 | F6 | An open dictionary or footnote sheet brings the status and navigation bars back over the page (the sheet is its own window) | C | Open |
 

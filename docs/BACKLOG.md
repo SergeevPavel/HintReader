@@ -34,7 +34,7 @@ IDs are never reused. **Next free ID: B-53.**
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-50 | Highlight exactly the pressed word on phones | bug | done | — |
-| B-51 | Page margins that fit a phone screen | bug | planned | — |
+| B-51 | Page margins that fit a phone screen | bug | done | — |
 | B-52 | A tap in the middle of the page never turns it | bug | done | — |
 
 ---
@@ -397,7 +397,7 @@ lines at phone width in all four fonts, green on the tablet, the realme and the 
 
 ## B-51 · Page margins that fit a phone screen
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
 - **Origin:** PM report on the realme 8 phone (Android 13), 2026-11-28
 
 **Problem.** The page margins are fixed (40 dp at the sides, 32 dp top, 40 dp footer),
