@@ -13,7 +13,7 @@ reported bugs were seen.
 | Medium phone, hole cutout, 3-button navigation | 1080×2400 @ 420 dpi | middle taps toggle the bars, no re-pagination; fast 11–27 dp twitches do not turn the page |
 | Medium phone, font scale 1.3 | 1080×2400 @ 420 dpi | hyphenated lines: highlight exact after B-50 |
 | Stock Android 13 emulator (`HintReader_Phone_API33`) | 1080×2400 @ 480 dpi (360×800 dp) | `WordHitTest` green (before the realme fix too) |
-| realme 8 (the PM's phone, HintReader Dev) | 1080×2400 @ 480 dpi, 110 px top cutout, 3-button navigation | highlight off for the bundled fonts until the drawn-line check (B-50); `WordHitTest` green after it |
+| realme 8 (the PM's phone, HintReader Dev) | 1080×2400 @ 480 dpi, 110 px top cutout, 3-button navigation | highlight off for the bundled fonts until the drawn-line check (B-50); `WordHitTest` green after it. Final build: 16 dp margins (Alice 188 pages), four middle taps → one pagination, page in place; *when* low on the page highlighted exactly, page moved above the sheet, no bars; text not justified (F8) |
 | realme 8 as configured (density 480) | 1080×2400 @ 480 dpi (360×800 dp) | margins too big (F2); sheets bring the bars back (F6) |
 | Small phone | 720×1280 @ 320 dpi (360×640 dp) | as above; no other problem |
 | Large phone | 1440×3120 @ 560 dpi (411×891 dp) | as the medium phone |
@@ -37,4 +37,5 @@ By: C = found by Claude, PM = reported by the PM.
 | F5 | Landscape phone: the dictionary sheet opens at half of a short screen, showing only the headword and one sense | C | Fixed ([B-54](../BACKLOG.md#b-54--a-dictionary-article-readable-in-landscape-at-first-sight)) |
 | F6 | An open dictionary or footnote sheet brings the status and navigation bars back over the page (the sheet is its own window) | C | Fixed ([B-53](../BACKLOG.md#b-53--keep-the-system-bars-hidden-while-a-sheet-is-open)) |
 | F7 | Opening a book from another app while another book is open shows the status bar over the page until the next tap in the middle (seen on the tablet with `device.sh open`; probably older than M5) | C | Open |
+| F8 | realme 8: justified text is drawn ragged-right. realme UI ignores Android's inter-word justification when drawing (`StaticLayout`, any break strategy): lines end at 771–813 px in an 870 px column, where stock Android 13 reaches 866–872 | C | Open (PM) |
 
