@@ -25,7 +25,7 @@ IDs are never reused. **Next free ID: B-48.**
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
-| B-31 | Start the app faster | improvement | planned | — |
+| B-31 | Start the app faster | improvement | done | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-34 | Close the reading settings sheet without a ✕ button | improvement | done | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
@@ -216,7 +216,7 @@ position match the number shown; a drag that ends on the original page does not 
 
 ## B-31 · Start the app faster
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** The PM saw cold starts of more than 5 s on a debug build (2.2 s to the first frame
