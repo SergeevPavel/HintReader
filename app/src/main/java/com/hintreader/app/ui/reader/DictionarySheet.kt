@@ -78,6 +78,8 @@ internal fun DictionarySheet(
     onClose: () -> Unit,
     /** The sheet's top in the window, px, whenever it moves (B-41: the page moves up). */
     onSheetTop: (Float) -> Unit = {},
+    /** The reader hides the system bars: the sheet keeps them hidden (B-53). */
+    hideSystemBars: Boolean = false,
 ) {
     val context = LocalContext.current
     val debuggable = remember(context) { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
@@ -88,6 +90,7 @@ internal fun DictionarySheet(
         snapshotFlow { runCatching { sheetState.requireOffset() }.getOrNull() }.collect { it?.let(sheetTop) }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+        SheetSystemBars(hidden = hideSystemBars)
         // Back closes the sheet. The sheet's own Back goes from Expanded to half height first,
         // which is invisible when the article fits at half height (it becomes "Expanded" when
         // its content grows): Back then seemed to do nothing.

@@ -261,7 +261,7 @@ fun ReaderScreen(
         }
         val noteHref = openNote
         if (noteHref != null && ready != null) {
-            NoteSheet(ready.book, noteHref, fontId = textSettings?.fontId, onClose = { openNote = null })
+            NoteSheet(ready.book, noteHref, fontId = textSettings?.fontId, onClose = { openNote = null }, hideSystemBars = !barsVisible)
         }
         // Shown while the view model holds a result: it survives rotation (the highlight does
         // not, the page is laid out anew).
@@ -271,6 +271,7 @@ fun ReaderScreen(
                 result,
                 fontId = textSettings?.fontId,
                 onSheetTop = { sheetTop = it },
+                hideSystemBars = !barsVisible,
                 onClose = {
                     pressed = null
                     sheetTop = null
@@ -317,6 +318,8 @@ private fun ReadingSettingsSheet(
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         scrimColor = Color.Transparent,
     ) {
+        // Opened from the top bar, which it closes: the bars are hidden while it is open (B-53).
+        SheetSystemBars(hidden = true)
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             // No ✕: swipe down, tap outside and Back close it, as the other sheets.
             Text(
@@ -675,7 +678,7 @@ private fun SystemBars(visible: Boolean) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: () -> Unit) {
+internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose: () -> Unit, hideSystemBars: Boolean = false) {
     val blocks = remember(book, href) { book.note(href) }
     if (blocks == null) {
         LaunchedEffect(href) { onClose() } // a link without a note: nothing to show
@@ -684,6 +687,7 @@ internal fun NoteSheet(book: StyledBook, href: String, fontId: String?, onClose:
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+        SheetSystemBars(hidden = hideSystemBars)
         // Back closes the sheet, as in the dictionary sheet: the sheet's own Back only goes from
         // Expanded to half height first.
         BackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }

@@ -180,6 +180,8 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
   it on every bar toggle, re-paginating the book. `MainActivity` calls it in `onCreate` before
   `setContent`; later calls only restyle the bars. The page also keeps out of the cutout, so
   its size cannot depend on how a vendor (realme UI) treats the cutout area.
+- **A modal bottom sheet is its own window:** it shows the system bars the reader hides.
+  `SheetSystemBars` hides them in the sheet's window (found through `DialogWindowProvider`).
 - **Ordering of background writes:** writes launched per event may finish out of order on a
   parallel dispatcher; save the *latest* value under a lock (reading position).
 - **Room:** DAO parameter names end up in generated Java — no Java keywords (`char`).

@@ -36,7 +36,7 @@ IDs are never reused. **Next free ID: B-55.**
 | B-50 | Highlight exactly the pressed word on phones | bug | done | — |
 | B-51 | Page margins that fit a phone screen | bug | done | — |
 | B-52 | A tap in the middle of the page never turns it | bug | done | — |
-| B-53 | Keep the system bars hidden while a sheet is open | bug | planned | — |
+| B-53 | Keep the system bars hidden while a sheet is open | bug | done | — |
 | B-54 | A dictionary article readable in landscape at first sight | bug | planned | — |
 
 ---
@@ -434,7 +434,7 @@ text under the camera hole; the tablet unchanged.
 
 ## B-53 · Keep the system bars hidden while a sheet is open
 
-- **Status:** planned · **Type:** bug · **Priority:** — · **Milestone:** M5
+- **Status:** done · **Type:** bug · **Priority:** — · **Milestone:** M5
 - **Origin:** M5 QA finding F6 (fix in M5: PM, 2026-11-28), 2026-11-28
 
 **Problem.** Opening the dictionary, footnote or reading-settings sheet brings the status and
