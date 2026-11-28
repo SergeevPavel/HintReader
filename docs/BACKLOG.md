@@ -20,18 +20,18 @@ IDs are never reused. **Next free ID: B-48.**
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
 | B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
-| B-25 | Show preparation progress instead of "…" in the footer | improvement | open | — |
+| B-25 | Show preparation progress instead of "…" in the footer | improvement | planned | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
-| B-31 | Start the app faster | improvement | open | — |
+| B-31 | Start the app faster | improvement | planned | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
-| B-34 | Close the reading settings sheet without a ✕ button | improvement | open | — |
+| B-34 | Close the reading settings sheet without a ✕ button | improvement | planned | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-39 | Close an expanded footnote with one Back | improvement | open | — |
-| B-40 | Open the article at the homonym the word form belongs to | improvement | proposed | — |
-| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | open | — |
+| B-39 | Close an expanded footnote with one Back | improvement | planned | — |
+| B-40 | Open the article at the homonym the word form belongs to | improvement | planned | — |
+| B-41 | Keep the pressed word visible above the dictionary sheet | improvement | planned | — |
 | B-42 | Vocabulary list of looked-up words | feature | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
@@ -132,7 +132,7 @@ shows the loaded book equals a freshly styled one for every corpus book.
 
 ## B-25 · Show preparation progress instead of "…" in the footer
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request (after M2 T3), 2026-11-21
 
 **Problem.** On the first open of a book (no saved pagination), the footer shows "…" instead
@@ -216,7 +216,7 @@ position match the number shown; a drag that ends on the original page does not 
 
 ## B-31 · Start the app faster
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** The PM saw cold starts of more than 5 s on a debug build (2.2 s to the first frame
@@ -252,7 +252,7 @@ the device brightness; the system brightness setting itself is not changed.
 
 ## B-34 · Close the reading settings sheet without a ✕ button
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** The reading settings sheet has a ✕ button in its header. It is redundant: the
@@ -285,7 +285,7 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 ## B-39 · Close an expanded footnote with one Back
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** PM request during M3 T4, 2026-11-23
 
 **Problem.** When a long footnote has been swiped up to full height, the first Back only
@@ -301,8 +301,8 @@ a short note too; swipe down and tap outside still close it.
 
 ## B-40 · Open the article at the homonym the word form belongs to
 
-- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
-- **Origin:** PM question during M3 T4 (*minutest* → *minute*), Claude, 2026-11-23
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
+- **Origin:** PM question during M3 T4 (*minutest* → *minute*), Claude, 2026-11-23 (agreed by the PM, 2026-11-28)
 
 **Problem.** A pressed inflected form reaches the right headword but the article starts with
 the wrong homonym. *minutest* (superlative of the adjective *minute* [maɪˈnjuːt], "мельчайший")
@@ -320,7 +320,7 @@ view; *went* still shows *go*'s verb; words reached without a form tag behave as
 
 ## B-41 · Keep the pressed word visible above the dictionary sheet
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M4
 - **Origin:** M3 QA finding F4, 2026-11-23
 
 **Problem.** A word in the lower half of the page is covered by the dictionary sheet (half
