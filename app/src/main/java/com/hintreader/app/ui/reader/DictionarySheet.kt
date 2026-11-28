@@ -65,9 +65,10 @@ import androidx.compose.foundation.layout.Spacer
  * known here. Debuggable builds (HintReader Dev) add "Lookup details": the forms tried.
  *
  * An entry with a [com.hintreader.dict.DictEntry.focus] (the homonym or part of speech of the
- * pressed form, B-40) opens scrolled to that block, marked by a bar on its left. A short
- * article gets empty space after it so that the block can still scroll to the top: the sheet
- * stays at half height and does not cover the pressed word (B-41).
+ * pressed form, B-40) is marked by a bar on its left and, unless it is already in view at half
+ * height, scrolled to the top. A short article gets empty space after it so that the block
+ * can still scroll there: the sheet stays at half height and does not cover the pressed word
+ * (B-41).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,11 +99,17 @@ internal fun DictionarySheet(
         // The first focused block, scrolled to once it is placed.
         val focused = result.entries.indexOfFirst { it.focus != null }
         var focusTop by remember(result) { mutableStateOf<Float?>(null) }
+        var focusBottom by remember(result) { mutableStateOf<Float?>(null) }
         val density = LocalDensity.current
         var tail by remember(result) { mutableStateOf(0.dp) }
-        val screenHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
-        LaunchedEffect(focusTop) {
+        val windowHeight = LocalWindowInfo.current.containerSize.height
+        val screenHeight = with(density) { windowHeight.toDp() }
+        LaunchedEffect(focusTop, focusBottom) {
             val top = focusTop ?: return@LaunchedEffect
+            val bottom = focusBottom ?: return@LaunchedEffect
+            // Already in view at half height (a short article): no scroll, the headword stays.
+            val visible = windowHeight / 2f - with(density) { SheetHeaderHeight.toPx() }
+            if (minOf(bottom, top + visible / 2) <= visible) return@LaunchedEffect
             val target = (top - with(density) { FocusMargin.toPx() }).toInt().coerceAtLeast(0)
             if (scroll.maxValue < target) {
                 // Too short to scroll that far: room after the article (a screen's height makes
@@ -136,6 +143,13 @@ internal fun DictionarySheet(
                         modifier = Modifier
                             .then(if (i in block) Modifier.testTag(FOCUS_TAG).drawBehind { focusBar(mark) } else Modifier)
                             .then(if (e == focused && i == block.first) Modifier.onPlaced { focusTop = it.positionInParent().y } else Modifier)
+                            .then(
+                                if (e == focused && i == block.last) {
+                                    Modifier.onPlaced { focusBottom = it.positionInParent().y + it.size.height }
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .padding(start = (paragraph.indent * 20).dp, bottom = 4.dp),
                     )
                 }
@@ -158,6 +172,9 @@ private fun DrawScope.focusBar(color: Color) {
 
 /** Space above a focused block when it is scrolled to the top of the sheet. */
 private val FocusMargin = 12.dp
+
+/** The sheet's drag handle area above the article. */
+private val SheetHeaderHeight = 48.dp
 
 /** Test tag of the paragraphs of a focused block (UI tests). */
 internal const val FOCUS_TAG = "dictionary-focus"
