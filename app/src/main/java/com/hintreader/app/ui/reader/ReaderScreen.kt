@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -261,7 +260,8 @@ fun ReaderScreen(
 
 /**
  * Reading settings over the lower part of the page (M2 T6a): the page stays visible above and
- * re-flows at once on every change. No scrim, so the page is seen as it will be read.
+ * re-flows at once on every change. No scrim, so the page is seen as it will be read. Swipe down,
+ * tap outside or Back closes it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -279,10 +279,12 @@ private fun ReadingSettingsSheet(
         scrimColor = Color.Transparent,
     ) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.reading_settings_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close)) }
-            }
+            // No ✕: swipe down, tap outside and Back close it, as the other sheets.
+            Text(
+                stringResource(R.string.reading_settings_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
             ReadingSettingsControls(text, theme, settings::setFontSize, settings::setFont, settings::setTheme)
             TextButton(onClick = onAllSettings, modifier = Modifier.padding(top = 8.dp)) {
                 Text(stringResource(R.string.all_settings) + " ›")
