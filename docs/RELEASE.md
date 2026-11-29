@@ -108,5 +108,6 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.6.1** (code 8, tag `v0.6.1`), published on GitHub Releases. What a release contains is in its
+**0.6.2** (code 9, tag `v0.6.2`), the first release signed with the release key, installed on
+the tablet and published on GitHub Releases. What a release contains is in its
 milestone doc (`docs/milestones/`).
