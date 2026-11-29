@@ -50,7 +50,7 @@ Product references and similar apps are not named in the repo; Claude keeps them
   whose library tests never touch and which is only installed through
   [docs/RELEASE.md](docs/RELEASE.md).
 - Parser changes come with unit tests in `fb2/src/test`; they run on the JVM
-  (`./gradlew :fb2:test`) and on the device (`scripts/device.sh instrumented`).
+  (`./gradlew :fb2:test`, part of `./gradlew checkAll`) and on the device (`scripts/device.sh instrumented`).
   Test names are camelCase identifiers (no backtick names with spaces).
 - The app must not depend on Google Play services (the baseline device has none).
 - Real-world FB2 files are often broken; repairs go into the parser/styler (never edit the

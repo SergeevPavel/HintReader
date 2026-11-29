@@ -39,7 +39,7 @@ installed via ADB* in Developer options.
 
 ```
 1. change code
-2. ./gradlew :fb2:test                      # JVM unit tests (if :fb2 touched)
+2. ./gradlew checkAll                       # all JVM unit tests + lint (no device)
    scripts/device.sh instrumented           # same + Android tests on the device (if :fb2 or tested app code touched)
 3. scripts/device.sh install                # build + install, keeps app data
 4. scripts/device.sh start                  # fresh launch, clears logs
@@ -91,7 +91,7 @@ imported this way afterwards (long-press → Delete).
 |---|---|
 | `check` | Exactly one device connected and awake |
 | `install` | `./gradlew :app:installDebug`: HintReader Dev, updated in place (data kept unless the database is dropped, see below) |
-| `release` | Build the signed release APK and install it as an update of the PM's HintReader — only as part of the [release process](RELEASE.md) |
+| `release [apk]` | Install a release APK (the CI-built draft's; without an argument, build and sign one locally) as an update of the PM's HintReader — only as part of the [release process](RELEASE.md) |
 | `start` | Close a leftover picker, force-stop, clear logcat, launch the app |
 | `shot <name>` | Screenshot to `build/device-shots/<name>.png` |
 | `push <file>...` | Copy test files to `/sdcard/Download/` (names must start with `br_`) |

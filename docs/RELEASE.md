@@ -99,8 +99,8 @@ not published.
 
 ## Steps
 
-1. **All work committed** and verified in HintReader Dev; `./gradlew :fb2:test
-   :app:testDebugUnitTest :app:lintDebug` and `scripts/device.sh instrumented` green.
+1. **All work committed** and verified in HintReader Dev; `./gradlew checkAll` and
+   `scripts/device.sh instrumented` green.
 2. **Version:** bump `versionName` / `versionCode`; commit
    (`Release 0.<m>.<p>`, or as part of the milestone-completing commit); push `main`.
 3. **Tag and push:** an annotated tag whose message is the release notes in Markdown, from

@@ -57,10 +57,10 @@ Pull requests are not accepted at this point.
 
 ## Build from source
 
-Requirements: JDK 21 and the Android SDK with platform 37 (`local.properties` → `sdk.dir`).
+Requirements: JDK 21 and the Android SDK with platform 37.2 (`local.properties` → `sdk.dir`).
 
 ```
-./gradlew :fb2:test :dict:test   # parser and dictionary unit tests (JVM, no device needed)
+./gradlew checkAll               # unit tests and lint (JVM, no device needed)
 ./gradlew :app:installDebug      # build and install "HintReader Dev" on a connected device
 scripts/build-dictionary.sh      # rebuild the bundled dictionary (downloads ~530 MB of sources)
 ```

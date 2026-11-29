@@ -33,8 +33,8 @@ android {
     }
 
     buildTypes {
-        // Development app "HintReader Dev" (M2, PM 2026-11-22): installs next to the PM's
-        // HintReader with its own library; may drop its database (see AppDatabase).
+        // Development app "HintReader Dev": installs next to the PM's HintReader with its own
+        // library; may drop its database (see AppDatabase and docs/RELEASE.md → Two apps).
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"

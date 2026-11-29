@@ -200,8 +200,10 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 
 ## Toolchain
 
-Gradle 9.9.2, AGP 9.5.2 with built-in Kotlin (no `kotlin-android` plugin), Kotlin 2.4.21,
-KSP 2.3.14, Compose BOM 2026.11.01, Room 2.8.5 (see `gradle/libs.versions.toml`); sqlite-jdbc
-and kotlinx-serialization-json only in `:dictbuilder` and `:dict` tests, never in the app; JDK 21 runs
-Gradle, bytecode targets Java 17. `./gradlew :app:lintDebug` reports one known warning
-(`ObsoleteSdkInt`).
+Versions: `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`. AGP
+with built-in Kotlin (no `kotlin-android` plugin), KSP for Room; sqlite-jdbc and
+kotlinx-serialization-json only in `:dictbuilder` and `:dict` tests, never in the app; JDK 21
+runs Gradle, bytecode targets Java 17. `./gradlew checkAll` runs every check that needs no
+device: the JVM tests of `:fb2`, `:dict` and `:app` and `:app:lintDebug`. Lint's known
+warnings: `ObsoleteSdkInt` (the `mipmap-anydpi-v26` folder) and newer Gradle / AGP versions
+being available.
