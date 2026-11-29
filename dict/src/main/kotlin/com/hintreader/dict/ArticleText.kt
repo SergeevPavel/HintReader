@@ -26,13 +26,18 @@ data class ArticleText(val paragraphs: List<ArticleParagraph>) {
 
     /**
      * A short translation for lists (the lookup history): the first translation in the article,
-     * up to the first `;` or `(` (*dwindle*: "уменьшаться, сокращаться"), at most [maxLength]
+     * up to the first `;` (*dwindle*: "уменьшаться, сокращаться"), parentheses and sense markers
+     * left out, at most [maxLength]
      * characters, cut after a comma; null when the article has no Cyrillic text. Starts at
      * paragraph [from]: the block the looked-up form belongs to (`DictEntry.focus`).
      */
     fun shortTranslation(from: Int = 0, maxLength: Int = 60): String? {
         for (paragraph in paragraphs.drop(from)) {
+            // Without parentheses (notes such as "(полная форма)") and sense markers ("а) "),
+            // which phrase entries carry inside their text.
             val plain = paragraph.runs.filter { it.style == RunStyle.Plain }.joinToString("") { it.text }
+                .replace(Regex("""\([^)]*\)"""), "")
+                .replace(Regex("""(?<![\p{L}])[а-я]\)\s*"""), "")
             val start = plain.indexOfFirst { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
             if (start < 0) continue
             var text = plain.substring(start).substringBefore(';').substringBefore('(').trim().trimEnd(',', ':', '.', ' ')
@@ -65,6 +70,8 @@ data class ArticleParagraph(
     val partOfSpeech: PartOfSpeech? = null,
     val forms: Set<String> = emptySet(),
     val uncommon: Boolean = false,
+    /** Set on an entry of the phrasal-verb or idiom section: the English phrase it explains. */
+    val phrase: Phrase? = null,
 )
 
 data class ArticleRun(val text: String, val style: RunStyle)
@@ -81,4 +88,18 @@ enum class RunStyle {
 
     /** Grammatical and usage labels: "n.", "разг.", "амер.". */
     Label,
+}
+
+/**
+ * A multi-word expression an article explains in an entry of its own: *give up* (a phrasal
+ * verb), *to give smb. the slip* (an idiom), as the dictionary writes it.
+ */
+data class Phrase(val text: String, val kind: PhraseKind)
+
+enum class PhraseKind {
+    /** Verb + particle(s): the words may be separated by an object (*gave it up*). */
+    PhrasalVerb,
+
+    /** A fixed expression: its words come together (*far and away*). */
+    Idiom,
 }

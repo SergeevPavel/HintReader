@@ -28,7 +28,7 @@ IDs are never reused. **Next free ID: B-63.**
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-42 | Vocabulary list of looked-up words | feature | done (M7) | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
-| B-44 | Translate phrasal verbs and fixed expressions | feature | planned (M7) | — |
+| B-44 | Translate phrasal verbs and fixed expressions | feature | done (M7) | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
 | B-47 | Ask an AI model with the reader's own key | feature | done (M7) | — |
@@ -268,7 +268,7 @@ voice the button is not shown.
 
 ## B-44 · Translate phrasal verbs and fixed expressions
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
 
 **Problem.** In "she *gave up* smoking" a press on *gave* shows the whole article for *give*; the

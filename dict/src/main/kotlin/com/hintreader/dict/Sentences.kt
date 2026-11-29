@@ -43,6 +43,13 @@ object Sentences {
      * when there is none).
      */
     fun around(text: String, wordStart: Int, wordEnd: Int): SentenceContext {
+        val span = span(text, wordStart, wordEnd)
+        val start = span.first
+        return withoutSoftHyphens(shorten(text.substring(start, span.last + 1), wordStart - start, wordEnd - start))
+    }
+
+    /** Where in [text] the context of [around] comes from, before it is shortened. */
+    fun span(text: String, wordStart: Int, wordEnd: Int): IntRange {
         require(wordStart in 0..wordEnd && wordEnd <= text.length) { "word $wordStart..$wordEnd outside the text" }
         val spans = split(text)
         val i = spans.indexOfFirst { wordStart < it.last + 1 }.let { if (it < 0) spans.lastIndex else it }
@@ -51,9 +58,7 @@ object Sentences {
         if (wordCount(text, spans[i]) < MIN_WORDS) {
             if (i > 0) first = i - 1 else if (i < spans.lastIndex) last = i + 1
         }
-        val start = spans[first].first
-        val end = spans[last].last + 1
-        return withoutSoftHyphens(shorten(text.substring(start, end), wordStart - start, wordEnd - start))
+        return spans[first].first..spans[last].last
     }
 
     /** Soft hyphens (books mark hyphenation points with them) removed, the word's range kept. */

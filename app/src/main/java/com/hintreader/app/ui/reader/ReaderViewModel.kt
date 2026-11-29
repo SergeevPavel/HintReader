@@ -34,6 +34,7 @@ import com.hintreader.app.reader.layout.WordHit
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
 import com.hintreader.dict.LookupResult
+import com.hintreader.dict.PhraseLookup
 import com.hintreader.dict.SentenceContext
 import com.hintreader.dict.Sentences
 import com.hintreader.dict.WordLookup
@@ -93,6 +94,8 @@ class ReaderViewModel(
     private val history: LookupDao? = null,
     /** "Explain" with AI; null = not offered (tests). */
     private val explainer: Explainer? = null,
+    /** Phrasal verbs and idioms around the pressed word; null = single words only (tests). */
+    private val phrases: PhraseLookup? = null,
 ) : ViewModel() {
 
     private val _lookup = MutableStateFlow<LookupResult?>(null)
@@ -110,6 +113,11 @@ class ReaderViewModel(
 
     /** The history row of the lookup shown, once it is saved (see [lookUp]). */
     val savedLookupId: StateFlow<Long?> = _savedLookupId.asStateFlow()
+
+    private val _lookupWords = MutableStateFlow<List<IntRange>>(emptyList())
+
+    /** Words of the expression the pressed word is part of (block offsets), highlighted with it. */
+    val lookupWords: StateFlow<List<IntRange>> = _lookupWords.asStateFlow()
 
     private var saveJob: Job? = null
 
@@ -138,12 +146,18 @@ class ReaderViewModel(
         _lookup.value = null
         _lookupContext.value = null
         _savedLookupId.value = null
+        _lookupWords.value = emptyList()
         _explain.value = ExplainState.Ready
         lookupJob = viewModelScope.launch {
             val started = System.nanoTime()
-            val result = withContext(Dispatchers.IO) { wordLookup.lookup(hit.text) }
-            Log.i(TAG, "Lookup \"${hit.text}\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
             val block = styled.await()?.blocks?.getOrNull(hit.blockIndex) as? TextBlock
+            val (result, phrase) = withContext(Dispatchers.IO) {
+                val single = wordLookup.lookup(hit.text)
+                val phrase = block?.let { phrases?.find(it.text, Sentences.span(it.text, hit.start, hit.end), hit.start until hit.end) }
+                (phrase?.applyTo(single) ?: single) to phrase
+            }
+            Log.i(TAG, "Lookup \"${hit.text}\": ${result.entries.size} articles${phrase?.let { ", in \"${it.phrase.text}\"" }.orEmpty()} in ${(System.nanoTime() - started) / 1_000_000} ms")
+            _lookupWords.value = phrase?.words.orEmpty()
             val context = block?.let { Sentences.around(it.text, hit.start, hit.end) }
             _lookupContext.value = context
             _lookup.value = result
@@ -151,7 +165,7 @@ class ReaderViewModel(
                 val request = CompletableDeferred<Unit>().also { saveRequest = it }
                 saveJob = viewModelScope.launch {
                     withTimeoutOrNull(SAVE_AFTER_MS) { request.await() }
-                    _savedLookupId.value = saveLookup(result, context, hit)
+                    _savedLookupId.value = saveLookup(result, context, hit, phrase?.phrase?.text)
                     Log.i(TAG, "Lookup \"${hit.text}\" saved to the history: #${_savedLookupId.value}")
                 }
             }
@@ -180,12 +194,13 @@ class ReaderViewModel(
         }
     }
 
-    private suspend fun saveLookup(result: LookupResult, context: SentenceContext, hit: WordHit): Long? {
+    /** [phrase]: the expression the word was found in (*give up*), saved as the first headword. */
+    private suspend fun saveLookup(result: LookupResult, context: SentenceContext, hit: WordHit, phrase: String?): Long? {
         val position = positions?.positionOf(Anchor(hit.blockIndex, hit.start))
         val entity = LookupEntity(
             lookedUpAt = System.currentTimeMillis(),
             word = hit.text,
-            headwords = result.entries.joinToString("\n") { it.headword },
+            headwords = (listOfNotNull(phrase) + result.entries.map { it.headword }).distinct().joinToString("\n"),
             translation = result.entries.firstNotNullOfOrNull { it.article.shortTranslation(from = it.focus ?: 0) },
             sentence = context.text,
             wordStart = context.wordStart,
@@ -211,6 +226,7 @@ class ReaderViewModel(
         _lookup.value = null
         _lookupContext.value = null
         _savedLookupId.value = null
+        _lookupWords.value = emptyList()
         _explain.value = ExplainState.Ready
     }
 
@@ -495,6 +511,7 @@ class ReaderViewModel(
                 ReaderViewModel(
                     bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache,
                     app.container.wordLookup, app.container.database.lookups(), app.container.explainer,
+                    app.container.wordLookup,
                 )
             }
         }

@@ -97,4 +97,25 @@ class BundledDictionaryTest {
         println("BundledDictionaryTest: %.3f ms per lookup".format(ms))
         assertTrue("$ms ms", ms < 20)
     }
+
+    /**
+     * The formatter loses no text of any article (letters and digits, in order) while splitting
+     * the phrasal-verb and idiom sections into entries; prints how many entries were found.
+     */
+    @Test
+    fun formattingKeepsEveryLetterOfEveryArticle() {
+        lookup()
+        fun letters(text: String) = text.filter { it.isLetterOrDigit() }
+        var articles = 0
+        val phrases = mutableMapOf<PhraseKind, Int>()
+        for ((headword, body) in store!!.allArticles()) {
+            val raw = body.split(Regex("\n[ \t]*\n")).filter { it.isNotBlank() }.drop(1).joinToString(" ")
+            val formatted = MuellerFormatter.format(body)
+            assertEquals("text lost in \"$headword\"", letters(raw), letters(formatted.plainText))
+            formatted.paragraphs.mapNotNull { it.phrase }.forEach { phrases.merge(it.kind, 1, Int::plus) }
+            articles++
+        }
+        println("Formatted $articles articles; phrase entries: $phrases")
+        assertTrue(articles > 50_000)
+    }
 }

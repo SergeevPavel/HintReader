@@ -155,6 +155,7 @@ fun ReaderScreen(
     val lookup by viewModel.lookup.collectAsStateWithLifecycle()
     val lookupContext by viewModel.lookupContext.collectAsStateWithLifecycle()
     val explain by viewModel.explain.collectAsStateWithLifecycle()
+    val lookupWords by viewModel.lookupWords.collectAsStateWithLifecycle()
     // Read only inside the progress rings (a lambda), so its updates do not recompose the reader.
     val preparation = viewModel.preparation.collectAsStateWithLifecycle()
     val prepared = { preparation.value.done }
@@ -226,6 +227,7 @@ fun ReaderScreen(
                 onToggleBars = { barsVisible = !barsVisible },
                 onNote = { href -> openNote = href },
                 pressed = pressed,
+                pressedPhrase = lookupWords,
                 prepared = prepared,
                 // The pressed word's line stays visible above the dictionary sheet (B-41).
                 shift = {
@@ -436,6 +438,8 @@ private fun PageContent(
     onToggleBars: () -> Unit,
     onNote: (href: String) -> Unit,
     pressed: PressedWord?,
+    /** The other words of the expression the pressed word is part of (block offsets, same block). */
+    pressedPhrase: List<IntRange>,
     prepared: () -> Float,
     shift: () -> Float,
     onWord: (PressedWord) -> Unit,
@@ -546,7 +550,10 @@ private fun PageContent(
             }
             // The pressed word, over the shown page (no page turn is possible under the sheet).
             if (pressed != null && pressed.pageIndex == state.pageIndex) {
-                val rects = remember(pressed, renderer, page) { renderer.wordRects(page, pressed.hit) }
+                val rects = remember(pressed, pressedPhrase, renderer, page) {
+                    renderer.wordRects(page, pressed.hit) +
+                        pressedPhrase.filter { pressed.hit.start !in it }.flatMap { renderer.wordRects(page, pressed.hit.copy(start = it.first, end = it.last + 1)) }
+                }
                 val pad = with(density) { 2.dp.toPx() }
                 Canvas(Modifier.fillMaxSize()) {
                     for (r in rects) {

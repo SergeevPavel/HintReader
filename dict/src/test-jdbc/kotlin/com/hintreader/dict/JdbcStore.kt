@@ -34,6 +34,13 @@ class JdbcStore(file: File) : DictionaryStore, AutoCloseable {
             st.executeQuery().use { if (it.next()) it.getString(1) else null }
         }
 
+    /** Every article: headword and raw body (whole-dictionary tests). */
+    fun allArticles(): Sequence<Pair<String, String>> = sequence {
+        db.prepareStatement("SELECT headword, body FROM article").use { st ->
+            st.executeQuery().use { rs -> while (rs.next()) yield(rs.getString(1) to DictionaryFile.decompress(rs.getBytes(2))) }
+        }
+    }
+
     override fun close() = db.close()
 
     companion object {

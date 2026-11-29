@@ -195,8 +195,9 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   note-mark test) → `PageRenderer.wordAt`: the line under the finger, the character whose
   *drawn* box contains the point (4 dp slop), the word around it by `Words`.
 - **Lookup:** the view model looks it up off the main thread (`WordLookup`, see
-  [DICTIONARY.md](DICTIONARY.md)) and cuts its sentence out of the block's text
-  (`Sentences.around`, `lookupContext`). The dictionary is opened in the background when the
+  [DICTIONARY.md](DICTIONARY.md)), looks for the phrasal verb or idiom it is part of in its
+  sentence (`PhraseLookup`; the match goes first, opened at its entry) and cuts its sentence
+  out of the block's text (`Sentences.around`, `lookupContext`). The dictionary is opened in the background when the
   app starts.
 - **Sheet:** `DictionarySheet` (a modal bottom sheet like the footnote sheet, reading font,
   transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
@@ -208,7 +209,7 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   word. A sheet closed sooner, or replaced by another word, was a slip and is not saved;
   tapping Explain saves it at once.
 - **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
-  until the sheet closes. The box spans the font's ascent to descent (not the line slot with
+  until the sheet closes; every word of a matched expression (`lookupWords`). The box spans the font's ascent to descent (not the line slot with
   its spacing) and follows justification, including spaces Android draws narrower on lines the
   line breaker overfilled by a few px.
 - **Keeping the word visible:** when the word's line would be under the sheet, the page area

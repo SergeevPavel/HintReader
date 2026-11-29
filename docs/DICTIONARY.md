@@ -39,7 +39,16 @@ paragraph opening a homonym or numbered part of speech carries its part of speec
 `_n.`, `_v.`, `_a.`, `_adv.`), the forms it lists ("2. _v. (led)") and whether its homonym is
 obsolete, archaic, poetic or dialect.
 
+The phrasal-verb (`#)`) and idiom (`*)`) sections are split into one paragraph per entry, all
+at the section's indent, each with its `Phrase` (the English lead: *give up*, *to give smb.
+the slip*). A part (between `;` outside parentheses) starts a new entry when it starts with
+the headword and an English word (phrasal verbs) or with an English word (idioms), unless it
+repeats the current entry's phrase (*come down with your money!*). `BundledDictionaryTest`
+checks over the whole dictionary that no letter of any article is lost (1.8k phrasal verbs,
+5k idioms).
+
 *Why:* the UI renders one model for any source; better formatting never needs a data rebuild.
+An entry of its own can be the focused block.
 
 ## Words
 
@@ -93,6 +102,30 @@ longer, a single short line of dialogue too little.
 
 *Why:* showing the word's own entry and its lemma covers ambiguous forms (*left*, *found*)
 without guessing which is meant.
+
+## Expressions
+
+`PhraseFinder` (`PhraseLookup`) finds the expression a pressed word is part of, in its
+sentence (`Sentences.span`):
+- **multi-word headwords** of 2–4 neighbouring words (*ad hoc*);
+- **entries** (`Phrase`) of the articles of the words up to 4 before and after the pressed one:
+  every word of the phrase must occur in order, as one of its forms (*gave* = *give*), the
+  pressed word among them. Phrasal verbs allow up to 2 words between their words (*gave it
+  up*); idioms none. Placeholders: *smb.*/*smth.* 1–3 words, *one's* a possessive, *oneself* a
+  reflexive. A leading *to* is dropped.
+- The best match: more fixed words, then a tighter span, placeholders count against it.
+- Skipped as too common to mean the expression: phrasal verbs of *be*, *have*, *do*; two-word
+  phrases ending in *it* or *to* or starting with *to*; phrases with an ellipsis or ending in
+  `!`.
+
+The match goes first in the result, opened at its entry (`DictEntry.focus`, `via` "gave … up →
+give up"); the app highlights all its words. Measured on the corpus (`PhraseFinderTest`, every
+400th word): 7.6 % of presses find an expression; about 9 in 10 of the reviewed samples are
+right (the misses are literal uses: "walked quickly over to Wilson" is not *walk over*). A
+press with the search takes 110–160 ms on the tablet (single word: ~4 ms).
+
+*Why:* the dictionary already has the expressions in its articles: no index or new file
+version is needed. A wrong match costs a scroll in the right article.
 
 ## Forms table
 
