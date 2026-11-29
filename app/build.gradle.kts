@@ -14,8 +14,8 @@ android {
         applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.6.3"
+        versionCode = 11
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
