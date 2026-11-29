@@ -195,6 +195,7 @@ case "$c" in
   swipe) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "$1" "$2" "$3" "$4" "${5:-300}" ;;
   longpress) expect_fg "${EXPECT:-$PKG}"; adb shell input swipe "${1:?x}" "${2:?y}" "$1" "$2" 1000 ;;
   back) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_BACK ;;
+  clear) expect_fg "${EXPECT:-$PKG}"; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' {1..80}) ;;
   type) expect_fg "${EXPECT:-$PKG}"; t="${1:?text}"; for ((i = 0; i < ${#t}; i++)); do adb shell input text "${t:$i:1}"; sleep 0.3; done ;;
   fg) fg ;;
   *) usage; [[ -z "$c" ]] || exit 1 ;;

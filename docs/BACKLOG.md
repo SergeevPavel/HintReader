@@ -31,7 +31,7 @@ IDs are never reused. **Next free ID: B-62.**
 | B-44 | Translate phrasal verbs and fixed expressions | feature | planned (M7) | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
-| B-47 | Ask an AI model with the reader's own key | feature | planned (M7) | — |
+| B-47 | Ask an AI model with the reader's own key | feature | in progress (M7) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
@@ -326,7 +326,7 @@ still uses standard Material components.
 
 ## B-47 · Ask an AI model with the reader's own key
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
+- **Status:** in progress · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-28
 
 **Problem.** The dictionary explains single words only. The reader cannot get a translation

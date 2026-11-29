@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.hintreader.ai.AiEndpoint
+import com.hintreader.ai.BaseUrl
+import com.hintreader.app.ai.KeyCipher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -32,15 +35,39 @@ enum class ThemeMode {
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-/** App settings, stored locally (Jetpack DataStore). */
+/** App settings, stored locally (Jetpack DataStore). The AI key is stored encrypted ([KeyCipher]). */
 class Settings(context: Context) {
     private val store = context.applicationContext.settingsStore
+    private val keyCipher by lazy { KeyCipher() }
 
     val theme: Flow<ThemeMode> = store.data.map { ThemeMode.parse(it[THEME]) }.distinctUntilChanged()
 
     val text: Flow<TextSettings> = store.data
         .map { TextSettings(FontSizes.coerce(it[FONT_SIZE]), FontIds.coerce(it[FONT])) }
         .distinctUntilChanged()
+
+    /** The AI server as entered; fields not entered yet are empty. */
+    val ai: Flow<AiEndpoint> = store.data
+        .map { prefs ->
+            AiEndpoint(
+                baseUrl = prefs[AI_BASE_URL].orEmpty(),
+                apiKey = prefs[AI_KEY]?.let { keyCipher.decrypt(it) }.orEmpty(),
+                model = prefs[AI_MODEL].orEmpty(),
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setAiBaseUrl(url: String) {
+        store.edit { it[AI_BASE_URL] = url }
+    }
+
+    suspend fun setAiKey(key: String) {
+        store.edit { if (key.isEmpty()) it.remove(AI_KEY) else it[AI_KEY] = keyCipher.encrypt(key) }
+    }
+
+    suspend fun setAiModel(model: String) {
+        store.edit { it[AI_MODEL] = model }
+    }
 
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[THEME] = mode.name }
@@ -58,5 +85,11 @@ class Settings(context: Context) {
         val THEME = stringPreferencesKey("theme")
         val FONT_SIZE = intPreferencesKey("fontSize")
         val FONT = stringPreferencesKey("font")
+        val AI_BASE_URL = stringPreferencesKey("aiBaseUrl")
+        val AI_KEY = stringPreferencesKey("aiKeyEncrypted")
+        val AI_MODEL = stringPreferencesKey("aiModel")
     }
 }
+
+/** Whether [AiEndpoint] is complete enough to send requests (a usable URL and a model). */
+val AiEndpoint.isSetUp: Boolean get() = BaseUrl.normalize(baseUrl) != null && model.isNotBlank()

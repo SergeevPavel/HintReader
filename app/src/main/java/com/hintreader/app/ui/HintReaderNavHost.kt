@@ -14,12 +14,14 @@ import com.hintreader.app.ui.about.LicenceScreen
 import com.hintreader.app.ui.library.BookDetailsScreen
 import com.hintreader.app.ui.library.LibraryScreen
 import com.hintreader.app.ui.reader.ReaderScreen
+import com.hintreader.app.ui.settings.AiSettingsScreen
 import com.hintreader.app.ui.settings.SettingsScreen
 
 object Routes {
     const val LIBRARY = "library"
     const val READER = "reader/{bookId}"
     const val SETTINGS = "settings"
+    const val AI_SETTINGS = "settings/ai"
     const val DETAILS = "details/{bookId}"
     const val ABOUT = "about"
     const val LICENCE = "licence/{creditId}"
@@ -82,7 +84,14 @@ fun HintReaderNavHost(
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { nav.popBackStack() }, onAbout = { nav.navigate(Routes.ABOUT) })
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onAbout = { nav.navigate(Routes.ABOUT) },
+                onAi = { nav.navigate(Routes.AI_SETTINGS) },
+            )
+        }
+        composable(Routes.AI_SETTINGS) {
+            AiSettingsScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.ABOUT) {
             AboutScreen(onBack = { nav.popBackStack() }, onCredit = { nav.navigate(Routes.licence(it)) })

@@ -37,11 +37,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.hintreader.ai.AiEndpoint
 import com.hintreader.app.HintReaderApplication
 import com.hintreader.app.R
 import com.hintreader.app.settings.Settings
 import com.hintreader.app.settings.TextSettings
 import com.hintreader.app.settings.ThemeMode
+import com.hintreader.app.settings.isSetUp
 import com.hintreader.app.ui.about.rememberAppVersion
 import com.hintreader.app.ui.reader.readerColors
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(private val settings: Settings) : ViewModel() {
+    val ai: StateFlow<AiEndpoint?> = settings.ai.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val theme: StateFlow<ThemeMode?> = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val text: StateFlow<TextSettings?> = settings.text.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -78,9 +81,10 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 /** Settings (B-12, B-14). Changes apply at once to the whole app and are kept across restarts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, onAi: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
+    val ai by viewModel.ai.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -111,27 +115,35 @@ fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, viewModel: SettingsV
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Preview(currentText)
-            AboutRow(onAbout)
+            NavigationRow(
+                stringResource(R.string.settings_ai),
+                ai?.let { if (it.isSetUp) stringResource(R.string.settings_ai_on, it.host(), it.model) else stringResource(R.string.settings_ai_off) },
+                onAi,
+                Modifier.padding(top = 24.dp),
+            )
+            NavigationRow(
+                stringResource(R.string.settings_about),
+                rememberAppVersion()?.let { stringResource(R.string.settings_version, it) },
+                onAbout,
+                Modifier.padding(bottom = 8.dp),
+            )
         }
     }
 }
 
-/** "About HintReader ›" with the installed version under it: opens the About screen. */
+private fun AiEndpoint.host(): String = runCatching { java.net.URI(baseUrl.trim()).host }.getOrNull() ?: baseUrl
+
+/** A row that opens another screen: title, the current value under it, "›". */
 @Composable
-private fun AboutRow(onAbout: () -> Unit) {
+private fun NavigationRow(title: String, subtitle: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        Modifier.padding(top = 24.dp, bottom = 8.dp).widthIn(max = 640.dp).fillMaxWidth()
-            .clickable(onClick = onAbout).padding(vertical = 12.dp),
+        modifier.widthIn(max = 640.dp).fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.bodyLarge)
-            rememberAppVersion()?.let {
-                Text(
-                    stringResource(R.string.settings_version, it),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

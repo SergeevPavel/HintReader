@@ -8,6 +8,6 @@ plugins {
 // All checks that need no device, in one command (docs/DEVICE_TESTING.md → The loop).
 tasks.register("checkAll") {
     group = "verification"
-    description = "JVM tests of :fb2, :dict and :app, and the app's lint."
-    dependsOn(":fb2:test", ":dict:test", ":app:testDebugUnitTest", ":app:lintDebug")
+    description = "JVM tests of :fb2, :dict, :ai and :app, and the app's lint."
+    dependsOn(":fb2:test", ":dict:test", ":ai:test", ":app:testDebugUnitTest", ":app:lintDebug")
 }

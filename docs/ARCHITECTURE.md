@@ -6,6 +6,7 @@
 |---|---|---|
 | `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into an immutable document model (`Fb2Book`). No Android dependencies → fast JVM unit tests. |
 | `:dict` | Pure Kotlin/JVM library | Word lookup behind interfaces (`WordLookup`, `WordNormalizer`, `Dictionary`, `DictionaryStore`): English normalisation, Mueller's articles, the dictionary file format. No Android dependencies. |
+| `:ai` | Pure Kotlin/JVM library | Client for AI models behind the OpenAI-style chat-completions API (`ChatClient`: completion, model list, errors as `AiError`); `HttpURLConnection` and the kotlinx.serialization JSON tree. No Android dependencies. |
 | `:dictbuilder` | JVM tool, run by hand | Builds the dictionary file from the downloaded sources (`scripts/build-dictionary.sh`). Not part of the app. |
 | `:app` | Android application | Library (storage, import, UI), styling, pagination, reader UI. |
 
@@ -17,7 +18,8 @@ separate app, HintReader Dev (see *Development app* below).
 Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free,
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
 `PaginationCache` — tested on device), `reader/position` (`BookPosition`, `PositionIndex`),
-`ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `AppContainer` (manual
+`ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `ai` (`KeyCipher`: the AI
+key encrypted with Android Keystore), `AppContainer` (manual
 dependency injection), `dictionary` (`BundledWordLookup`: the bundled dictionary file on
 Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 
@@ -86,6 +88,15 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 The reader sees only `WordLookup` from `:dict`; the dictionary's sources, file format,
 normalisation and lookup rules are in [DICTIONARY.md](DICTIONARY.md).
 
+### AI assistant
+
+| Area | Decision | Why |
+|---|---|---|
+| Servers | Any OpenAI-compatible server: the reader enters base URL, key (may be empty) and model in Settings → AI assistant. Well-known base URLs (`KnownServer`) are only suggestions in a menu; nothing depends on which service it is. "Choose…" loads `GET {base}/models` (Gemini's `models/` prefix dropped). A pasted `…/chat/completions` is accepted (`BaseUrl.normalize`) | No closed set of providers (PM); one API covers Gemini, OpenRouter, Mistral, Groq, DeepSeek, OpenAI and local servers |
+| Client | `:ai` `ChatClient`, blocking, on `HttpURLConnection` (connect 15 s, read 60 s); requests carry only `model` and `messages`; answer = `choices[0].message.content` (string or text parts). Errors: 401/403 key, 404 URL or model, 429 limit (+ `Retry-After`), other status, network, timeout, unreadable answer; the server's own message is shown under ours | No HTTP library needed; `max_tokens`/`temperature` are named or restricted differently across providers and models |
+| Key | Encrypted with an AES-256-GCM key held by Android Keystore (`KeyCipher`), stored as Base64 in the settings DataStore; never logged (logs carry status and timing only; `AiEndpoint.toString` hides it); a key echoed in an error message is replaced by `•••` (keys of 8+ characters) | The key is the reader's money; a restored backup cannot be decrypted on another device, so the reader enters it again |
+| Network | `INTERNET` permission, used only by the AI assistant; nothing goes online until a base URL is entered. Cleartext http is allowed (`usesCleartextTraffic`) for servers on the reader's own network, with a warning under the field | A local model has no TLS; the reader decides |
+
 ### Layout and pagination
 
 | Area | Decision | Why |
@@ -141,7 +152,7 @@ Souls), hence forward pages first.
 | Keep screen on | `KeepScreenOn` in the reader sets `View.keepScreenOn` and clears it 10 min after the last touch (`ReaderIdleLimit`); touches are observed on the reader's root in the `Initial` pass without consuming them (`onAnyTouch`); cleared when the reader leaves composition | The window flag, not a wake lock: no permission, and it ends with the window. Touches inside bottom sheets (separate windows) do not restart the limit; a page turn does |
 | Open from other apps | `MainActivity` takes `VIEW` (content URIs) and `SEND` for the FB2 MIME types plus `application/zip` and `application/octet-stream` (file managers and messengers rarely know FB2: the tablet's file manager sends `.fb2` as `*/*`). The navigation host pops back to the library, which imports the file (`LibraryViewModel.open`: a duplicate is found by hash) and opens the book; a file that is not FB2 gets the usual message. The import reads the stream at once, while the activity's URI grant is valid | One import path for the picker and other apps; generic types are needed to be offered at all |
 | Book details | Long-press on a library row: a menu (Details / Delete) at the row's text; the row is highlighted while it is open. The details screen shows the row's data live from Room (progress; leaves when the book is deleted) plus `BookDetails` read from the stored file's `<description>` when the screen opens (annotation as plain paragraphs, genre codes → English names, language code → English name, translators, `publish-info` publisher/year). Read opens the reader over the library (Back → library) | Nothing new to store or migrate; the description is cheap to read on demand |
-| About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; nothing else in the app goes online | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
+| About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; only the AI assistant goes online (see *AI assistant*) | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
 | UI language | English only, including dates and sizes, whatever the device language | Product decision |
 
 #### Reader screen

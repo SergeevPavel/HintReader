@@ -71,6 +71,7 @@ android {
 dependencies {
     implementation(project(":fb2"))
     implementation(project(":dict"))
+    implementation(project(":ai"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

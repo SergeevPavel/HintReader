@@ -96,7 +96,7 @@ imported this way afterwards (long-press → Delete).
 | `pick <query>` | Tap "+", search the system file picker for `<query>`, pick the first result |
 | `open <id>` | Open a book in the reader by library id (as printed by `import`) |
 | `import <file>...` | Debug-only import without the picker; prints `RESULT imported id=N` / `duplicate id=N` / `invalid` |
-| `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back`, `type <text>` | Raw input (guarded, see below); `type` sends one character at a time |
+| `tap <x> <y>`, `longpress <x> <y>`, `swipe <x1> <y1> <x2> <y2>`, `back`, `type <text>`, `clear` | Raw input (guarded, see below); `type` sends one character at a time; `clear` deletes up to 80 characters of the focused text field |
 | `crashes` | Print crash buffer; exit code 1 if the app crashed since `start` |
 | `log [tag]` | App log, optionally one tag, e.g. `log Library` |
 | `fg` | Print the foreground package |
@@ -117,7 +117,7 @@ the app after the run, wiping the library.
 | Class (`com.hintreader.app...`) | Purpose |
 |---|---|
 | `data.BookDaoTest` | Room queries |
-| `settings.SettingsTest` | Settings stored and read back |
+| `settings.SettingsTest` | Settings stored and read back; the AI key stored encrypted (`KeyCipher`) |
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
 | `reader.layout.TextLayoutFactoryTest`, `ReaderFontsTest` | Text layout and the reading fonts |
 | `reader.layout.NoteHitTest` | Taps on note marks |
@@ -157,6 +157,15 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   dictionary's `EnglishCorpusTest`, which prints coverage, samples of each normalisation rule
   and the most frequent misses) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
+
+### AI assistant without a real key
+`scripts/fake-ai-server.py` is a fake OpenAI-compatible server (keys and answers in its
+header). `python3 scripts/fake-ai-server.py &`, then `adb reverse tcp:8077 tcp:8077`; in
+Settings → AI assistant of HintReader Dev enter base URL `http://127.0.0.1:8077/v1`, key
+`good-key-123` (answers), `limit-key-123` (limit reached) or any other (wrong key). A real
+service without a key gives "key not accepted" too. Check that the key never reaches logcat:
+`adb logcat -d | grep -c <key>` must print 0. Logcat may drop the app's lines on this tablet
+("chatty … expire"): a missing log line is not a missing call.
 
 ## Working with the app's library on the tablet
 

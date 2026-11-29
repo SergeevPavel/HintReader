@@ -32,6 +32,7 @@ All under the Apache License 2.0 — [text](app/src/main/assets/licences/apache-
 | AndroidX: Core, Activity, Lifecycle, Navigation, Compose (UI, Material 3, Material Icons), Room, DataStore | The Android Open Source Project |
 | Kotlin standard library | JetBrains s.r.o. and Kotlin Programming Language contributors |
 | kotlinx.coroutines | JetBrains s.r.o. and Kotlin Programming Language contributors |
+| kotlinx.serialization (JSON) | JetBrains s.r.o. and Kotlin Programming Language contributors |
 
 Build tools and test-only libraries (Gradle, the Android Gradle plugin, JUnit, sqlite-jdbc,
-kotlinx.serialization, kXML 2) are not distributed with the app.
+kXML 2) are not distributed with the app.
