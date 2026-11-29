@@ -11,7 +11,7 @@ Free, open source, works offline.
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)
 ![Format: FB2](https://img.shields.io/badge/format-FB2-orange.svg)
 
-<img src="docs/images/hero.png" width="640" alt="HintReader on a tablet in the dark theme and on a phone, each showing the translation of a pressed word">
+<img src="docs/images/hero.png" width="640" alt="HintReader on a tablet in the light theme and on a phone in the dark theme, each showing the translation of a pressed word">
 
 </div>
 
@@ -20,23 +20,15 @@ Free, open source, works offline.
 Reading real books is one of the best ways to learn a language, but stopping to look up
 every unknown word breaks the story. HintReader keeps you on the page: hold your finger on a
 word and its dictionary article slides up from the bottom; let go and you are back in the
-book. *Went* finds *go*, *mysteries* finds *mystery*, and none of it needs an internet
-connection.
+book.
 
 ## Features
 
-- 📖 **Translation under your finger.** A full English–Russian dictionary article, with
-  transcription, for the word you press. Inflected forms find their base word.
-- ✈️ **Offline.** The dictionary is built into the app: no account, no network, no tracking.
-- 📚 **FB2 books**, plain or zipped (`.fb2`, `.fb2.zip`), in UTF-8, Windows-1251, KOI8-R or
-  UTF-16. Damaged files from the wild are repaired while reading.
-- ✒️ **Comfortable typography:** justified text with hyphenation, Literata and PT Serif
-  fonts, adjustable size, light and dark themes.
-- 🧭 **Easy to find your way:** table of contents, footnotes in a pop-up, a progress slider,
-  and the reading position remembered for every book.
-- 🖼️ **A library with covers** and reading progress. Open books straight from a file manager
-  or a browser.
-- 📱 Phones and tablets with Android 8.0 or newer; no Google Play services needed.
+- 📖 **Translation under your finger:** the English–Russian dictionary article for the word
+  you press.
+- ✈️ **Offline:** the dictionary is built in. No account, no network, no tracking.
+- 📚 **FB2 books**, plain or zipped.
+- 📱 **Phones and tablets** with Android 8.0 or newer.
 
 <table>
   <tr>
@@ -72,10 +64,6 @@ Requirements: JDK 21 and the Android SDK with platform 37 (`local.properties` �
 ./gradlew :app:installDebug      # build and install "HintReader Dev" on a connected device
 scripts/build-dictionary.sh      # rebuild the bundled dictionary (downloads ~530 MB of sources)
 ```
-
-The debug build installs as a separate app, *HintReader Dev*, next to the release one. A
-release build is signed only with a key configured in `~/.hintreader/release.properties`
-(see [RELEASE.md](docs/RELEASE.md)); without it, `assembleRelease` produces an unsigned APK.
 
 ## Licence
 
