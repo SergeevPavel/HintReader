@@ -193,12 +193,13 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   note-mark test) → `PageRenderer.wordAt`: the line under the finger, the character whose
   *drawn* box contains the point (4 dp slop), the word around it by `Words`.
 - **Lookup:** the view model looks it up off the main thread (`WordLookup`, see
-  [DICTIONARY.md](DICTIONARY.md)). The dictionary is opened in the background when the app
-  starts.
+  [DICTIONARY.md](DICTIONARY.md)) and cuts its sentence out of the block's text
+  (`Sentences.around`, `lookupContext`). The dictionary is opened in the background when the
+  app starts.
 - **Sheet:** `DictionarySheet` (a modal bottom sheet like the footnote sheet, reading font,
   transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
   "No translation found" when there is no entry. Back always closes it. Debuggable builds add
-  "Lookup details" (the forms tried).
+  "Lookup details" (the forms tried and the sentence).
 - **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
   until the sheet closes. The box spans the font's ascent to descent (not the line slot with
   its spacing) and follows justification, including spaces Android draws narrower on lines the

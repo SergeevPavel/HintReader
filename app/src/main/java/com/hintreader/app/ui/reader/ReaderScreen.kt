@@ -153,6 +153,7 @@ fun ReaderScreen(
     // The word being translated (M3): highlighted on its page while its articles are shown.
     var pressed by remember { mutableStateOf<PressedWord?>(null) }
     val lookup by viewModel.lookup.collectAsStateWithLifecycle()
+    val lookupContext by viewModel.lookupContext.collectAsStateWithLifecycle()
     // Read only inside the progress rings (a lambda), so its updates do not recompose the reader.
     val preparation = viewModel.preparation.collectAsStateWithLifecycle()
     val prepared = { preparation.value.done }
@@ -235,7 +236,7 @@ fun ReaderScreen(
                 },
                 onWord = { word ->
                     pressed = word
-                    viewModel.lookUp(word.hit.text)
+                    viewModel.lookUp(word.hit)
                 },
                 areaWidth = pageArea?.width ?: s.geometry.widthPx,
             )
@@ -269,6 +270,7 @@ fun ReaderScreen(
         if (result != null) {
             DictionarySheet(
                 result,
+                sentence = lookupContext,
                 fontId = textSettings?.fontId,
                 onSheetTop = { sheetTop = it },
                 hideSystemBars = !barsVisible,

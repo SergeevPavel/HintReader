@@ -50,6 +50,7 @@ import com.hintreader.app.settings.FontIds
 import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.dict.ArticleParagraph
 import com.hintreader.dict.LookupResult
+import com.hintreader.dict.SentenceContext
 import com.hintreader.dict.RunStyle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -76,6 +77,8 @@ internal fun DictionarySheet(
     result: LookupResult,
     fontId: String?,
     onClose: () -> Unit,
+    /** The sentence the word was read in (shown in the debug details only, for now). */
+    sentence: SentenceContext? = null,
     /** The sheet's top in the window, px, whenever it moves (B-41: the page moves up). */
     onSheetTop: (Float) -> Unit = {},
     /** The reader hides the system bars: the sheet keeps them hidden (B-53). */
@@ -167,7 +170,7 @@ internal fun DictionarySheet(
             if (sources.isNotEmpty()) {
                 Text(sources.joinToString(" · "), color = secondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 16.dp))
             }
-            if (debuggable) LookupDetails(result, secondary)
+            if (debuggable) LookupDetails(result, sentence, secondary)
             Spacer(Modifier.height(tail))
         }
     }
@@ -188,6 +191,9 @@ private val SheetHeaderHeight = 48.dp
 /** Windows shorter than this (a phone in landscape) open the sheet expanded (B-54). */
 private val ShortWindowHeight = 480.dp
 
+/** Test tag of the sentence in the debug details (UI tests). */
+internal const val SENTENCE_TAG = "dictionary-sentence"
+
 /** Test tag of the paragraphs of a focused block (UI tests). */
 internal const val FOCUS_TAG = "dictionary-focus"
 
@@ -198,7 +204,7 @@ private fun Headword(text: String, family: FontFamily) {
 
 /** Debug only: every form the normaliser proposed, its rule and whether it had an article. */
 @Composable
-private fun LookupDetails(result: LookupResult, color: Color) {
+private fun LookupDetails(result: LookupResult, sentence: SentenceContext?, color: Color) {
     var open by remember { mutableStateOf(false) }
     Text(
         stringResource(R.string.dictionary_details),
@@ -209,6 +215,18 @@ private fun LookupDetails(result: LookupResult, color: Color) {
     if (open) {
         val lines = result.tried.joinToString("\n") { "${if (it.matched) "✓" else "·"} ${it.form}   (${it.rule})" }
         Text(lines.ifEmpty { "—" }, color = color, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        sentence?.let {
+            Text(
+                buildAnnotatedString {
+                    append(it.text.substring(0, it.wordStart))
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(it.word) }
+                    append(it.text.substring(it.wordEnd))
+                },
+                color = color,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp).testTag(SENTENCE_TAG),
+            )
+        }
     }
 }
 

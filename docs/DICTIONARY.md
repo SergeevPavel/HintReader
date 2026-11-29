@@ -49,6 +49,20 @@ under the finger and for corpus measurements.
 
 *Why:* what the reader presses and what is measured are the same thing.
 
+## Sentences
+
+`Sentences.around(paragraph, word)` → `SentenceContext`: the sentence a pressed word was read
+in, saved with lookups and sent to an AI model. A sentence ends at `.` `!` `?` `…` (with
+closing quotes or brackets) unless a lowercase letter follows (*“Yes!” he said.* stays one),
+the full stop belongs to an abbreviation (*Mr.*, *e.g.*) or an initial (*J. R. R.*), or no
+space follows (*3.5*). A sentence of fewer than 6 words takes the previous one (the next one
+at the paragraph's start); a context longer than 400 characters is cut at spaces around the
+word, with "…". Soft hyphens are removed. Measured on the corpus (`SentencesCorpusTest`, 852k
+words): 156 characters on average, two sentences for 2.6 % of the words, cut for 4.2 %.
+
+*Why:* a sentence is the context a reader (and a model) needs; the paragraph is often far
+longer, a single short line of dialogue too little.
+
 ## Normalisation
 
 `EnglishNormalizer` produces candidates of four kinds:

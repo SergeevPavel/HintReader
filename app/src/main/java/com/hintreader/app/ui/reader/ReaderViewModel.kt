@@ -18,8 +18,12 @@ import com.hintreader.app.reader.layout.Paginator
 import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
+import com.hintreader.app.reader.layout.WordHit
 import com.hintreader.app.reader.style.StyledBook
+import com.hintreader.app.reader.style.TextBlock
 import com.hintreader.dict.LookupResult
+import com.hintreader.dict.SentenceContext
+import com.hintreader.dict.Sentences
 import com.hintreader.dict.WordLookup
 import com.hintreader.fb2.PullFb2Parser
 import kotlinx.coroutines.CoroutineScope
@@ -81,14 +85,22 @@ class ReaderViewModel(
     val lookup: StateFlow<LookupResult?> = _lookup.asStateFlow()
     private var lookupJob: Job? = null
 
-    /** Looks [word] up off the main thread; [lookup] gets the result. */
-    fun lookUp(word: String) {
+    private val _lookupContext = MutableStateFlow<SentenceContext?>(null)
+
+    /** The sentence the word last pressed was read in; null when no word is shown. */
+    val lookupContext: StateFlow<SentenceContext?> = _lookupContext.asStateFlow()
+
+    /** Looks the pressed word up off the main thread; [lookup] gets the result, [lookupContext] its sentence. */
+    fun lookUp(hit: WordHit) {
         lookupJob?.cancel()
         _lookup.value = null
+        _lookupContext.value = null
         lookupJob = viewModelScope.launch {
             val started = System.nanoTime()
-            val result = withContext(Dispatchers.IO) { wordLookup.lookup(word) }
-            Log.i(TAG, "Lookup \"$word\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
+            val result = withContext(Dispatchers.IO) { wordLookup.lookup(hit.text) }
+            Log.i(TAG, "Lookup \"${hit.text}\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
+            val block = styled.await()?.blocks?.getOrNull(hit.blockIndex) as? TextBlock
+            _lookupContext.value = block?.let { Sentences.around(it.text, hit.start, hit.end) }
             _lookup.value = result
         }
     }
@@ -96,6 +108,7 @@ class ReaderViewModel(
     fun closeLookup() {
         lookupJob?.cancel()
         _lookup.value = null
+        _lookupContext.value = null
     }
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
