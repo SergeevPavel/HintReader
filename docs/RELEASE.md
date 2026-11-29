@@ -103,8 +103,9 @@ not published.
    :app:testDebugUnitTest :app:lintDebug` and `scripts/device.sh instrumented` green.
 2. **Version:** bump `versionName` / `versionCode`; commit
    (`Release 0.<m>.<p>`, or as part of the milestone-completing commit); push `main`.
-3. **Tag and push:** an annotated tag whose message is the release notes (one line on what
-   HintReader is, what is new, how to install: open the APK on Android 8.0 or newer, allowing
+3. **Tag and push:** an annotated tag whose message is the release notes in Markdown, from
+   its first line (no title line: the release is titled by the workflow): one line on what
+   HintReader is, what is new, how to install (open the APK on Android 8.0 or newer, allowing
    installs from the browser or file manager):
    ```
    git tag -a v0.<m>.<p> -F notes.md && git push origin v0.<m>.<p>
@@ -141,6 +142,6 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.6.2** (code 9, tag `v0.6.2`), the first release signed with the release key, installed on
-the tablet and published on GitHub Releases. What a release contains is in its
+**0.6.3** (code 10, tag `v0.6.3`), built and published by GitHub Actions, installed on the
+tablet. What a release contains is in its
 milestone doc (`docs/milestones/`).
