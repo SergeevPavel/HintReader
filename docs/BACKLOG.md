@@ -36,7 +36,7 @@ IDs are never reused. **Next free ID: B-60.**
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-56 | Licence the code and credit the bundled data | tech debt | done | — |
 | B-57 | About screen with the licence and credits | feature | done | — |
-| B-58 | A README for visitors of the public repo | improvement | planned | — |
+| B-58 | A README for visitors of the public repo | improvement | done | — |
 | B-59 | Keep the PM's own books and devices out of the public docs | tech debt | planned | — |
 
 ---
@@ -434,7 +434,7 @@ the repo link, and every component of the notices file with its licence text.
 
 ## B-58 · A README for visitors of the public repo
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M6
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M6
 - **Origin:** Claude, while preparing the repo to go public (agreed by the PM, 2026-11-29)
 
 **Problem.** The README is written for the project's own workflow (quick start for the test
