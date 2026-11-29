@@ -26,7 +26,8 @@ book.
 
 - 📖 **Translation under your finger:** the English–Russian dictionary article for the word
   you press.
-- ✈️ **Offline:** the dictionary is built in. No account, no network, no tracking.
+- ✈️ **Offline:** the dictionary is built in. No account, no tracking;
+  nothing goes online unless you set up the optional AI assistant.
 - 📚 **FB2 books**, plain or zipped.
 - 📱 **Phones and tablets** with Android 8.0 or newer.
 

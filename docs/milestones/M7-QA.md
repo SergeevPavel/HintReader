@@ -35,4 +35,4 @@ By: C = found by Claude, PM = reported by the PM.
    separate settings), Test.
 3. Read a little: press words, phrasal verbs (*gave up*), tap ✨ Explain; then Settings →
    Lookup history.
-4. Approve M7, or name what must be fixed.
+4. Approve M7, or name what must be fixed. — **Approved by the PM, 2026-11-30.**

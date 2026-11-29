@@ -26,16 +26,12 @@ IDs are never reused. **Next free ID: B-63.**
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-42 | Vocabulary list of looked-up words | feature | done (M7) | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
-| B-44 | Translate phrasal verbs and fixed expressions | feature | done (M7) | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
-| B-47 | Ask an AI model with the reader's own key | feature | done (M7) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
-| B-61 | Explain a word in its sentence with AI | feature | done (M7) | — |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | proposed | — |
 
 ---
@@ -232,25 +228,6 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 **Done when.** On the tablet a word missing from Mueller but translated in Wiktionary (e.g.
 *motorboat*) shows a Wiktionary article; words Mueller has still show Mueller first.
 
-## B-42 · Vocabulary list of looked-up words
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
-- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm); context emphasised by the PM,
-  2026-11-28
-
-**Problem.** Words looked up while reading are forgotten: there is no way to come back to them
-and learn them.
-
-**Proposal.** Every lookup with an article saves the word, its headword, the short translation
-and its context to a list: the sentence it came from with the pressed word marked (plus the
-neighbouring sentence when the sentence is too short to make sense alone), the book and the
-position; a screen shows the list (newest first), opens the article again and jumps back to
-the place in the book. Later steps, if wanted: remove or mark words as learned, flashcards with
-spaced repetition, export.
-
-**Done when.** On the tablet, words looked up in a book appear in the list with their sentence
-and the word marked in it; tapping one shows its article; the list survives an app update.
-
 ## B-43 · Hear how a word is pronounced
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
@@ -266,24 +243,6 @@ hidden, or another offline engine is needed.
 **Done when.** On the tablet, ▶ in the sheet speaks the word in English; without an English
 voice the button is not shown.
 
-## B-44 · Translate phrasal verbs and fixed expressions
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
-- **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
-
-**Problem.** In "she *gave up* smoking" a press on *gave* shows the whole article for *give*; the
-meaning of *give up* (бросить) is buried among dozens of senses. The same holds for fixed
-expressions (*by and large*, *in spite of*).
-
-**Proposal.** Look at the words around the pressed one (particles *up*, *in*, *out*, *off*, …,
-and known expressions) and, when a combination is found in the article (Mueller lists them in
-its `#)` phrasal-verb and `*)` idiom sections), open the article at that combination and mark
-it. Needs the sentence context from the reader and an index of combinations from the
-dictionary data.
-
-**Done when.** On the tablet, a press on *gave* in "gave up smoking" shows *give up* first; a
-press on a verb without a particle behaves as today.
-
 ## B-45 · Show how common a looked-up word is
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
@@ -297,9 +256,9 @@ goal is to help the reader find the common words they do not know yet.
 headword in the dictionary sheet, from a word-frequency list bundled with the app (lemma-based,
 so *gave* counts as *give*). Ideally take the context into account: the frequency of the sense
 or part of speech used in the sentence (*book* as a noun vs. a verb), or of the phrasal verb
-or expression the word belongs to (see B-44). Context-aware frequency needs sense-tagged data
-and is a later step; the plain word frequency comes first. Pairs with the vocabulary list
-(B-42), which could sort or filter looked-up words by frequency.
+or expression the word belongs to (the sheet already finds it in the sentence). Context-aware frequency needs sense-tagged data
+and is a later step; the plain word frequency comes first. Pairs with the lookup history
+(Settings → Lookup history), which could sort or filter looked-up words by frequency.
 
 **Done when.** On the tablet, a press on a common word (*house*) and a rare one (*parsimonious*)
 shows clearly different frequency marks in the dictionary sheet; a word missing from the list
@@ -324,36 +283,6 @@ dragging the slider) can be designed together with the new slider.
 **Done when.** The PM approves the mockups, and on the tablet the reader chrome (book-name
 stripe, footer, go-to-page slider) matches them in light and dark themes; the settings screen
 still uses standard Material components.
-
-## B-47 · Ask an AI model with the reader's own key
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
-- **Origin:** PM request, 2026-11-28
-
-**Problem.** The dictionary explains single words only. The reader cannot get a translation
-of a whole sentence, an explanation of what a passage means, or help sorting saved words
-into flashcard groups (B-42). All of these need a language model.
-
-**Proposal.** Bring your own key: the reader enters a base URL, an API key and a model name
-in settings. The app sends requests directly to the provider, with no server of ours. Use one
-client for the OpenAI-style chat completions API: Google Gemini (its OpenAI-compatible
-endpoint), Groq, OpenRouter and Mistral all accept it, so each one is just a preset, and
-paid keys work too. Free tiers cover the expected use (about 50 lookups of ~300 tokens each
-per reading day), but their limits change often: Gemini Flash dropped to 20 requests/day in
-Dec 2025, Groq gives ~1,000/day, OpenRouter `:free` models 50/day. So when a limit is hit
-(HTTP 429) the app shows a clear message rather than failing silently. The key stays on the
-device, encrypted with Android Keystore. Answers are cached locally by sentence and request
-kind. Settings say plainly that sentences are sent to the provider and that free tiers may
-train on them. No Google Play services: Gemini Nano through AICore is out. An on-device model
-(llama.cpp) is a possible later option for offline use. The first slice is the client,
-settings and presets. Sentence translation, meaning explanation and flashcard grouping then
-each become their own item, with a design proposal for the PM. Open PM question: which
-preset is the default (Gemini is the best quality but not available in every region and may
-train on free-tier data; Groq/OpenRouter are the alternatives).
-
-**Done when.** On the tablet, with a free Gemini or Groq key entered in settings, a test
-request from the settings screen returns an answer; a wrong key and an exhausted limit
-each show a clear message; the key survives an app update and does not appear in logcat.
 
 ## B-49 · Easier-to-read dictionary articles
 
@@ -416,27 +345,6 @@ published from the desktop until then (from 0.6.2 on) are removed (PM decision 2
 **Done when.** A release on GitHub was built by the workflow, `gh attestation verify
 <apk> -R SergeevPavel/HintReader` succeeds for its APK, and that APK installed over the
 previous release on the tablet keeps the library.
-
-## B-61 · Explain a word in its sentence with AI
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
-- **Origin:** PM request, M7 planning, 2026-11-29
-
-**Problem.** The dictionary gives every sense of a word but not the one meant in the
-sentence, and nothing at all for words it lacks (names, slang, invented words, ~4 % of
-distinct words): those show "No translation found".
-
-**Proposal.** An "Explain with AI" action in the dictionary sheet, shown when the reader has
-set up a model (B-47), most visible when no article was found. It sends the pressed word with
-its sentence (and the book's title and author) to the model and shows, in the sheet, a short
-Russian translation of the word as used in that sentence and an explanation of its meaning
-there (idiom, phrasal verb, irony, archaism). The answer is cached and saved with the word in
-the history (B-42). Builds on the B-47 client; the sentence comes from the same context
-extraction as B-42.
-
-**Done when.** On the tablet, with a key set up, a press on a word with no article and on a
-word with many senses each shows a translation and explanation that fit the sentence; without
-a key the action is not shown; an error (no network, limit hit) shows a clear message.
 
 ## B-62 · Keep the pressed word highlighted while the book finishes paginating
 
