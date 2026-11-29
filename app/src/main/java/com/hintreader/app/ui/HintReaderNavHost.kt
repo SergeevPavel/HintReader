@@ -8,6 +8,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.hintreader.app.ui.about.AboutScreen
+import com.hintreader.app.ui.about.Credit
+import com.hintreader.app.ui.about.LicenceScreen
 import com.hintreader.app.ui.library.BookDetailsScreen
 import com.hintreader.app.ui.library.LibraryScreen
 import com.hintreader.app.ui.reader.ReaderScreen
@@ -18,6 +21,9 @@ object Routes {
     const val READER = "reader/{bookId}"
     const val SETTINGS = "settings"
     const val DETAILS = "details/{bookId}"
+    const val ABOUT = "about"
+    const val LICENCE = "licence/{creditId}"
+    fun licence(credit: Credit) = "licence/${credit.id}"
     fun reader(bookId: Long) = "reader/$bookId"
     fun details(bookId: Long) = "details/$bookId"
 }
@@ -76,7 +82,14 @@ fun HintReaderNavHost(
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { nav.popBackStack() })
+            SettingsScreen(onBack = { nav.popBackStack() }, onAbout = { nav.navigate(Routes.ABOUT) })
+        }
+        composable(Routes.ABOUT) {
+            AboutScreen(onBack = { nav.popBackStack() }, onCredit = { nav.navigate(Routes.licence(it)) })
+        }
+        composable(Routes.LICENCE) { entry ->
+            val credit = Credit.byId(entry.arguments?.getString("creditId"))
+            if (credit == null) LaunchedEffect(Unit) { nav.popBackStack() } else LicenceScreen(credit, onBack = { nav.popBackStack() })
         }
     }
 }

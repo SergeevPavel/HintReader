@@ -1,8 +1,8 @@
 package com.hintreader.app.ui.settings
 
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +42,7 @@ import com.hintreader.app.R
 import com.hintreader.app.settings.Settings
 import com.hintreader.app.settings.TextSettings
 import com.hintreader.app.settings.ThemeMode
+import com.hintreader.app.ui.about.rememberAppVersion
 import com.hintreader.app.ui.reader.readerColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +78,7 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 /** Settings (B-12, B-14). Changes apply at once to the whole app and are kept across restarts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
     Scaffold(
@@ -108,30 +111,31 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Preview(currentText)
-            AppVersion()
+            AboutRow(onAbout)
         }
     }
 }
 
-/** "Version 0.2.0": which build is installed; the dictionaries' credits and licences. */
+/** "About HintReader ›" with the installed version under it: opens the About screen. */
 @Composable
-private fun AppVersion() {
-    val context = LocalContext.current
-    val version = remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
-    } ?: return
-    Text(
-        stringResource(R.string.settings_version, version),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 32.dp),
-    )
-    Text(
-        stringResource(R.string.settings_dictionary_credits),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp).widthIn(max = 640.dp),
-    )
+private fun AboutRow(onAbout: () -> Unit) {
+    Row(
+        Modifier.padding(top = 24.dp, bottom = 8.dp).widthIn(max = 640.dp).fillMaxWidth()
+            .clickable(onClick = onAbout).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.bodyLarge)
+            rememberAppVersion()?.let {
+                Text(
+                    stringResource(R.string.settings_version, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** A sample paragraph in the reading colours, font and size. */

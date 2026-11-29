@@ -35,7 +35,7 @@ IDs are never reused. **Next free ID: B-60.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-56 | Licence the code and credit the bundled data | tech debt | done | — |
-| B-57 | About screen with the licence and credits | feature | planned | — |
+| B-57 | About screen with the licence and credits | feature | done | — |
 | B-58 | A README for visitors of the public repo | improvement | planned | — |
 | B-59 | Keep the PM's own books and devices out of the public docs | tech debt | planned | — |
 
@@ -418,7 +418,7 @@ are shipped in the app's assets.
 
 ## B-57 · About screen with the licence and credits
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M6
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M6
 - **Origin:** PM decision (credits in an About section), 2026-11-29
 
 **Problem.** CC BY-SA and the GPL require the credits and licences to reach the people who use
