@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-60.**
+IDs are never reused. **Next free ID: B-61.**
 
 ## Index
 
@@ -38,6 +38,7 @@ IDs are never reused. **Next free ID: B-60.**
 | B-57 | About screen with the licence and credits | feature | done | — |
 | B-58 | A README for visitors of the public repo | improvement | done | — |
 | B-59 | Keep the PM's own books and devices out of the public docs | tech debt | done | — |
+| B-60 | Publish releases from GitHub Actions with build provenance | improvement | open | — |
 
 ---
 
@@ -463,4 +464,25 @@ rewrite the git history is a separate PM decision (M6 doc).
 
 **Done when.** `git grep` finds no reading progress or library lists of the PM's books in the
 current files (the M3 test book chosen by the PM stays, PM decision 2026-11-29).
+
+## B-60 · Publish releases from GitHub Actions with build provenance
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM request (CI publishing, after M6), 2026-11-29
+
+**Problem.** A release APK built on the developer's desktop cannot show that it was built
+from the published sources: a visitor has to trust it.
+
+**Proposal.** A workflow on a pushed `v*` tag, in a GitHub environment that needs the owner's
+approval and holds the signing key as secrets: build and sign the release APK, record a build
+provenance attestation (`actions/attest-build-provenance`; free for public repos), and create
+a *draft* release with the APK and its SHA-256. The draft's APK is installed on the tablet
+with the usual release checks, then the draft is published, so the tested, attested and
+downloaded APKs are the same file. Same signing key as the PM's installs (a separate key would
+stop the PM's devices from updating from GitHub); third-party actions pinned; uploading the
+key to GitHub needs the PM's explicit approval. Steps go into RELEASE.md.
+
+**Done when.** A release on GitHub was built by the workflow, `gh attestation verify
+<apk> -R SergeevPavel/HintReader` succeeds for its APK, and that APK installed over the
+previous release on the tablet keeps the library.
 
