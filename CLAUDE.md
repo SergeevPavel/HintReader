@@ -31,12 +31,13 @@
 Product references and similar apps are not named in the repo; Claude keeps them in its project memory.
 
 ## Documentation
-- Docs outside `docs/milestones/` (README, ARCHITECTURE, DEVICE_TESTING, RELEASE, EMULATOR,
+- Docs outside `docs/milestones/` (README, ARCHITECTURE, DICTIONARY, DEVICE_TESTING, RELEASE, EMULATOR,
   BACKLOG, this file) describe the **current state**: what is and why, not how it got there —
   no task numbers, dates of past decisions, "first version", "since M<n>". History lives in the
   milestone docs and in git.
 - One place per fact; other docs link to it. Owners: technical decisions and pitfalls →
-  ARCHITECTURE; device, test loop, test data → DEVICE_TESTING; the two apps, versions, signing,
+  ARCHITECTURE (the dictionary's → DICTIONARY); device, test loop, test data → DEVICE_TESTING;
+  emulators, README screenshots → EMULATOR; the two apps, versions, signing,
   releases → RELEASE; licences and credits of bundled components → THIRD_PARTY_NOTICES; scope,
   product decisions, task history → milestone docs.
 

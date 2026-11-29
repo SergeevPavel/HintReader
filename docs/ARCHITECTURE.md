@@ -45,7 +45,7 @@ Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler`
 
 Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) →
 `ReaderViewModel` → `WordLookup.lookup` (normaliser candidates → dictionary articles as
-`ArticleText`) → `DictionarySheet`.
+`ArticleText`) → `DictionarySheet`. The dictionary side: [DICTIONARY.md](DICTIONARY.md).
 
 ## Decisions
 
@@ -60,7 +60,7 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Settings | Jetpack DataStore (preferences), one `Settings` class exposing flows; theme = Light / Dark / System (default). `MainActivity` reads the theme before the first frame, provides `LocalDarkTheme` and sets the system bar style from it | No Play services needed; reading the tiny file synchronously once avoids a flash of the wrong theme; screens and the reader's page colours follow the app theme, not the device's |
 | Release build | `release`: R8 + resource shrinking, not debuggable, version `0.<milestone>.<patch>` shown in Settings and About (from `PackageInfo`; BuildConfig is off). Signed with a key kept outside the repo; process, versions and signing: [RELEASE.md](RELEASE.md) | No store publishing; the release opens a book ~2× faster than a debug build |
 | Licence | Code and docs GPL-3.0-or-later ([LICENSE](../LICENSE)); bundled data, fonts and libraries keep their own licences, listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). The licence texts the app must show are in `assets/licences` (GPL 3.0, GPL 2.0, CC BY-SA 4.0, Apache 2.0) and `assets/fonts` (OFL) | Copyleft keeps forks open; the GPL-2.0-only dictionary stays a separate work read as data, so it does not restrict the code's licence; the texts ship offline because the licences require them to reach the user |
-| Development app | The `debug` build is "HintReader Dev": `applicationIdSuffix .dev`, `versionNameSuffix -dev`, its own label and icon ground (`app/src/debug/res`), its own data | Development and tests never touch the PM's library |
+| Development app | The `debug` build is a separate app, HintReader Dev (`applicationIdSuffix .dev`, own label, icon and data); what differs from HintReader: [RELEASE.md](RELEASE.md#two-apps) | Development and tests never touch the PM's library |
 | Database | Room. The release app migrates every schema change (`MIGRATION_1_2`, `MIGRATION_2_3`); schemas are exported to `app/schemas/` for migration tests. A debuggable app adds `fallbackToDestructiveMigration(dropAllTables = true)` (detected at runtime via `FLAG_DEBUGGABLE`), which also covers downgrades | The PM's library must survive updates; the dev app may lose its test library. `fallbackToDestructiveMigrationOnDowngrade` must not be added: it switches "migration required" back on |
 | App icon | Adaptive icon as vector drawables only (`mipmap-anydpi-v26`, minSdk 26: no PNG fallbacks): background, foreground (book lifted 2.5 units for optical centring) and a monochrome layer for themed icons where each page is one even-odd path with its lines as holes (shapes drawn in transparent paint over opaque ones would not cut) | Sharp at every size and density; themed icons keep the text lines visible |
 | Opening a book by id | `MainActivity` (singleTop) accepts `--el bookId <id>`; the reader records `lastOpenedAt` itself | Device tests open books without tapping list rows; any entry point updates the library order |
@@ -83,18 +83,8 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 
 ### Dictionary
 
-| Area | Decision | Why |
-|---|---|---|
-| Boundaries | The app sees only `WordLookup.lookup(word) → LookupResult` (entries with headword, how the word led there, `ArticleText`, source name; plus a trace of the forms tried). `DictionaryLookup` combines a `WordNormalizer` (language) with `Dictionary`s (sources, in order of preference); `Dictionary` and the forms table read a `DictionaryStore` (storage). `AppContainer` wires `BundledWordLookup` | The dictionary and the normalisation can be improved or replaced (another source, better rules) without touching the UI (PM) |
-| Sources | Articles: V. K. Mueller's English–Russian dictionary, 7th edition (mueller-dict 3.1.1, GPL-2.0; 53.7k headwords incl. abbreviations, names, places). Word forms: English Wiktionary via kaikki.org (CC BY-SA 4.0), only pairs whose lemma is a Mueller headword (~102k). Credits in Settings → About | The only complete open English–Russian dictionary found; Wiktionary has the most complete inflection data |
-| Article model | `ArticleText`: paragraphs (indent level) of styled runs (plain, marker, transcription, label). The file stores each source's raw markup; `MuellerFormatter` converts at lookup time. A paragraph opening a homonym or numbered part of speech carries its part of speech (first label `_n.`, `_v.`, `_a.`, `_adv.`), the forms it lists ("2. _v. (led)") and whether its homonym is obsolete, archaic, poetic or dialect | The UI renders one model for any source; better formatting never needs a data rebuild |
-| Words | `Words`: letters with inner apostrophes and hyphens (*I'll*, *well-made*), soft hyphens ignored, a trailing apostrophe kept for the normaliser (*goin'*). One definition for the word under the finger and for corpus measurements | What the reader presses and what is measured are the same thing |
-| Normalisation | `EnglishNormalizer` candidates: **exact** (cleaned word, lowercase, with a leading apostrophe: *'tis*); **known** (forms table; possessives; contractions from a closed table — *don't* → *do*, *I'll* → *I*, *'ll*, *will*; a dropped g *goin'*; dialect *a-going*); **guess** (suffix rules for inflections and derivations: *-ies*, *-ed*, *-ing*, doubled consonants, *-ly*, *-ically*, *-ness*, British *-ise* → *-ize*; never for hyphenated words); **parts** of a compound (*innocent-looking* → *innocent*, *look*) | Measured on the corpus: 96.2 % of distinct words of 10 classics, 95.2 % of Lord of the Rings; the misses are dialect and invented words |
-| Lookup policy | Every exact or known candidate with an article is shown (*went*: "went", then "go"), at most 3 headwords; a guess only when nothing else matched (the first with an article); compound parts only when the whole word has no article. An all-capital headword (*IS*) is shown for an ordinary word only when nothing else has that key. A form whose lemma has one part of speech in the forms table opens the lemma's article at that block (`DictEntry.focus`): the block listing the form (*led*: lead II), else the only one outside uncommon homonyms (*tired*: tire III); none when several remain (*peering*: peer I or II) or when the article starts with it (*went*: go). `DictionarySheet` marks it with a bar and, unless it is already in view at half height, scrolls it to the top; a short article gets empty space after it so it can scroll that far, and the sheet stays at half height so the pressed word stays visible above it | Showing the word's own entry and its lemma covers ambiguous forms (*left*, *found*) without guessing which is meant |
-| Forms table | Wiktionary form → lemma pairs whose lemma is a Mueller headword, of ≥ 2 letters and without an apostrophe; no abbreviation-type links; a form that is a headword itself keeps only inflection links (*left* → *leave*, *better* → *good*, not *better* → *bettor*); when its article names some of its lemmas, only those, plus a verb if none of them is one (*does* → *do*, not *doe*; *leaves* → *leaf* and *leave*); pairs tagged archaic / obsolete / dialectal / nonstandard are marked uncommon and used only for words with no common reading (*went* → *go*, not *wend*); each pair keeps the parts of speech (noun, verb, adjective, adverb) of the Wiktionary entries that list it as an inflection (*minutest* → *minute*: adjective; *minutes*: noun, verb) | Wiktionary links every variant spelling and letter plural (*is* = plural of *i*); unfiltered they put wrong articles next to common words |
-| Dictionary file | One SQLite file (format in `DictionaryFile`): articles raw-deflated, `headword` and `form` tables `WITHOUT ROWID`; 12.7 MB, +8.2 MB in the APK. Articles are keyed by their real headword (lowercase); a word without an exact match is tried without its punctuation (*bles-sed*, split in the book, → *blessed*), then against headwords without theirs (*pocketbook* → *pocket-book*, *phd* → *Ph.D.*), so *hell* never shows *he'll*. Built deterministically by `:dictbuilder` (~30 s) and committed as `app/src/main/assets/dict/en-ru-<version>.db`; the version (in `scripts/build-dictionary.sh`) is bumped on any data or format change | Android's own SQLite: no new app dependency; rebuilding needs a 530 MB download, so the result is committed |
-| Dictionary licences | The file holds data under two licences in separate tables: `article` and `headword` from Mueller (GPL-2.0-only), `form` from Wiktionary (CC BY-SA 4.0). It is data the app reads, not part of the program; credited in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and in the app | Each table has exactly one licence, so one file is as clear as two; splitting it would add a second copy step and store for nothing |
-| Installing the file | SQLite cannot open a file inside the APK: on first use `BundledWordLookup` copies the asset to `filesDir/dict/` (60 ms on the tablet), again when the app was updated after the copy, and deletes other versions. Lookups take ~4 ms on the tablet | Development builds change the data without a new version; nothing to compare but the install time |
+The reader sees only `WordLookup` from `:dict`; the dictionary's sources, file format,
+normalisation and lookup rules are in [DICTIONARY.md](DICTIONARY.md).
 
 ### Layout and pagination
 
@@ -109,8 +99,25 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Pagination | Line-by-line page filling; collapsed block spacing; titles kept with the next lines; no orphans/widows; images shrink to ≥ 50 % to fit the page rest | Book-like pages |
 | Pagination memory | Pages store only slices (block, line range, position); layouts rebuilt on demand by `PageRenderer` (LRU cache) | Large books stay light in memory |
 | Pagination speed | Phase 1: all text blocks laid out on 2 threads, keeping only `LineMetrics`; phase 2: page breaking per segment (split at forced breaks) in parallel | Android 10's text engine serialises layout internally: 2 threads are fastest on the tablet. ~0.6 M chars in ~2 s |
-| Opening a book | 0. A saved pagination for this book and key → complete at once. Otherwise: 1. `Paginator.pagesFrom(anchor)`: a few pages forward from the reading position (~30–100 ms), shown at once (`Ready.complete = false`: no page numbers or TOC; the footer and bottom bar show a progress ring of steps 2–3, from `Paginator`'s `onProgress`: share of text laid out, weighted by length, 98 % of the time, then page breaking); 2. `paginateSegmentOf(anchor)`: the exact pages of the current segment (usually a chapter) are put in front, so turning back works; 3. the full pagination, reusing the segment's layout; then saved. Back turns before the known pages are queued; partial pages are extended ahead while reading forward | Page breaking looks only forward and every page starts from the same state, so partial pages equal the full pagination's pages (device tests). Segments can be 0.5 M chars (Dead Souls), hence forward pages first |
 | Pagination cache | `filesDir/pagination/<book sha256>/<key digest>.bin`: all slices of all pages (~0.4 MB for 1076 pages); key = geometry + text settings + app install (version code + install time) + `Build.FINGERPRINT`; at most 4 per book (most recently used); validated against the book on load; deleted with the book | Any app install or OS update empties it, so code changes or new system fonts never meet a stale pagination; reading it takes ~20–40 ms |
+
+#### Opening a book
+
+0. A saved pagination for this book and key: complete at once. Otherwise:
+1. `Paginator.pagesFrom(anchor)`: a few pages forward from the reading position (~30–100 ms),
+   shown at once. `Ready.complete = false`: no page numbers or TOC yet; the footer and bottom
+   bar show a progress ring of steps 2–3 (`Paginator`'s `onProgress`: share of text laid out,
+   weighted by length, 98 % of the time, then page breaking).
+2. `paginateSegmentOf(anchor)`: the exact pages of the current segment (usually a chapter) are
+   put in front, so turning back works.
+3. The full pagination, reusing the segment's layout; then saved.
+
+Back turns before the known pages are queued; partial pages are extended ahead while reading
+forward.
+
+*Why:* page breaking looks only forward and every page starts from the same state, so partial
+pages equal the full pagination's pages (device tests). Segments can be 0.5 M chars (Dead
+Souls), hence forward pages first.
 
 ### Positions and storage
 
@@ -127,18 +134,74 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Area | Decision | Why |
 |---|---|---|
 | Visual reference | Two reference apps chosen by the PM: one for behaviour and default styles, one for the look (looser line spacing, 0.5 em between paragraphs, soft colours) | Product decision |
-| Reader screen | Page geometry from the page area: side margins `sideMargin` (16 dp on phones, narrower than 600 dp; 40 dp otherwise; on wide screens the column is at most 36 em, centred), footer 40 dp; the page area keeps out of the display cutout (`WindowInsets.displayCutout`); reading colours `#9E9E9E` on `#232323` (dark, 5.9:1) / `#4A3F33` on `#F2E7D3` (light sepia, 8.4:1), chosen by the PM on the tablet, following the app theme (`LocalDarkTheme`); system bars hidden, top bar overlaid (no re-pagination on toggle) | Full-screen reading; page size stable while reading; ~70 characters per line at most; no text under a camera hole |
 | Reading text settings | Font size (14–28 sp steps, default 18) and font (`serif`, `sans`, `literata`, `pt-serif`) in `Settings`; part of `PageGeometry`, so of the pagination cache key. In the reader, ⚙ opens a bottom sheet without scrim over the page, which re-paginates at once; the full Settings screen shows a preview | The effect is seen on the real page while choosing |
-| Slide page turn | A pager (`PageSlider`): one continuous position `scroll` in pages is the single source of truth for the screen; page `i` sits at `(i − scroll) × width` in its own layer, and the pages around `round(scroll)` are composed. A drag moves it (`dragScroll`; rubber band past the first/last page); a release picks a whole page (`settlePage`: a fling > 300 dp/s or a drag past 15 % of the width, measured on this gesture, turns one page from the start page) and animates there with a critically damped spring started at the finger's velocity (~0.3 s). A drag during a settle takes over the position (the start page is the settle's target). The view model is told the target page at release (`showPage`: footer, saved position, pages kept ready ahead); index changes it did not cause are applied during composition before drawing: jumps snap, re-pagination keeps the shown page in place and slides on to the reader's page. Layers are positioned from the measured width at placement (`placeWithLayer`) | Deriving the screen from several sources (an offset, a base page and the view model's lagging index) drops swipes, blinks and jumps back; with one position fast flicking never loses a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages per frame |
 | Reader bottom bar | Shown with the top bar: chapter, a `Slider` over all pages (page = round(fraction × (N−1))), `X / N` opening "Go to page"; while dragging, the chapter line and `X / N` show the target (no popup), the jump happens on release (`goToPage`, saves the position); disabled until the whole book is paginated; the bar's `Surface` keeps touches from the page (no manual consuming, see pitfalls) | One jump per drag |
 | Table of contents | Left `ModalNavigationDrawer` opened only by ☰ (gestures disabled: they would conflict with page swipes); top-level entries; page = `Pagination.pageOfBlock` (robust to dropped spacers); current chapter = chapter of the page's first line, like the footer | No conflict with swipes |
 | Footnote popups | A tap is first tested against note marks (`PageRenderer.noteAt`: each mark's box enlarged by 20 dp, nearest wins), then the middle third toggles the bars. `StyledBook.note(href)`: blocks from the link target to the next anchored block (FB2 note sections and recovered plain-text notes alike), shown in a modal bottom sheet (half height, expandable, scrollable) in the reading font | Marks are tiny superscripts; one lookup serves both kinds of notes |
-| Word translation | A long press on the page (`detectTapGestures.onLongPress`, after the note-mark test) → `PageRenderer.wordAt`: the line under the finger, the character whose *drawn* box contains the point (4 dp slop), the word around it by `Words`. The view model looks it up off the main thread (`WordLookup`); `DictionarySheet` (modal bottom sheet like the footnote sheet, reading font, transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and "No translation found" when there is no entry. The word is highlighted in translucent amber (`ReaderColors.highlight`) on an overlay over the shown page until the sheet closes; the box spans the font's ascent to descent (not the line slot with its spacing) and follows justification, including spaces Android draws narrower on lines the line breaker overfilled by a few px. When the word's line would be under the sheet, the page area moves up (a `graphicsLayer` translation, `wordShift`) to keep the line 16 dp above the sheet's top, followed while the sheet slides in and out; an expanded sheet counts as half height, so the page never runs off. Back always closes the sheet. Debuggable builds add "Lookup details" (the forms tried). The dictionary is opened in the background when the app starts | The reader knows neither the dictionary nor the language rules (interfaces in `:dict`); a page turn is impossible under the modal sheet, so the overlay needs no page tracking. Moving the page rather than opening the sheet lower: Material's sheet rests only at half height or at its content's height, and a sheet low enough for a word in the bottom third would be too small to read (tried on the tablet and a phone) |
 | Keep screen on | `KeepScreenOn` in the reader sets `View.keepScreenOn` and clears it 10 min after the last touch (`ReaderIdleLimit`); touches are observed on the reader's root in the `Initial` pass without consuming them (`onAnyTouch`); cleared when the reader leaves composition | The window flag, not a wake lock: no permission, and it ends with the window. Touches inside bottom sheets (separate windows) do not restart the limit; a page turn does |
 | Open from other apps | `MainActivity` takes `VIEW` (content URIs) and `SEND` for the FB2 MIME types plus `application/zip` and `application/octet-stream` (file managers and messengers rarely know FB2: the tablet's file manager sends `.fb2` as `*/*`). The navigation host pops back to the library, which imports the file (`LibraryViewModel.open`: a duplicate is found by hash) and opens the book; a file that is not FB2 gets the usual message. The import reads the stream at once, while the activity's URI grant is valid | One import path for the picker and other apps; generic types are needed to be offered at all |
 | Book details | Long-press on a library row: a menu (Details / Delete) at the row's text; the row is highlighted while it is open. The details screen shows the row's data live from Room (progress; leaves when the book is deleted) plus `BookDetails` read from the stored file's `<description>` when the screen opens (annotation as plain paragraphs, genre codes → English names, language code → English name, translators, `publish-info` publisher/year). Read opens the reader over the library (Back → library) | Nothing new to store or migrate; the description is cheap to read on demand |
 | About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; nothing else in the app goes online | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
 | UI language | English only, including dates and sizes, whatever the device language | Product decision |
+
+#### Reader screen
+
+- Page geometry from the page area: side margins `sideMargin` (16 dp on phones, narrower than
+  600 dp; 40 dp otherwise); on wide screens the column is at most 36 em, centred; footer 40 dp.
+- The page area keeps out of the display cutout (`WindowInsets.displayCutout`).
+- Reading colours, chosen by the PM on the tablet, follow the app theme (`LocalDarkTheme`):
+  `#9E9E9E` on `#232323` (dark, 5.9:1), `#4A3F33` on `#F2E7D3` (light sepia, 8.4:1).
+- System bars hidden; the top bar is overlaid (no re-pagination on toggle).
+
+*Why:* full-screen reading; page size stable while reading; ~70 characters per line at most;
+no text under a camera hole.
+
+#### Slide page turn
+
+- A pager (`PageSlider`): one continuous position `scroll` in pages is the single source of
+  truth for the screen. Page `i` sits at `(i − scroll) × width` in its own layer; the pages
+  around `round(scroll)` are composed. Layers are positioned from the measured width at
+  placement (`placeWithLayer`).
+- A drag moves it (`dragScroll`; rubber band past the first/last page). A release picks a whole
+  page (`settlePage`: a fling > 300 dp/s or a drag past 15 % of the width, measured on this
+  gesture, turns one page from the start page) and animates there with a critically damped
+  spring started at the finger's velocity (~0.3 s). A drag during a settle takes over the
+  position (the start page is the settle's target).
+- The view model is told the target page at release (`showPage`: footer, saved position, pages
+  kept ready ahead). Index changes it did not cause are applied during composition before
+  drawing: jumps snap; re-pagination keeps the shown page in place and slides on to the
+  reader's page.
+
+*Why:* deriving the screen from several sources (an offset, a base page and the view model's
+lagging index) drops swipes, blinks and jumps back; with one position fast flicking never loses
+a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages per frame.
+
+#### Word translation
+
+- **Finding the word:** a long press on the page (`detectTapGestures.onLongPress`, after the
+  note-mark test) → `PageRenderer.wordAt`: the line under the finger, the character whose
+  *drawn* box contains the point (4 dp slop), the word around it by `Words`.
+- **Lookup:** the view model looks it up off the main thread (`WordLookup`, see
+  [DICTIONARY.md](DICTIONARY.md)). The dictionary is opened in the background when the app
+  starts.
+- **Sheet:** `DictionarySheet` (a modal bottom sheet like the footnote sheet, reading font,
+  transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
+  "No translation found" when there is no entry. Back always closes it. Debuggable builds add
+  "Lookup details" (the forms tried).
+- **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
+  until the sheet closes. The box spans the font's ascent to descent (not the line slot with
+  its spacing) and follows justification, including spaces Android draws narrower on lines the
+  line breaker overfilled by a few px.
+- **Keeping the word visible:** when the word's line would be under the sheet, the page area
+  moves up (a `graphicsLayer` translation, `wordShift`) to keep the line 16 dp above the
+  sheet's top, following the sheet as it slides in and out; an expanded sheet counts as half
+  height, so the page never runs off.
+
+*Why:* the reader knows neither the dictionary nor the language rules (interfaces in `:dict`);
+a page turn is impossible under the modal sheet, so the overlay needs no page tracking. The page
+moves rather than the sheet opening lower: Material's sheet rests only at half height or at its
+content's height, and a sheet low enough for a word in the bottom third would be too small to
+read (tried on the tablet and a phone).
 
 ## Implementation pitfalls
 
@@ -193,8 +256,6 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
   `kotlin.directories`, not `java` — otherwise they are silently not compiled. In a plain
   Kotlin/JVM module (`:dict`) use `kotlin { sourceSets.getByName("test").kotlin.srcDir(...) }`;
   `sourceSets.test { kotlin.srcDir(...) }` is silently ignored too.
-- **DICT index words** (Mueller's `.index`) have case and punctuation stripped: *he'll* is
-  filed as "hell", *pocket-book* as "pocketbook". The real headword is the article's first line.
 - **Huawei:** may block broadcasts to the app ("targets O+, restricted") — debug hooks use an
   invisible activity instead of a receiver.
 

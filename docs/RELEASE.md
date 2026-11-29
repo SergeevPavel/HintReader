@@ -10,7 +10,7 @@ with. Day-to-day development happens in a separate app, **HintReader Dev**.
 | Build | `release`: R8 + resource shrinking, not debuggable | `debug` |
 | Application id | `com.hintreader.app` | `com.hintreader.app.dev` |
 | Version | `0.<milestone>.<patch>` | the same + `-dev` (both shown in Settings) |
-| Icon | brown ground | the same book on a slate-blue ground |
+| Icon, label | brown ground | the same book on a slate-blue ground, label "HintReader Dev" (`app/src/debug/res`) |
 | Library | **the PM's books**: must survive every update | test books only (`br_*`, corpus) |
 | Database | every schema change has a migration | may be dropped: a missing migration or an older build after a newer one starts with an empty library |
 | Installed by | `scripts/device.sh release` (this document) | `scripts/device.sh install` / `instrumented` (any time) |

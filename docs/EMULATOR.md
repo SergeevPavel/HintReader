@@ -1,9 +1,18 @@
-# Emulator setup
+# Emulators
 
-Optional, secondary target — the primary test device is the real tablet (see [DEVICE_TESTING.md](DEVICE_TESTING.md)).
-The emulator is noticeably slower. Configuration: 10" tablet, portrait, 1600×2560 @ 320 dpi, API 37.
+Optional, secondary targets: the primary test device is the real tablet (see
+[DEVICE_TESTING.md](DEVICE_TESTING.md)). Emulators are slower; they cover other Android
+versions and screen sizes, and the README screenshots.
 
-## Create the AVD
+| AVD | Android | Screen | Used for |
+|---|---|---|---|
+| `HintReader_Tablet_10` | 17 (API 37) | 1600×2560 @ 320 dpi, 10" tablet | Tablet checks without the real tablet; README tablet screenshots |
+| `Medium_Phone_API_37.0` | 17 | phone | Phone smoke checks |
+| `HintReader_Phone_API33` | 13 | 1080×2400 @ 480 dpi, camera cutout | Phone checks on an older system (as the PM's realme 8), cutout and window changes; README phone screenshots |
+
+## Tablet emulator
+
+### Create the AVD
 
 One-time setup — create the AVD `HintReader_Tablet_10` (1600×2560, 320 dpi, API 37):
 ```
@@ -14,7 +23,7 @@ The script needs the `android-37.0 / google_apis_playstore / x86_64` system imag
 "Show Package Details" → Android 37 → "Google Play Intel x86_64 Atom System Image").
 Alternatively, create it in Android Studio's Device Manager: *Medium Tablet*, API 37, portrait.
 
-## Start
+### Start
 
 Start the emulator in interactive mode (with a window you can click and swipe in):
 ```
@@ -25,7 +34,7 @@ Headless runs (`-no-window`): restoring the saved snapshot can leave the device 
 start with `-no-snapshot-load` (boot ~1 min); the app's data may then be gone.
 You can also start it from Android Studio → Device Manager → ▶.
 
-## Install and run the app
+### Install and run the app
 
 Install and launch HintReader Dev once the emulator has booted:
 ```
@@ -85,3 +94,20 @@ Sizes used in QA: small phone 720×1280 @ 320, large phone 1440×3120 @ 560, 7" 
 1200×1920 @ 240, foldable inner screen 1840×2208 @ 420. Changing the size re-paginates the
 open book (a new geometry).
 
+## README screenshots
+
+The images in `docs/images/` are emulator screenshots in device frames, never taken on the
+baseline tablet (its library and status bar are personal).
+- Books: copies of the Gutenberg corpus books with their covers embedded (cover images from
+  the Gutenberg mirror, `<id>/<id>-h/images/cover.jpg`), named `br_show_*.fb2`, kept outside
+  the repo; imported with `scripts/device.sh import` into a cleared HintReader Dev.
+- Phone: the Android 13 emulator with `adb shell wm size 1080x2424` (the Pixel 9 frame's
+  screen) and gesture navigation (`cmd overlay enable
+  com.android.internal.systemui.navbar.gestural`). Tablet: the tablet emulator as is
+  (1600×2560, the Pixel Tablet frame's screen turned to portrait).
+- Clean status bar: System UI demo mode (`settings put global sysui_demo_allowed 1`, then
+  `am broadcast -a com.android.systemui.demo -e command enter`, `clock -e hhmm 1000`,
+  `notifications -e visible false`, …).
+- Framing: `scripts/frame-screenshots.py <shots> docs/images` with Android Studio's device
+  art; it expects `phone-word`, `tablet-word` (hero), `phone-library`, `tablet-cover`,
+  `phone-page`.

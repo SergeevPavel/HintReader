@@ -86,8 +86,9 @@ milestone's plan, product decisions and QA report are in [docs/milestones/](docs
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Working agreements: roles, milestones, workflow, git |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, components, technical decisions, pitfalls |
-| [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Test device, its setup, the test loop (`scripts/device.sh`), README screenshots |
+| [docs/DICTIONARY.md](docs/DICTIONARY.md) | The dictionary: sources, file, normalisation, lookup rules |
+| [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Test device, its setup, the test loop (`scripts/device.sh`), test data |
 | [docs/RELEASE.md](docs/RELEASE.md) | The two apps, versions, signing, database changes, release steps |
-| [docs/EMULATOR.md](docs/EMULATOR.md) | Optional emulators (tablet, phone) |
+| [docs/EMULATOR.md](docs/EMULATOR.md) | Optional emulators (tablet, phones) and the README screenshots |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Work not done yet (index + one section per item) |
 | [docs/milestones/](docs/milestones/) | One plan (`M<n>.md`) and QA report (`M<n>-QA.md`) per milestone |

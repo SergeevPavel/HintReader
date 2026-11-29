@@ -4,7 +4,7 @@
 Frames are Android Studio's device art (Apache 2.0), the ones its "Frame screenshot" uses:
 Pixel 9 for the phone (screen 1080x2424) and Pixel Tablet turned to portrait (1600x2560).
 Screenshots must have exactly these sizes: take them on the emulators as described in
-docs/DEVICE_TESTING.md (README screenshots).
+docs/EMULATOR.md (README screenshots).
 
 Needs Pillow (e.g. `python3 -m venv /tmp/v && /tmp/v/bin/pip install pillow`).
 Usage: frame-screenshots.py <dir with phone-*.png and tablet-*.png> <output dir>

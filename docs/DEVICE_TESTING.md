@@ -28,12 +28,10 @@ installed via ADB* in Developer options.
   never send input to the lock screen. Instrumented tests still run on a locked tablet.
 - Nobody uses the tablet during a run — the script taps and swipes on it, and `start` brings
   the app to the front.
-- **Two apps:** development and all tests use **HintReader Dev**
-  (`com.hintreader.app.dev`, the debug build, slate-blue icon); `scripts/device.sh` targets it.
-  The PM reads in **HintReader** (`com.hintreader.app`, the release build), which is only
-  installed by the [release process](RELEASE.md) — never install debug builds over it, never
-  uninstall it, and never touch its library. Installing or restarting the dev app does not
-  affect it.
+- **Two apps:** development and all tests use **HintReader Dev** (`com.hintreader.app.dev`),
+  which `scripts/device.sh` targets. The PM's **HintReader** is never installed over with a debug
+  build, never uninstalled and its library never touched; only the release process installs it.
+  How the two differ: [RELEASE.md](RELEASE.md#two-apps).
 
 ## The loop
 
@@ -159,24 +157,6 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   dictionary's `EnglishCorpusTest`, which prints coverage, samples of each normalisation rule
   and the most frequent misses) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
-
-## README screenshots
-
-The images in `docs/images/` are emulator screenshots in device frames, never taken on the
-baseline tablet (its library and status bar are personal).
-- Books: copies of the Gutenberg corpus books with their covers embedded (cover images from
-  the Gutenberg mirror, `<id>/<id>-h/images/cover.jpg`), named `br_show_*.fb2`, kept outside
-  the repo; imported with `scripts/device.sh import` into a cleared HintReader Dev.
-- Phone: the Android 13 emulator with `adb shell wm size 1080x2424` (the Pixel 9 frame's
-  screen) and gesture navigation (`cmd overlay enable
-  com.android.internal.systemui.navbar.gestural`). Tablet: the tablet emulator as is
-  (1600×2560, the Pixel Tablet frame's screen turned to portrait).
-- Clean status bar: System UI demo mode (`settings put global sysui_demo_allowed 1`, then
-  `am broadcast -a com.android.systemui.demo -e command enter`, `clock -e hhmm 1000`,
-  `notifications -e visible false`, …).
-- Framing: `scripts/frame-screenshots.py <shots> docs/images` with Android Studio's device
-  art; it expects `phone-word`, `tablet-word` (hero), `phone-library`, `tablet-cover`,
-  `phone-page`.
 
 ## Working with the app's library on the tablet
 
