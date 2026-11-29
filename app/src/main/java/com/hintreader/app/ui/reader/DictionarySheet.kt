@@ -153,9 +153,16 @@ internal fun DictionarySheet(
         var tail by remember(result) { mutableStateOf(0.dp) }
         val windowHeight = LocalWindowInfo.current.containerSize.height
         val screenHeight = with(density) { windowHeight.toDp() }
+        // Scrolled to the focused block once, when the article opens: an answer to "Explain"
+        // appearing above it later moves the block, and following it would hide the answer.
+        var focusShown by remember(result) { mutableStateOf(false) }
+        // A saved answer (a history row) is what the reader came back for: no scroll then.
+        val answeredAtOpen = remember(result) { explain is ExplainState.Answered }
         LaunchedEffect(focusTop, focusBottom) {
+            if (focusShown || answeredAtOpen) return@LaunchedEffect
             val top = focusTop ?: return@LaunchedEffect
             val bottom = focusBottom ?: return@LaunchedEffect
+            focusShown = true
             // Already in view at half height (a short article): no scroll, the headword stays.
             val visible = windowHeight / 2f - with(density) { SheetHeaderHeight.toPx() }
             if (minOf(bottom, top + visible / 2) <= visible) return@LaunchedEffect
@@ -167,6 +174,11 @@ internal fun DictionarySheet(
                 withTimeoutOrNull(1000) { snapshotFlow { scroll.maxValue }.first { it >= target } }
             }
             scroll.scrollTo(target)
+        }
+        // The reader asked for an explanation: it appears at the top, so show the top.
+        val asked = explain is ExplainState.Loading || explain is ExplainState.Answered || explain is ExplainState.Failed
+        LaunchedEffect(asked) {
+            if (asked && scroll.value > 0) scroll.animateScrollTo(0)
         }
         Column(
             Modifier

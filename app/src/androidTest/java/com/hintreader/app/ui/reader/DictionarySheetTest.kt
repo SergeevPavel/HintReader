@@ -1,6 +1,10 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -91,5 +95,22 @@ class DictionarySheetTest {
         compose.onNodeWithText("The service's request limit is reached. Try again in 30 s.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Try again").performClick()
         assertEquals(1, asked)
+    }
+
+    /** An answer to "Explain" stays in view: the sheet does not jump back to the focused entry. */
+    @Test
+    fun answerIsShownWhenTheArticleWasOpenedAtAnEntry() {
+        val body = "go\n\n" + (1..40).joinToString("\n\n") { "  $it) значение номер $it" } + "\n\n  #) go out а) выйти; б) погаснуть\n"
+        val article = MuellerFormatter.format(body)
+        val focus = article.paragraphs.indexOfFirst { it.phrase != null }
+        val result = LookupResult("go", listOf(DictEntry("go", "go out", article, "Mueller", focus = focus)), emptyList())
+        var explain by mutableStateOf<ExplainState>(ExplainState.Ready)
+        compose.setContent { HintReaderTheme { DictionarySheet(result, fontId = null, onClose = {}, explain = explain) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("go out а) выйти; б) погаснуть", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Explain").assertIsNotDisplayed()
+        explain = ExplainState.Answered(Explanation("погасли\nТрубки погасли.", "m"))
+        compose.waitForIdle()
+        compose.onNodeWithText("погасли").assertIsDisplayed()
     }
 }
