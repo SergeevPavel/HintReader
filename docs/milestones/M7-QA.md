@@ -15,6 +15,7 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Android 13 phone emulator
 | T1/T2 on the tablet: the sentence in Lookup details; a sheet closed sooner than 1.5 s not saved; History: rows, article on tap, swipe + Undo, delete all, empty state; dev library migrated 3 → 5 | ✅ |
 | T5 on the tablet with Groq: Explain on a long article, a short one (sheet settles at half height, word stays visible), a word without an article; answer saved and shown again from the history without a request; error state in `DictionarySheetTest` | ✅ |
 | T3 on the tablet and the phone: *came down*, *go out*, *held it out* (both words highlighted, article at the entry); history row "come down · падать" | ✅ |
+| Release 0.7.0 (code 11) built by GitHub Actions (owner-approved run), `gh attestation verify` passes; installed over 0.6.3 on the tablet: library unchanged (same books, order and progress; database 3 → 5), the book being read opens at its page (3/252), Settings show 0.7.0 with the PM's settings (Literata, 18, Light), no crash; published | ✅ |
 | Phone emulator (Android 13, dark theme): library after migration, sheet with a phrasal verb, History, AI assistant screen; no crash | ✅ |
 
 ## Findings

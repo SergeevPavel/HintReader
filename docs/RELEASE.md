@@ -144,6 +144,6 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.6.3** (code 10, tag `v0.6.3`), built and published by GitHub Actions, installed on the
+**0.7.0** (code 11, tag `v0.7.0`), built and published by GitHub Actions, installed on the
 tablet. What a release contains is in its
 milestone doc (`docs/milestones/`).
