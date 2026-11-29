@@ -29,7 +29,7 @@ in HintReader Dev on the tablet and the phone emulator; the release checks on Hi
 | T7: PT Serif, words after italic text highlighted exactly (*me* after *hated*); the box fits the letters, no band under the line | ✅ after F5 |
 | Dark theme: highlight, page shift and the marking bar readable | ✅ (theme restored to Light) |
 | Rotation with the sheet open over a moved page: the sheet stays with its marked block, the page is laid out anew without the highlight (as in M3); no crash | ✅ (auto-rotate restored) |
-| Release 0.4.0 installed over 0.3.0 (HintReader, code 5): library, covers and progress unchanged (The Hobbit 9 %, HPMOR 24 %, Lord of the Rings 1 %, War and Peace 1 0 %), no crashes, left at the library. Opening your book in HintReader was left to the PM (checklist 2–8) | ✅ |
+| Release 0.4.0 installed over 0.3.0 (HintReader, code 5): library, covers and progress unchanged, no crashes, left at the library. Opening your book in HintReader was left to the PM (checklist 2–8) | ✅ |
 
 ## Measurements
 

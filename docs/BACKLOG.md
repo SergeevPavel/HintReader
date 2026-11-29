@@ -51,8 +51,8 @@ lose the chapter level.
 
 **Proposal.** Show nested levels indented (possibly collapsible).
 
-**Note.** None of the books on the PM's tablet is nested (War and Peace, Chekhov, HPMOR: every
-entry on one level), so this changes nothing visible for them. See also B-29.
+**Note.** None of the corpus books is nested (War and Peace, Chekhov: every entry on one
+level), so this changes nothing visible for them. See also B-29.
 
 **Done when.** A book with parts and chapters shows both levels with page numbers; jumps work
 at every level.
@@ -175,8 +175,8 @@ Volume), part (ЧАСТЬ / Part), chapter (Глава / Chapter / Roman or Arab
 the TOC with those levels (as B-5 would). Only when the pattern is consistent; front matter
 stays at the top level. Proven on the corpus (no false hierarchy in books without such titles).
 
-**Done when.** War and Peace vol. 4 shows Том → Часть → chapters with page numbers; Chekhov,
-HPMOR and the other corpus books keep their flat lists.
+**Done when.** War and Peace vol. 4 shows Том → Часть → chapters with page numbers; Chekhov
+and the other corpus books keep their flat lists.
 
 ## B-30 · Show the page live while dragging the progress slider
 

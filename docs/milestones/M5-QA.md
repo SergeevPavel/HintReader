@@ -13,8 +13,8 @@ reported bugs were seen.
 | Device tests (`scripts/device.sh instrumented`) on the tablet and the Android 17 emulator | ✅ 160/160 on both. One tablet run right after reconnecting the cable failed two `NoteSheetTest` cases (Espresso waited for window focus); they passed twice alone and in a full rerun |
 | `WordHitTest` on the realme 8 and the Android 13 emulator | ✅ 9/9 on both |
 | Lint | ✅ no new warnings (the old `ObsoleteSdkInt`, `AndroidGradlePluginVersion`) after fixing two `UseKtx` |
-| Release 0.5.0 (code 6) over 0.4.0 on the tablet: library unchanged (The Hobbit 10 %, HPMOR 24 %, Lord of the Rings 1 %, War and Peace 1 0 %), The Hobbit opens at 36/322 and comes back there after a turn, Settings "Version 0.5.0" with the PM's settings (Literata, 18, Light), no crash, left at the library | ✅ |
-| Release 0.5.0 over 0.4.0 on the realme 8: library unchanged (Harry Potter 4 %, Dune 29 %), Harry Potter opens at 15/352 with 16 dp margins, no crash, left at the library | ✅ |
+| Release 0.5.0 (code 6) over 0.4.0 on the tablet: library unchanged (every book's progress the same), a book opens at its saved page and comes back there after a turn, Settings "Version 0.5.0" with the PM's settings (Literata, 18, Light), no crash, left at the library | ✅ |
+| Release 0.5.0 over 0.4.0 on the realme 8: library unchanged (every book's progress the same), a book opens at its saved page with 16 dp margins, no crash, left at the library | ✅ |
 
 ## Device matrix (T4)
 
