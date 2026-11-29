@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-62.**
+IDs are never reused. **Next free ID: B-63.**
 
 ## Index
 
@@ -36,6 +36,7 @@ IDs are never reused. **Next free ID: B-62.**
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
 | B-61 | Explain a word in its sentence with AI | feature | done (M7) | — |
+| B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | proposed | — |
 
 ---
 
@@ -436,3 +437,22 @@ extraction as B-42.
 **Done when.** On the tablet, with a key set up, a press on a word with no article and on a
 word with many senses each shows a translation and explanation that fit the sentence; without
 a key the action is not shown; an error (no network, limit hit) shows a clear message.
+
+## B-62 · Keep the pressed word highlighted while the book finishes paginating
+
+- **Status:** proposed · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M7 T5, 2026-11-29
+
+**Problem.** A word pressed within a few seconds of opening a book (while the full pagination
+still runs, the ring in the corner) loses its highlight while its sheet is open: on the tablet,
+*dwindling* in The Lord of the Rings was highlighted when pressed after the pagination ended,
+not when pressed 3 s after opening. Probably the page's index changes when the full pagination
+replaces the partial one, and the highlight is drawn only on the page with the pressed word's
+old index (`PressedWord.pageIndex`).
+
+**Proposal.** Keep the pressed word as an anchor (block and offset, like the reading position)
+rather than a page index, and find its page in the current pagination.
+
+**Done when.** On the tablet, a word pressed right after opening a book that is not paginated
+yet stays highlighted until its sheet closes.
+
