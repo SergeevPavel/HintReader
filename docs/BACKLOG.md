@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-56.**
+IDs are never reused. **Next free ID: B-60.**
 
 ## Index
 
@@ -34,6 +34,10 @@ IDs are never reused. **Next free ID: B-56.**
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
+| B-56 | Licence the code and credit the bundled data | tech debt | planned | — |
+| B-57 | About screen with the licence and credits | feature | planned | — |
+| B-58 | A README for visitors of the public repo | improvement | planned | — |
+| B-59 | Keep the PM's own books and devices out of the public docs | tech debt | planned | — |
 
 ---
 
@@ -391,3 +395,72 @@ sees it) and stretch the lines in the app: draw each justified line with extra w
 
 **Done when.** On the realme, justified paragraphs end flush at the right margin;
 `WordHitTest` stays green there and on the tablet; stock devices draw as before.
+
+## B-56 · Licence the code and credit the bundled data
+
+- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M6
+- **Origin:** PM decision (copyleft licence before making the repo public), 2026-11-29
+
+**Problem.** The repo has no licence, so once public it is "all rights reserved". The bundled
+data has its own terms: the Mueller articles are GPL-2.0-only, the Wiktionary word forms
+CC BY-SA 4.0, the fonts SIL OFL 1.1, the libraries mostly Apache-2.0; none of this is
+collected in one place.
+
+**Proposal.** `LICENSE` with GPL-3.0-or-later ("Copyright 2026 Pavel Sergeev") for the code; a
+third-party notices file listing each bundled component, its licence and its source (for the
+dictionary: the mueller-dict archive and `scripts/build-dictionary.sh`). The dictionary stays
+separately licensed data read by the app. If one file holding both data licences is unclear,
+split the database into an articles file and a forms file (decision in ARCHITECTURE).
+
+**Done when.** `LICENSE` and the notices file are in the repo; every bundled asset and runtime
+dependency appears in the notices with its licence; the licence texts the notices refer to
+are shipped in the app's assets.
+
+## B-57 · About screen with the licence and credits
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M6
+- **Origin:** PM decision (credits in an About section), 2026-11-29
+
+**Problem.** CC BY-SA and the GPL require the credits and licences to reach the people who use
+the app, not only the repo. Today Settings ends with the version and a one-line dictionary
+credit; the app's own licence, the fonts and the libraries are not mentioned.
+
+**Proposal.** An About screen reached from Settings: version, the app's licence, a link to
+the source code, and the open-source licences (dictionary, word forms, fonts, libraries) with
+their full texts, readable offline. Design proposal in the M6 doc.
+
+**Done when.** On the tablet and a phone, Settings → About shows the version, the licence and
+the repo link, and every component of the notices file with its licence text.
+
+## B-58 · A README for visitors of the public repo
+
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M6
+- **Origin:** Claude, while preparing the repo to go public (agreed by the PM, 2026-11-29)
+
+**Problem.** The README is written for the project's own workflow (quick start for the test
+device, working agreements); a visitor does not learn what the app does, how it looks, how to
+install it, or under what terms.
+
+**Proposal.** README with: what HintReader is, screenshots, how to install (APK), how to
+build, licence and credits, "pull requests are not accepted at this point; issues and feedback
+are welcome", and a line explaining that CLAUDE.md and `docs/milestones/` show how the project
+is run.
+
+**Done when.** A visitor can tell from the README what the app is, see it, install it and find
+the licence, without opening other docs.
+
+## B-59 · Keep the PM's own books and devices out of the public docs
+
+- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M6
+- **Origin:** Claude, while preparing the repo to go public (agreed by the PM, 2026-11-29)
+
+**Problem.** QA reports list the books in the PM's own library with reading progress (e.g.
+`M4-QA.md`, `M5-QA.md`); these become public with the repo.
+
+**Proposal.** Replace them with neutral wording ("the library and positions unchanged").
+Device models stay where they explain a fix (realme UI ignores justification). Whether to also
+rewrite the git history is a separate PM decision (M6 doc).
+
+**Done when.** `git grep` finds no titles or reading progress from the PM's library in the
+current files.
+
