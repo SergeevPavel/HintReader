@@ -5,11 +5,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hintreader.ai.AiError
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ai.Explanation
 import com.hintreader.app.ui.theme.HintReaderTheme
 import com.hintreader.dict.DictEntry
 import com.hintreader.dict.LookupResult
 import com.hintreader.dict.MuellerFormatter
 import com.hintreader.dict.TriedForm
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,8 +24,8 @@ class DictionarySheetTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private fun show(result: LookupResult) {
-        compose.setContent { HintReaderTheme { DictionarySheet(result, fontId = null, onClose = {}) } }
+    private fun show(result: LookupResult, explain: ExplainState? = null, onExplain: () -> Unit = {}) {
+        compose.setContent { HintReaderTheme { DictionarySheet(result, fontId = null, onClose = {}, explain = explain, onExplain = onExplain) } }
         compose.waitForIdle()
     }
 
@@ -55,5 +59,37 @@ class DictionarySheetTest {
         show(went) // tests run against HintReader Dev, a debuggable build
         compose.onNodeWithText("Lookup details").performClick()
         compose.onNodeWithText("✓ go   (form of went)", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun noExplainWithoutAnAiServer() {
+        show(went, explain = null)
+        compose.onNodeWithText("Explain").assertDoesNotExist()
+    }
+
+    @Test
+    fun explainButtonAsksForAnExplanation() {
+        var asked = 0
+        show(LookupResult("Wemmick", emptyList(), emptyList()), ExplainState.Ready) { asked++ }
+        compose.onNodeWithText("No translation found").assertIsDisplayed()
+        compose.onNodeWithText("Explain").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun answerWithItsModelAndTranslationFirst() {
+        show(went, ExplainState.Answered(Explanation("пошёл\nПрошедшее время от go.", "test-model")))
+        compose.onNodeWithText("✨ AI · test-model").assertIsDisplayed()
+        compose.onNodeWithText("пошёл").assertIsDisplayed()
+        compose.onNodeWithText("Прошедшее время от go.").assertIsDisplayed()
+    }
+
+    @Test
+    fun failureExplainsAndOffersARetry() {
+        var asked = 0
+        show(went, ExplainState.Failed(AiError.RateLimited(30, "Rate limit reached"))) { asked++ }
+        compose.onNodeWithText("The service's request limit is reached. Try again in 30 s.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, asked)
     }
 }

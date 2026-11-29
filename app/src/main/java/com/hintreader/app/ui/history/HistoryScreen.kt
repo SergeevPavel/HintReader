@@ -60,6 +60,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.hintreader.ai.AiResult
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ai.Explainer
+import com.hintreader.app.ai.Explanation
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import com.hintreader.app.HintReaderApplication
 import com.hintreader.app.R
 import com.hintreader.app.data.LookupDao
@@ -85,7 +93,11 @@ import java.util.Locale
 /** A history row opened again: the row and its word looked up anew. */
 data class OpenedLookup(val entry: LookupEntity, val result: LookupResult)
 
-class HistoryViewModel(private val dao: LookupDao, private val wordLookup: WordLookup) : ViewModel() {
+class HistoryViewModel(
+    private val dao: LookupDao,
+    private val wordLookup: WordLookup,
+    private val explainer: Explainer? = null,
+) : ViewModel() {
     /** Newest first; null while loading. */
     val entries: StateFlow<List<LookupEntity>?> =
         dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -93,14 +105,44 @@ class HistoryViewModel(private val dao: LookupDao, private val wordLookup: WordL
     private val _opened = MutableStateFlow<OpenedLookup?>(null)
     val opened: StateFlow<OpenedLookup?> = _opened.asStateFlow()
 
+    private val _explain = MutableStateFlow<ExplainState>(ExplainState.Ready)
+    private var explainJob: Job? = null
+
+    /** "Explain" for the opened row: its saved answer, else the button; null without an AI server. */
+    val explain: StateFlow<ExplainState?> =
+        (explainer?.available ?: flowOf(false))
+            .combine(_explain) { available, state -> if (available || state is ExplainState.Answered) state else null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Shows the article of [entry]'s word (the dictionary may have changed since). */
     fun open(entry: LookupEntity) {
+        explainJob?.cancel()
+        _explain.value = entry.aiAnswer?.let { ExplainState.Answered(Explanation(it, entry.aiModel.orEmpty())) } ?: ExplainState.Ready
         viewModelScope.launch {
             _opened.value = OpenedLookup(entry, withContext(Dispatchers.IO) { wordLookup.lookup(entry.word) })
         }
     }
 
+    /** Explains the opened row's word in its sentence and saves the answer to the row. */
+    fun explainOpened() {
+        val explainer = explainer ?: return
+        val entry = _opened.value?.entry ?: return
+        explainJob?.cancel()
+        _explain.value = ExplainState.Loading
+        explainJob = viewModelScope.launch {
+            val context = SentenceContext(entry.sentence, entry.wordStart, entry.wordEnd)
+            when (val result = explainer.explain(context, entry.bookTitle, entry.bookAuthors)) {
+                is AiResult.Success -> {
+                    _explain.value = ExplainState.Answered(result.value)
+                    withContext(NonCancellable + Dispatchers.IO) { dao.saveAiAnswer(entry.id, result.value.text, result.value.model) }
+                }
+                is AiResult.Failure -> _explain.value = ExplainState.Failed(result.error)
+            }
+        }
+    }
+
     fun close() {
+        explainJob?.cancel()
         _opened.value = null
     }
 
@@ -119,7 +161,7 @@ class HistoryViewModel(private val dao: LookupDao, private val wordLookup: WordL
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as HintReaderApplication
-                HistoryViewModel(app.container.database.lookups(), app.container.wordLookup)
+                HistoryViewModel(app.container.database.lookups(), app.container.wordLookup, app.container.explainer)
             }
         }
     }
@@ -131,6 +173,7 @@ class HistoryViewModel(private val dao: LookupDao, private val wordLookup: WordL
 fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory)) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val opened by viewModel.opened.collectAsStateWithLifecycle()
+    val explain by viewModel.explain.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
@@ -204,6 +247,8 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel(fa
             fontId = null,
             onClose = viewModel::close,
             sentence = SentenceContext(it.entry.sentence, it.entry.wordStart, it.entry.wordEnd),
+            explain = explain,
+            onExplain = viewModel::explainOpened,
         )
     }
 }
@@ -230,7 +275,8 @@ private fun HistoryRow(entry: LookupEntity, onClick: () -> Unit) {
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(entry.headwordList.firstOrNull() ?: entry.word) }
                 append(" · ")
-                withStyle(SpanStyle(color = secondary)) { append(entry.translation ?: "—") }
+                // The dictionary's translation, else the first line of the AI's answer.
+                withStyle(SpanStyle(color = secondary)) { append(entry.translation ?: entry.aiAnswer?.lineSequence()?.firstOrNull() ?: "—") }
             },
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,

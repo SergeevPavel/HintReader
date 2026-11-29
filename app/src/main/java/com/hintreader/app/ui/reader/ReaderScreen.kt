@@ -154,6 +154,7 @@ fun ReaderScreen(
     var pressed by remember { mutableStateOf<PressedWord?>(null) }
     val lookup by viewModel.lookup.collectAsStateWithLifecycle()
     val lookupContext by viewModel.lookupContext.collectAsStateWithLifecycle()
+    val explain by viewModel.explain.collectAsStateWithLifecycle()
     // Read only inside the progress rings (a lambda), so its updates do not recompose the reader.
     val preparation = viewModel.preparation.collectAsStateWithLifecycle()
     val prepared = { preparation.value.done }
@@ -271,6 +272,8 @@ fun ReaderScreen(
             DictionarySheet(
                 result,
                 sentence = lookupContext,
+                explain = explain,
+                onExplain = viewModel::explain,
                 fontId = textSettings?.fontId,
                 onSheetTop = { sheetTop = it },
                 hideSystemBars = !barsVisible,

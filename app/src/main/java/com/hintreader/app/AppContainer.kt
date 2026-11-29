@@ -3,6 +3,7 @@ package com.hintreader.app
 import android.app.Application
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
+import com.hintreader.app.ai.Explainer
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.dictionary.BundledWordLookup
 import com.hintreader.app.library.LibraryRepository
@@ -32,6 +33,9 @@ class AppContainer(app: Application) {
     )
     val library = LibraryRepository(app, database.books(), paginationCache)
     val settings = Settings(app)
+
+    /** "Explain" in the dictionary sheet: the AI server set up in Settings. */
+    val explainer = Explainer(settings.ai)
 
     /** English → Russian lookup; the reader sees only the [com.hintreader.dict.WordLookup] interface. */
     val wordLookup = BundledWordLookup(app).also { lookup ->

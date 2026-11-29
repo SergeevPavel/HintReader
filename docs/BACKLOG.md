@@ -35,7 +35,7 @@ IDs are never reused. **Next free ID: B-62.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
-| B-61 | Explain a word in its sentence with AI | feature | planned (M7) | — |
+| B-61 | Explain a word in its sentence with AI | feature | done (M7) | — |
 
 ---
 
@@ -418,7 +418,7 @@ previous release on the tablet keeps the library.
 
 ## B-61 · Explain a word in its sentence with AI
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, M7 planning, 2026-11-29
 
 **Problem.** The dictionary gives every sense of a word but not the one meant in the

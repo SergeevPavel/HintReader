@@ -128,7 +128,7 @@ the app after the run, wiping the library.
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
-| `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details |
+| `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
 | `:dict` logic tests (compiled in) | Word boundaries, normalisation, lookup and Mueller formatting on Android (`com.hintreader.dict.*`) |

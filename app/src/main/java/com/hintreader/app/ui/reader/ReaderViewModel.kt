@@ -15,10 +15,18 @@ import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
+import com.hintreader.ai.AiResult
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ai.Explainer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import com.hintreader.app.data.LookupDao
 import com.hintreader.app.data.LookupEntity
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
@@ -83,6 +91,8 @@ class ReaderViewModel(
     private val wordLookup: WordLookup = WordLookup { LookupResult(it, emptyList(), emptyList()) },
     /** The lookup history; null = lookups are not saved (tests). */
     private val history: LookupDao? = null,
+    /** "Explain" with AI; null = not offered (tests). */
+    private val explainer: Explainer? = null,
 ) : ViewModel() {
 
     private val _lookup = MutableStateFlow<LookupResult?>(null)
@@ -101,16 +111,34 @@ class ReaderViewModel(
     /** The history row of the lookup shown, once it is saved (see [lookUp]). */
     val savedLookupId: StateFlow<Long?> = _savedLookupId.asStateFlow()
 
+    private var saveJob: Job? = null
+
+    /** Completed to save the shown lookup before [SAVE_AFTER_MS] (the reader asked for an explanation). */
+    private var saveRequest: CompletableDeferred<Unit>? = null
+
+    private val _explain = MutableStateFlow<ExplainState>(ExplainState.Ready)
+    private var explainJob: Job? = null
+
+    /** "Explain" for the word shown; null when no AI server is set up. */
+    val explain: StateFlow<ExplainState?> =
+        (explainer?.available ?: flowOf(false))
+            .combine(_explain) { available, state -> if (available) state else null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /**
      * Looks the pressed word up off the main thread; [lookup] gets the result, [lookupContext]
      * its sentence. The lookup goes into the history once its sheet has been open for
-     * [SAVE_AFTER_MS]: a sheet closed sooner (or replaced by another word) was a slip.
+     * [SAVE_AFTER_MS], or at once when the reader asks for an explanation: a sheet closed
+     * sooner (or replaced by another word) was a slip.
      */
     fun lookUp(hit: WordHit) {
         lookupJob?.cancel()
+        saveJob?.cancel()
+        explainJob?.cancel()
         _lookup.value = null
         _lookupContext.value = null
         _savedLookupId.value = null
+        _explain.value = ExplainState.Ready
         lookupJob = viewModelScope.launch {
             val started = System.nanoTime()
             val result = withContext(Dispatchers.IO) { wordLookup.lookup(hit.text) }
@@ -120,9 +148,34 @@ class ReaderViewModel(
             _lookupContext.value = context
             _lookup.value = result
             if (history != null && context != null) {
-                delay(SAVE_AFTER_MS)
-                _savedLookupId.value = saveLookup(result, context, hit)
-                Log.i(TAG, "Lookup \"${hit.text}\" saved to the history: #${_savedLookupId.value}")
+                val request = CompletableDeferred<Unit>().also { saveRequest = it }
+                saveJob = viewModelScope.launch {
+                    withTimeoutOrNull(SAVE_AFTER_MS) { request.await() }
+                    _savedLookupId.value = saveLookup(result, context, hit)
+                    Log.i(TAG, "Lookup \"${hit.text}\" saved to the history: #${_savedLookupId.value}")
+                }
+            }
+        }
+    }
+
+    /** Asks the AI to translate and explain the word shown in its sentence; the answer is saved with the lookup. */
+    fun explain() {
+        val explainer = explainer ?: return
+        val context = _lookupContext.value ?: return
+        explainJob?.cancel()
+        _explain.value = ExplainState.Loading
+        saveRequest?.complete(Unit)
+        explainJob = viewModelScope.launch {
+            when (val result = explainer.explain(context, title, authors)) {
+                is AiResult.Success -> {
+                    _explain.value = ExplainState.Answered(result.value)
+                    saveJob?.join()
+                    val id = _savedLookupId.value ?: return@launch
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        runCatching { history?.saveAiAnswer(id, result.value.text, result.value.model) }
+                    }
+                }
+                is AiResult.Failure -> _explain.value = ExplainState.Failed(result.error)
             }
         }
     }
@@ -153,9 +206,12 @@ class ReaderViewModel(
 
     fun closeLookup() {
         lookupJob?.cancel()
+        saveJob?.cancel()
+        explainJob?.cancel()
         _lookup.value = null
         _lookupContext.value = null
         _savedLookupId.value = null
+        _explain.value = ExplainState.Ready
     }
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
@@ -438,7 +494,7 @@ class ReaderViewModel(
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
                 ReaderViewModel(
                     bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache,
-                    app.container.wordLookup, app.container.database.lookups(),
+                    app.container.wordLookup, app.container.database.lookups(), app.container.explainer,
                 )
             }
         }

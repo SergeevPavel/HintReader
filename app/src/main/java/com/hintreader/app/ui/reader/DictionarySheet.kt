@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +50,22 @@ import com.hintreader.app.R
 import com.hintreader.app.settings.FontIds
 import com.hintreader.app.ui.settings.rememberFontFamily
 import com.hintreader.dict.ArticleParagraph
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ui.settings.aiErrorText
 import com.hintreader.dict.LookupResult
 import com.hintreader.dict.SentenceContext
 import com.hintreader.dict.RunStyle
@@ -83,6 +100,9 @@ internal fun DictionarySheet(
     onSheetTop: (Float) -> Unit = {},
     /** The reader hides the system bars: the sheet keeps them hidden (B-53). */
     hideSystemBars: Boolean = false,
+    /** "Explain" with AI (B-61); null when no AI server is set up (nothing is shown). */
+    explain: ExplainState? = null,
+    onExplain: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val debuggable = remember(context) { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
@@ -97,6 +117,23 @@ internal fun DictionarySheet(
     val sheetTop by rememberUpdatedState(onSheetTop)
     LaunchedEffect(sheetState) {
         snapshotFlow { runCatching { sheetState.requireOffset() }.getOrNull() }.collect { it?.let(sheetTop) }
+    }
+    // An answer to "Explain" makes a short article taller than half the window: the sheet, open
+    // at its content's height, would grow up over the pressed word. It settles at half height
+    // instead, unless the reader had already pulled it up.
+    val windowHalf = LocalWindowInfo.current.containerSize.height / 2f
+    var belowHalfWhenAsked by remember(result) { mutableStateOf(false) }
+    LaunchedEffect(explain is ExplainState.Loading) {
+        if (explain is ExplainState.Loading) {
+            belowHalfWhenAsked = (runCatching { sheetState.requireOffset() }.getOrNull() ?: 0f) > windowHalf
+        }
+    }
+    LaunchedEffect(explain is ExplainState.Answered || explain is ExplainState.Failed) {
+        if ((explain is ExplainState.Answered || explain is ExplainState.Failed) && belowHalfWhenAsked && !short) {
+            // Once the answer is laid out (the half-height anchor comes with the taller content).
+            repeat(3) { withFrameNanos { } }
+            if ((runCatching { sheetState.requireOffset() }.getOrNull() ?: windowHalf) < windowHalf) runCatching { sheetState.partialExpand() }
+        }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         SheetSystemBars(hidden = hideSystemBars)
@@ -142,6 +179,7 @@ internal fun DictionarySheet(
                 Headword(result.word, family)
                 Text(stringResource(R.string.dictionary_not_found), color = secondary, fontSize = 16.sp)
             }
+            explain?.let { ExplainSection(it, onExplain, family, secondary) }
             for ((e, entry) in result.entries.withIndex()) {
                 Headword(entry.headword, family)
                 entry.via?.let { Text(it, color = secondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 4.dp)) }
@@ -175,6 +213,53 @@ internal fun DictionarySheet(
         }
     }
 }
+
+/**
+ * "✨ Explain" (B-61): a button until tapped, then the AI's answer (its first line, the
+ * translation in context, in bold) or what went wrong with "Try again".
+ */
+@Composable
+private fun ExplainSection(state: ExplainState, onExplain: () -> Unit, family: FontFamily, secondary: Color) {
+    Column(Modifier.padding(top = 12.dp, bottom = 8.dp).testTag(EXPLAIN_TAG)) {
+        when (state) {
+            ExplainState.Ready -> FilledTonalButton(onClick = onExplain) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.explain))
+            }
+            ExplainState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.explain_loading), color = secondary, modifier = Modifier.padding(start = 12.dp))
+            }
+            is ExplainState.Answered -> Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        stringResource(R.string.explain_source, state.explanation.model),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = secondary,
+                    )
+                    val lines = state.explanation.text.lines()
+                    Text(lines.first(), fontFamily = family, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    if (lines.size > 1) {
+                        Text(lines.drop(1).joinToString("\n"), fontFamily = family, fontSize = 17.sp, lineHeight = 1.4.em, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            is ExplainState.Failed -> {
+                Text(aiErrorText(state.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onExplain, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.explain_retry)) }
+            }
+        }
+    }
+}
+
+/** Test tag of the "Explain" section (UI tests). */
+internal const val EXPLAIN_TAG = "dictionary-explain"
 
 /** The bar left of a focused block's paragraph, running into the gap below it. */
 private fun DrawScope.focusBar(color: Color) {

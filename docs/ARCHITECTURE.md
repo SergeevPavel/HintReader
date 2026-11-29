@@ -19,7 +19,7 @@ Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` —
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
 `PaginationCache` — tested on device), `reader/position` (`BookPosition`, `PositionIndex`),
 `ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `ai` (`KeyCipher`: the AI
-key encrypted with Android Keystore), `AppContainer` (manual
+key encrypted with Android Keystore; `Explainer`), `AppContainer` (manual
 dependency injection), `dictionary` (`BundledWordLookup`: the bundled dictionary file on
 Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 
@@ -95,6 +95,7 @@ normalisation and lookup rules are in [DICTIONARY.md](DICTIONARY.md).
 | Servers | Any OpenAI-compatible server: the reader enters base URL, key (may be empty) and model in Settings → AI assistant. Well-known base URLs (`KnownServer`) are only suggestions in a menu; nothing depends on which service it is. "Choose…" loads `GET {base}/models` (Gemini's `models/` prefix dropped). A pasted `…/chat/completions` is accepted (`BaseUrl.normalize`) | No closed set of providers (PM); one API covers Gemini, OpenRouter, Mistral, Groq, DeepSeek, OpenAI and local servers |
 | Client | `:ai` `ChatClient`, blocking, on `HttpURLConnection` (connect 15 s, read 60 s); requests carry only `model` and `messages`; answer = `choices[0].message.content` (string or text parts). Errors: 401/403 key, 404 URL or model, 429 limit (+ `Retry-After`), other status, network, timeout, unreadable answer; the server's own message is shown under ours | No HTTP library needed; `max_tokens`/`temperature` are named or restricted differently across providers and models |
 | Key | Encrypted with an AES-256-GCM key held by Android Keystore (`KeyCipher`), stored as Base64 in the settings DataStore; never logged (logs carry status and timing only; `AiEndpoint.toString` hides it); a key echoed in an error message is replaced by `•••` (keys of 8+ characters) | The key is the reader's money; a restored backup cannot be decrypted on another device, so the reader enters it again |
+| Explain | "✨ Explain" in the dictionary sheet (reader and history) when a server is set up; nothing is sent until it is tapped. `ExplainPrompt` (`:ai`): a system prompt (answer in Russian, first line the translation in this sentence, then 1–3 sentences on the meaning here) and the book, the sentence with the word marked `**…**`, the word; Markdown is stripped from the answer. `Explainer` (`app/ai`) caches answers for the process by model, word and sentence; the answer is saved with the lookup (tapping Explain saves the lookup at once). When the answer makes a short article taller than half the window, the sheet settles at half height so the pressed word stays visible | Only the reader decides what is sent; the history keeps answers across runs, so a word is never paid for twice |
 | Network | `INTERNET` permission, used only by the AI assistant; nothing goes online until a base URL is entered. Cleartext http is allowed (`usesCleartextTraffic`) for servers on the reader's own network, with a warning under the field | A local model has no TLS; the reader decides |
 
 ### Layout and pagination
@@ -204,7 +205,8 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
 - **History:** a lookup whose sheet stays open 1.5 s (`SAVE_AFTER_MS`) is saved as a
   `LookupEntity`: word, headwords, short translation, sentence and word range, book id, title
   and author (copied: the row outlives the book, whose id is set null), `BookPosition` of the
-  word. A sheet closed sooner, or replaced by another word, was a slip and is not saved.
+  word. A sheet closed sooner, or replaced by another word, was a slip and is not saved;
+  tapping Explain saves it at once.
 - **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
   until the sheet closes. The box spans the font's ascent to descent (not the line slot with
   its spacing) and follows justification, including spaces Android draws narrower on lines the

@@ -13,6 +13,10 @@
     <string name="cancel">Cancel</string>
     <string name="dictionary_not_found">No translation found</string>
     <string name="dictionary_details">Lookup details</string>
+    <string name="explain">Explain</string>
+    <string name="explain_loading">Asking the AI…</string>
+    <string name="explain_source">✨ AI · %1$s</string>
+    <string name="explain_retry">Try again</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="reading_progress">%1$d %%</string>
     <string name="reading_finished">Finished</string>
