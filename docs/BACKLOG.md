@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-61.**
+IDs are never reused. **Next free ID: B-62.**
 
 ## Index
 
@@ -26,15 +26,16 @@ IDs are never reused. **Next free ID: B-61.**
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-42 | Vocabulary list of looked-up words | feature | open | — |
+| B-42 | Vocabulary list of looked-up words | feature | planned (M7) | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
-| B-44 | Translate phrasal verbs and fixed expressions | feature | open | — |
+| B-44 | Translate phrasal verbs and fixed expressions | feature | planned (M7) | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-46 | Give the reader a look of its own | improvement | open | — |
-| B-47 | Ask an AI model with the reader's own key | feature | open | — |
+| B-47 | Ask an AI model with the reader's own key | feature | planned (M7) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
+| B-61 | Explain a word in its sentence with AI | feature | planned (M7) | — |
 
 ---
 
@@ -232,7 +233,7 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 ## B-42 · Vocabulary list of looked-up words
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm); context emphasised by the PM,
   2026-11-28
 
@@ -266,7 +267,7 @@ voice the button is not shown.
 
 ## B-44 · Translate phrasal verbs and fixed expressions
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm)
 
 **Problem.** In "she *gave up* smoking" a press on *gave* shows the whole article for *give*; the
@@ -325,7 +326,7 @@ still uses standard Material components.
 
 ## B-47 · Ask an AI model with the reader's own key
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-28
 
 **Problem.** The dictionary explains single words only. The reader cannot get a translation
@@ -414,3 +415,24 @@ published from the desktop until then (from 0.6.2 on) are removed (PM decision 2
 **Done when.** A release on GitHub was built by the workflow, `gh attestation verify
 <apk> -R SergeevPavel/HintReader` succeeds for its APK, and that APK installed over the
 previous release on the tablet keeps the library.
+
+## B-61 · Explain a word in its sentence with AI
+
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
+- **Origin:** PM request, M7 planning, 2026-11-29
+
+**Problem.** The dictionary gives every sense of a word but not the one meant in the
+sentence, and nothing at all for words it lacks (names, slang, invented words, ~4 % of
+distinct words): those show "No translation found".
+
+**Proposal.** An "Explain with AI" action in the dictionary sheet, shown when the reader has
+set up a model (B-47), most visible when no article was found. It sends the pressed word with
+its sentence (and the book's title and author) to the model and shows, in the sheet, a short
+Russian translation of the word as used in that sentence and an explanation of its meaning
+there (idiom, phrasal verb, irony, archaism). The answer is cached and saved with the word in
+the history (B-42). Builds on the B-47 client; the sentence comes from the same context
+extraction as B-42.
+
+**Done when.** On the tablet, with a key set up, a press on a word with no article and on a
+word with many senses each shows a translation and explanation that fit the sentence; without
+a key the action is not shown; an error (no network, limit hit) shows a clear message.
