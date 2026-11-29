@@ -70,7 +70,8 @@ class PhraseFinder(
                     val pattern = PhrasePattern.parse(phrase) ?: continue
                     val matched = pattern.match(forms, words, pressed) ?: continue
                     val span = matched.last() - matched.first() + 1
-                    val via = viaText(words, matched) + " → " + phrase.text
+                    val inBook = viaText(words, matched)
+                    val via = if (inBook.equals(phrase.text, ignoreCase = true)) phrase.text else "$inBook → ${phrase.text}"
                     // Placeholders match almost anything: each makes the match less certain
                     // (gave it up: give up, not "to give it smb.").
                     val score = pattern.fixedCount * 10 - span - pattern.placeholderCount * 3
