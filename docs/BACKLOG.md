@@ -37,7 +37,7 @@ IDs are never reused. **Next free ID: B-60.**
 | B-56 | Licence the code and credit the bundled data | tech debt | done | — |
 | B-57 | About screen with the licence and credits | feature | done | — |
 | B-58 | A README for visitors of the public repo | improvement | done | — |
-| B-59 | Keep the PM's own books and devices out of the public docs | tech debt | planned | — |
+| B-59 | Keep the PM's own books and devices out of the public docs | tech debt | done | — |
 
 ---
 
@@ -451,7 +451,7 @@ the licence, without opening other docs.
 
 ## B-59 · Keep the PM's own books and devices out of the public docs
 
-- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M6
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M6
 - **Origin:** Claude, while preparing the repo to go public (agreed by the PM, 2026-11-29)
 
 **Problem.** QA reports list the books in the PM's own library with reading progress (e.g.
@@ -461,6 +461,6 @@ the licence, without opening other docs.
 Device models stay where they explain a fix (realme UI ignores justification). Whether to also
 rewrite the git history is a separate PM decision (M6 doc).
 
-**Done when.** `git grep` finds no titles or reading progress from the PM's library in the
-current files.
+**Done when.** `git grep` finds no reading progress or library lists of the PM's books in the
+current files (the M3 test book chosen by the PM stays, PM decision 2026-11-29).
 
