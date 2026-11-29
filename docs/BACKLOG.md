@@ -34,7 +34,7 @@ IDs are never reused. **Next free ID: B-61.**
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
-| B-60 | Publish releases from GitHub Actions with build provenance | improvement | open | — |
+| B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
 
 ---
 
@@ -395,7 +395,7 @@ sees it) and stretch the lines in the app: draw each justified line with extra w
 
 ## B-60 · Publish releases from GitHub Actions with build provenance
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M6
 - **Origin:** PM request (CI publishing, after M6), 2026-11-29
 
 **Problem.** A release APK built on the developer's desktop cannot show that it was built

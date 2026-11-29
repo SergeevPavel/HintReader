@@ -40,13 +40,14 @@ Between releases the PM keeps the last release; new work can be tried in HintRea
 ## Signing
 
 Android installs an update only if it is signed with the same key as the installed app.
-HintReader's key is kept **outside the repo** in `~/.hintreader/`:
+HintReader's key is kept **outside the repo**: in `~/.hintreader/` on the desktop and as
+secrets of the GitHub environment that publishes releases (see below).
 
 - `hintreader.keystore`: the release key (`CN=HintReader`, RSA 4096, certificate SHA-256
   `fe126113b932bf9894b57c70c4e947cfa7c0d1af506d60166390f0edb839070f`);
 - `release.properties`: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 
-`app/build.gradle.kts` reads them; without them the release APK is unsigned and
+`app/build.gradle.kts` reads them (CI writes the same files from the secrets); without them the release APK is unsigned and
 `scripts/device.sh release` refuses to run. **Back the folder up**: with the key lost, the next
 release can only be installed after uninstalling HintReader, which deletes the PM's library.
 Never commit these files.
@@ -67,40 +68,72 @@ alone never shows the problem. For every schema change:
 Data stored outside the database (book files, covers, saved paginations, settings) follows
 the same rule: a new release reads what the previous one wrote.
 
+## Releases from GitHub Actions
+
+Release APKs are built, signed and published by the workflow
+[`.github/workflows/release.yml`](../.github/workflows/release.yml), so anyone can check that
+a downloaded APK was built from the published source:
+`gh attestation verify HintReader-<version>.apk -R SergeevPavel/HintReader`.
+
+On a pushed `v*` tag the workflow checks that the tag matches `versionName`, builds the
+release APK, checks that it is signed with the release key alone, records a build provenance
+attestation and creates a **draft** release: the APK as `HintReader-<version>.apk`, notes
+from the tag's annotation plus the SHA-256 checksums and the verify command. GitHub adds the
+tagged source archive, which the bundled GPL dictionary requires to be offered with the
+binary. Drafts are visible only to the owner.
+
+Who can do what:
+
+| Protection | Setting |
+|---|---|
+| The key | Secrets of the `release` environment (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); no repository secrets. Written to `~/.hintreader` on the runner for the build and removed right after |
+| Using the environment | Only from `v*` tags (deployment policy), and each run waits for the owner's approval (required reviewer, admins cannot bypass) |
+| `v*` tags | Ruleset "Release tags": only repository admins (the owner) may create, move or delete them |
+| Workflows from others | The only trigger is a tag push, which needs write access (the owner alone has it); pull requests from forks never get environment secrets, and their workflows wait for approval (all external contributors) |
+| Token | Default `GITHUB_TOKEN` read-only; the job asks for `contents`, `id-token`, `attestations`, `artifact-metadata` write only |
+| Actions | Only GitHub-owned actions and `gradle/actions/wrapper-validation`, pinned to a full commit SHA (required by the repository setting); the Gradle wrapper is validated; no build cache |
+
+The release key also stays in `~/.hintreader` on the desktop (the backup, and
+`scripts/device.sh release` without arguments for a local signed build); desktop builds are
+not published.
+
 ## Steps
 
 1. **All work committed** and verified in HintReader Dev; `./gradlew :fb2:test
    :app:testDebugUnitTest :app:lintDebug` and `scripts/device.sh instrumented` green.
 2. **Version:** bump `versionName` / `versionCode`; commit
-   (`Release 0.<m>.<p>`, or as part of the milestone-completing commit).
-3. **Before installing**, note the state of the PM's library (the release app is not
+   (`Release 0.<m>.<p>`, or as part of the milestone-completing commit); push `main`.
+3. **Tag and push:** an annotated tag whose message is the release notes (one line on what
+   HintReader is, what is new, how to install: open the APK on Android 8.0 or newer, allowing
+   installs from the browser or file manager):
+   ```
+   git tag -a v0.<m>.<p> -F notes.md && git push origin v0.<m>.<p>
+   ```
+   The PM approves the run (GitHub → Actions → the run → Review deployments). The draft
+   appears in a few minutes (`gh run watch`).
+4. **Before installing**, note the state of the PM's library (the release app is not
    debuggable, so its database cannot be read): with the PM's agreement, screenshot the
    library (books, progress bars) and, for the book being read, the page. Restore nothing by
    hand afterwards: the update must keep everything.
-4. **Install:** `scripts/device.sh release` (builds the signed APK and installs it as an
-   update: `adb install -r`, data kept). Never uninstall HintReader.
-5. **Check HintReader** (`PKG=com.hintreader.app` makes the script target it):
+5. **Install the draft's APK:**
+   ```
+   gh release download v0.<m>.<p> -p '*.apk' -D build/release
+   gh attestation verify build/release/HintReader-<version>.apk -R SergeevPavel/HintReader
+   scripts/device.sh release build/release/HintReader-<version>.apk
+   ```
+   (`adb install -r`: an update, data kept). Never uninstall HintReader.
+6. **Check HintReader** (`PKG=com.hintreader.app` makes the script target it):
    ```
    PKG=com.hintreader.app scripts/device.sh start
-   PKG=com.hintreader.app scripts/device.sh shot release-library   # same books and progress as in step 3
+   PKG=com.hintreader.app scripts/device.sh shot release-library   # same books and progress as in step 4
    ```
    Then open the book being read (it opens at the same page), turn pages, open a footnote and
    the contents, open Settings (the new version at the bottom, the PM's settings unchanged),
    then `scripts/device.sh crashes` (the crash log is shared by both apps: check the package).
    Leave the app in the library or on the PM's page.
-6. **Tag:** `git tag -a v0.<m>.<p> -m "Release 0.<m>.<p>"` on the released commit (a
-   milestone release also gets its `M<n>` tag).
-7. **Publish on GitHub:** push the tag, then attach the APK that was installed in step 4
-   (`app/build/outputs/apk/release/app-release.apk`, built from the tagged commit) as
-   `HintReader-<version>.apk`:
-   ```
-   gh release create v0.<m>.<p> HintReader-<version>.apk --verify-tag \
-     --title "HintReader <version>" --notes-file notes.md
-   ```
-   The notes say what is new, how to install, the APK's SHA-256 (`shasum -a 256`) and the
-   signing certificate's SHA-256 (`apksigner verify --print-certs`). GitHub adds the tagged
-   source archive, which the bundled GPL dictionary requires to be offered with the binary.
-   These desktop-built releases are replaced by CI-built ones in B-60.
+7. **Publish:** `gh release edit v0.<m>.<p> --draft=false`. A milestone release also gets its
+   `M<n>` tag. If the draft fails a check, delete it (`gh release delete`), fix, and release
+   the next patch version.
 8. **Tell the PM** what the release contains and that it is installed.
 
 If the release misbehaves, fix it in a patch release; do not roll back by uninstalling

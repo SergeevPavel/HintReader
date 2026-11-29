@@ -26,7 +26,7 @@ usage() {
 Usage: scripts/device.sh <command> [args]
   check              verify exactly one device is connected and awake
   install            build and install HintReader Dev (debug)
-  release            build and install the signed release APK as an update of HintReader (docs/RELEASE.md)
+  release [apk]      install a release APK (default: build the signed one) as an update of HintReader (docs/RELEASE.md)
   start              force-stop, clear logs, launch the app
   shot <name>        save screenshot to build/device-shots/<name>.png
   push <file>...     copy test files (name must start with br_) to $DL
@@ -175,10 +175,16 @@ cmd_instrumented() {
   fi
 }
 cmd_release() {
-  # Signed release build (R8, not debuggable), installed as an update of the PM's app: data kept.
-  # Needs the key in ~/.hintreader (see docs/RELEASE.md).
-  [[ -f "$HOME/.hintreader/release.properties" ]] || { echo "No release signing config in ~/.hintreader" >&2; exit 1; }
-  (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain) && adb install -r "$ROOT/app/build/outputs/apk/release/app-release.apk" >/dev/null && echo "Installed release"
+  # Release APK (R8, not debuggable), installed as an update of the PM's app: data kept.
+  # With an argument: that APK (the CI-built draft); without: build and sign one locally, which
+  # needs the key in ~/.hintreader (see docs/RELEASE.md).
+  local apk="${1:-}"
+  if [[ -z "$apk" ]]; then
+    [[ -f "$HOME/.hintreader/release.properties" ]] || { echo "No release signing config in ~/.hintreader" >&2; exit 1; }
+    (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain)
+    apk="$ROOT/app/build/outputs/apk/release/app-release.apk"
+  fi
+  adb install -r "$apk" >/dev/null && echo "Installed $(basename "$apk")"
 }
 cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 
