@@ -21,7 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** v3: stable reading positions (B-2); the v2 columns stay for books not yet reopened. */
+        /** v3: stable reading positions; the v2 columns are no longer read. */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE books ADD COLUMN positionOffset INTEGER")

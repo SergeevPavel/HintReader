@@ -24,16 +24,15 @@ data class BookEntity(
     val addedAt: Long,
     val lastOpenedAt: Long? = null,
     /**
-     * Legacy (v2) reading position: block index in the styled book and char offset in it. Shifts
-     * when styling changes; read only while [positionOffset] is null, i.e. until the book is
-     * opened once after the update to v3.
+     * Unused: the v2 reading position (a block index, which shifts when styling changes). No
+     * install has positions in this form any more; drop both columns with the next schema change.
      */
     @ColumnInfo(defaultValue = "0") val positionBlock: Int = 0,
     @ColumnInfo(defaultValue = "0") val positionChar: Int = 0,
-    /** Reading position (see `BookPosition`): letters/digits before it; null = never saved in v3. */
+    /** Reading position (see `BookPosition`): letters/digits before it; null = never saved. */
     val positionOffset: Int? = null,
     /** Letters/digits following the position, to re-anchor it (see `BookPosition`). */
     val positionContext: String? = null,
-    /** How far the book has been read, 0..1; null = never opened since v3. */
+    /** How far the book has been read, 0..1; null = never opened. */
     val readingProgress: Float? = null,
 )

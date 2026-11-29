@@ -148,27 +148,6 @@ class ReadingPositionTest {
         assertEquals("position stays at the start", 0, db.books().getById(bookId)!!.positionOffset)
     }
 
-    /** A position saved by M1 (block index) opens at its page and is converted to v3. */
-    @Test
-    fun legacyPositionIsConvertedOnOpen() {
-        bookId = importBook()
-        val probe = open(portrait)
-        val anchor = probe.ready.pagination.pages[12].start
-        awaitProgress() // the probe's own save on opening must not overwrite the legacy row
-        runBlocking {
-            withContext(Dispatchers.IO) {
-                db.openHelper.writableDatabase.execSQL(
-                    "UPDATE books SET positionBlock = ${anchor.blockIndex}, positionChar = ${anchor.charOffset}, " +
-                        "positionOffset = NULL, positionContext = NULL, readingProgress = NULL WHERE id = $bookId",
-                )
-            }
-        }
-        val vm = open(portrait)
-        assertEquals("opens at the legacy position", 12, vm.ready.pageIndex)
-        awaitSaved(vm, anchor)
-        assertEquals("reopens there from the v3 position", 12, open(portrait).ready.pageIndex)
-    }
-
     /** A saved pagination is used on reopening (a deliberately short one proves it). */
     @Test
     fun reopeningUsesTheSavedPagination() {

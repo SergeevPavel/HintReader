@@ -144,11 +144,6 @@ class ReaderViewModel(
             val offset = entity.positionOffset
             if (offset != null) {
                 anchor = index.anchorOf(BookPosition(offset, entity.positionContext.orEmpty(), entity.readingProgress ?: 0f))
-            } else if (entity.positionBlock > 0 || entity.positionChar > 0) {
-                // Saved before v3 as a block index: valid for the current styling only, so
-                // convert it now, before a future styling change can shift it.
-                anchor = Anchor(entity.positionBlock.coerceIn(0, maxOf(0, book.blocks.lastIndex)), entity.positionChar)
-                savePosition(anchor)
             }
             book
         } catch (e: Exception) {
