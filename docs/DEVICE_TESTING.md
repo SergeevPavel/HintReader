@@ -160,6 +160,24 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   and the most frequent misses) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
 
+## README screenshots
+
+The images in `docs/images/` are emulator screenshots in device frames, never taken on the
+baseline tablet (its library and status bar are personal).
+- Books: copies of the Gutenberg corpus books with their covers embedded (cover images from
+  the Gutenberg mirror, `<id>/<id>-h/images/cover.jpg`), named `br_show_*.fb2`, kept outside
+  the repo; imported with `scripts/device.sh import` into a cleared HintReader Dev.
+- Phone: the Android 13 emulator with `adb shell wm size 1080x2424` (the Pixel 9 frame's
+  screen) and gesture navigation (`cmd overlay enable
+  com.android.internal.systemui.navbar.gestural`). Tablet: the tablet emulator as is
+  (1600×2560, the Pixel Tablet frame's screen turned to portrait).
+- Clean status bar: System UI demo mode (`settings put global sysui_demo_allowed 1`, then
+  `am broadcast -a com.android.systemui.demo -e command enter`, `clock -e hhmm 1000`,
+  `notifications -e visible false`, …).
+- Framing: `scripts/frame-screenshots.py <shots> docs/images` with Android Studio's device
+  art; it expects `phone-word`, `tablet-word` (hero), `phone-library`, `tablet-cover`,
+  `phone-page`.
+
 ## Working with the app's library on the tablet
 
 The dev app's library holds only test books, imported by Claude (and re-imported whenever the
