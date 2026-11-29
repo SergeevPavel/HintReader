@@ -37,7 +37,8 @@ Product references and similar apps are not named in the repo; Claude keeps them
   milestone docs and in git.
 - One place per fact; other docs link to it. Owners: technical decisions and pitfalls →
   ARCHITECTURE; device, test loop, test data → DEVICE_TESTING; the two apps, versions, signing,
-  releases → RELEASE; scope, product decisions, task history → milestone docs.
+  releases → RELEASE; licences and credits of bundled components → THIRD_PARTY_NOTICES; scope,
+  product decisions, task history → milestone docs.
 
 ## Workflow
 - Every app code change is verified on the connected baseline device before it is reported

@@ -90,12 +90,23 @@ the same rule: a new release reads what the previous one wrote.
    Leave the app in the library or on the PM's page.
 6. **Tag:** `git tag -a v0.<m>.<p> -m "Release 0.<m>.<p>"` on the released commit (a
    milestone release also gets its `M<n>` tag).
-7. **Tell the PM** what the release contains and that it is installed.
+7. **Publish on GitHub:** push the tag, then attach the APK that was installed in step 4
+   (`app/build/outputs/apk/release/app-release.apk`, built from the tagged commit) as
+   `HintReader-<version>.apk`:
+   ```
+   gh release create v0.<m>.<p> HintReader-<version>.apk --verify-tag \
+     --title "HintReader <version>" --notes-file notes.md
+   ```
+   The notes say what is new, how to install, the APK's SHA-256 (`shasum -a 256`) and the
+   signing certificate's SHA-256 (`apksigner verify --print-certs`). GitHub adds the tagged
+   source archive, which the bundled GPL dictionary requires to be offered with the binary.
+   These desktop-built releases are replaced by CI-built ones in B-60.
+8. **Tell the PM** what the release contains and that it is installed.
 
 If the release misbehaves, fix it in a patch release; do not roll back by uninstalling
 (downgrades are refused, and uninstalling deletes the library).
 
 ## Current release
 
-**0.6.0** (code 7, tag `v0.6.0`), installed on the tablet; the PM's phone (realme 8) has 0.5.0. What a release contains is in its
+**0.6.0** (code 7, tag `v0.6.0`), installed on the tablet and published on GitHub Releases; the PM's phone (realme 8) has 0.5.0. What a release contains is in its
 milestone doc (`docs/milestones/`).

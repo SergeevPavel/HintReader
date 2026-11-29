@@ -24,7 +24,7 @@ By: C = found by Claude, PM = reported by the PM.
 
 | # | Finding | By | Status |
 |---|---|---|---|
-| F1 | The README's Install section points to GitHub Releases, which stay empty until a release is published there; CI publishing is B-60 | C | PM to decide: publish 0.6.0 there from the desktop, or point Install to building from source until B-60 |
+| F1 | The README's Install section points to GitHub Releases, which stay empty until a release is published there; CI publishing is B-60 | C | Fixed: PM decision, 0.6.0 published on GitHub Releases from the desktop (removed when B-60 publishes from CI) |
 
 ## PM checklist
 
