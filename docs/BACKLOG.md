@@ -402,14 +402,14 @@ sees it) and stretch the lines in the app: draw each justified line with extra w
 from the published sources: a visitor has to trust it.
 
 **Proposal.** A workflow on a pushed `v*` tag, in a GitHub environment that needs the owner's
-approval and holds the signing keys and lineage as secrets: build and sign the release APK, record a build
+approval and holds the signing key as secrets: build and sign the release APK, record a build
 provenance attestation (`actions/attest-build-provenance`; free for public repos), and create
 a *draft* release with the APK and its SHA-256. The draft's APK is installed on the tablet
 with the usual release checks, then the draft is published, so the tested, attested and
-downloaded APKs are the same file. Same keys and lineage as the desktop releases (docs/RELEASE.md →
-Signing; other keys would stop installed apps from updating); third-party actions pinned; uploading the
-keys to GitHub needs the PM's explicit approval. Steps go into RELEASE.md. The releases
-published from the desktop until then (from 0.6.1 on) are removed (PM decision 2026-11-29).
+downloaded APKs are the same file. Same signing key as the desktop releases (docs/RELEASE.md →
+Signing; another key would stop installed apps from updating); third-party actions pinned; uploading the
+key to GitHub needs the PM's explicit approval. Steps go into RELEASE.md. The releases
+published from the desktop until then (from 0.6.2 on) are removed (PM decision 2026-11-29).
 
 **Done when.** A release on GitHub was built by the workflow, `gh attestation verify
 <apk> -R SergeevPavel/HintReader` succeeds for its APK, and that APK installed over the
