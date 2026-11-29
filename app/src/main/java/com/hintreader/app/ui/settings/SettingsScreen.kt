@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hintreader.ai.AiEndpoint
 import com.hintreader.app.HintReaderApplication
 import com.hintreader.app.R
+import com.hintreader.app.data.LookupDao
 import com.hintreader.app.settings.Settings
 import com.hintreader.app.settings.TextSettings
 import com.hintreader.app.settings.ThemeMode
@@ -51,7 +53,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(private val settings: Settings) : ViewModel() {
+class SettingsViewModel(private val settings: Settings, lookups: LookupDao) : ViewModel() {
+    val historyCount: StateFlow<Int?> = lookups.observeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val ai: StateFlow<AiEndpoint?> = settings.ai.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val theme: StateFlow<ThemeMode?> = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val text: StateFlow<TextSettings?> = settings.text.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -72,7 +75,7 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as HintReaderApplication
-                SettingsViewModel(app.container.settings)
+                SettingsViewModel(app.container.settings, app.container.database.lookups())
             }
         }
     }
@@ -81,10 +84,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 /** Settings (B-12, B-14). Changes apply at once to the whole app and are kept across restarts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, onAi: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, onAi: () -> Unit, onHistory: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
     val ai by viewModel.ai.collectAsStateWithLifecycle()
+    val historyCount by viewModel.historyCount.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,10 +120,15 @@ fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, onAi: () -> Unit, vi
             )
             Preview(currentText)
             NavigationRow(
+                stringResource(R.string.settings_history),
+                historyCount?.let { pluralStringResource(R.plurals.settings_history_count, it, it) },
+                onHistory,
+                Modifier.padding(top = 24.dp),
+            )
+            NavigationRow(
                 stringResource(R.string.settings_ai),
                 ai?.let { if (it.isSetUp) stringResource(R.string.settings_ai_on, it.host(), it.model) else stringResource(R.string.settings_ai_off) },
                 onAi,
-                Modifier.padding(top = 24.dp),
             )
             NavigationRow(
                 stringResource(R.string.settings_about),

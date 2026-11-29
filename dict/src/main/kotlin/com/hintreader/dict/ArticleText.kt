@@ -24,6 +24,27 @@ data class ArticleText(val paragraphs: List<ArticleParagraph>) {
         return index.takeIf { paragraphs.subList(0, index).any { it.partOfSpeech != null } }
     }
 
+    /**
+     * A short translation for lists (the lookup history): the first translation in the article,
+     * up to the first `;` or `(` (*dwindle*: "уменьшаться, сокращаться"), at most [maxLength]
+     * characters, cut after a comma; null when the article has no Cyrillic text. Starts at
+     * paragraph [from]: the block the looked-up form belongs to (`DictEntry.focus`).
+     */
+    fun shortTranslation(from: Int = 0, maxLength: Int = 60): String? {
+        for (paragraph in paragraphs.drop(from)) {
+            val plain = paragraph.runs.filter { it.style == RunStyle.Plain }.joinToString("") { it.text }
+            val start = plain.indexOfFirst { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
+            if (start < 0) continue
+            var text = plain.substring(start).substringBefore(';').substringBefore('(').trim().trimEnd(',', ':', '.', ' ')
+            if (text.length > maxLength) {
+                val comma = text.lastIndexOf(',', maxLength)
+                text = if (comma > 0) text.substring(0, comma) else text.substring(0, maxLength).trimEnd() + "…"
+            }
+            if (text.isNotEmpty()) return text
+        }
+        return null
+    }
+
     /** End (exclusive) of the block opened by paragraph [start]: the next one not nested in it. */
     fun blockEnd(start: Int): Int {
         val indent = paragraphs[start].indent

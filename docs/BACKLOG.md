@@ -26,7 +26,7 @@ IDs are never reused. **Next free ID: B-62.**
 | B-30 | Show the page live while dragging the progress slider | improvement | open | — |
 | B-33 | Adjust screen brightness from the reader | feature | open | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
-| B-42 | Vocabulary list of looked-up words | feature | planned (M7) | — |
+| B-42 | Vocabulary list of looked-up words | feature | done (M7) | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-44 | Translate phrasal verbs and fixed expressions | feature | planned (M7) | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
@@ -233,7 +233,7 @@ attribution. M3 keeps articles from Mueller only for simplicity (PM, 2026-11-22)
 
 ## B-42 · Vocabulary list of looked-up words
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M7
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M7
 - **Origin:** PM request, 2026-11-23 (idea from the M3 brainstorm); context emphasised by the PM,
   2026-11-28
 

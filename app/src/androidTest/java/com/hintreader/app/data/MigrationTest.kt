@@ -44,4 +44,19 @@ class MigrationTest {
             }
         }
     }
+
+    /** v4 → v5: the empty lookup history appears; the library stays. */
+    @Test
+    fun addsLookupHistory() {
+        helper.createDatabase(name, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO books (id, title, authors, filePath, fileHash, fileSize, addedAt) " +
+                    "VALUES (3, 'Alice', 'Carroll', '/books/a.fb2', 'a', 1, 2)",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 5, true).use { db ->
+            db.query("SELECT title FROM books WHERE id = 3").use { c -> c.moveToFirst(); assertEquals("Alice", c.getString(0)) }
+            db.query("SELECT COUNT(*) FROM lookups").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        }
+    }
 }

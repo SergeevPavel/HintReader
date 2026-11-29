@@ -15,6 +15,10 @@ import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
+import com.hintreader.app.data.LookupDao
+import com.hintreader.app.data.LookupEntity
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
@@ -77,6 +81,8 @@ class ReaderViewModel(
     private val paginationCache: PaginationCache? = null,
     /** Word translation; the reader knows only this interface. */
     private val wordLookup: WordLookup = WordLookup { LookupResult(it, emptyList(), emptyList()) },
+    /** The lookup history; null = lookups are not saved (tests). */
+    private val history: LookupDao? = null,
 ) : ViewModel() {
 
     private val _lookup = MutableStateFlow<LookupResult?>(null)
@@ -90,18 +96,58 @@ class ReaderViewModel(
     /** The sentence the word last pressed was read in; null when no word is shown. */
     val lookupContext: StateFlow<SentenceContext?> = _lookupContext.asStateFlow()
 
-    /** Looks the pressed word up off the main thread; [lookup] gets the result, [lookupContext] its sentence. */
+    private val _savedLookupId = MutableStateFlow<Long?>(null)
+
+    /** The history row of the lookup shown, once it is saved (see [lookUp]). */
+    val savedLookupId: StateFlow<Long?> = _savedLookupId.asStateFlow()
+
+    /**
+     * Looks the pressed word up off the main thread; [lookup] gets the result, [lookupContext]
+     * its sentence. The lookup goes into the history once its sheet has been open for
+     * [SAVE_AFTER_MS]: a sheet closed sooner (or replaced by another word) was a slip.
+     */
     fun lookUp(hit: WordHit) {
         lookupJob?.cancel()
         _lookup.value = null
         _lookupContext.value = null
+        _savedLookupId.value = null
         lookupJob = viewModelScope.launch {
             val started = System.nanoTime()
             val result = withContext(Dispatchers.IO) { wordLookup.lookup(hit.text) }
             Log.i(TAG, "Lookup \"${hit.text}\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
             val block = styled.await()?.blocks?.getOrNull(hit.blockIndex) as? TextBlock
-            _lookupContext.value = block?.let { Sentences.around(it.text, hit.start, hit.end) }
+            val context = block?.let { Sentences.around(it.text, hit.start, hit.end) }
+            _lookupContext.value = context
             _lookup.value = result
+            if (history != null && context != null) {
+                delay(SAVE_AFTER_MS)
+                _savedLookupId.value = saveLookup(result, context, hit)
+                Log.i(TAG, "Lookup \"${hit.text}\" saved to the history: #${_savedLookupId.value}")
+            }
+        }
+    }
+
+    private suspend fun saveLookup(result: LookupResult, context: SentenceContext, hit: WordHit): Long? {
+        val position = positions?.positionOf(Anchor(hit.blockIndex, hit.start))
+        val entity = LookupEntity(
+            lookedUpAt = System.currentTimeMillis(),
+            word = hit.text,
+            headwords = result.entries.joinToString("\n") { it.headword },
+            translation = result.entries.firstNotNullOfOrNull { it.article.shortTranslation(from = it.focus ?: 0) },
+            sentence = context.text,
+            wordStart = context.wordStart,
+            wordEnd = context.wordEnd,
+            bookId = bookId,
+            bookTitle = title,
+            bookAuthors = authors,
+            positionOffset = position?.offset,
+            positionContext = position?.context,
+        )
+        // Not cancelled by closing the sheet in the middle of the write.
+        return withContext(NonCancellable + Dispatchers.IO) {
+            runCatching { history?.insert(entity) }
+                .onFailure { Log.e(TAG, "Saving the lookup failed", it) }
+                .getOrNull()
         }
     }
 
@@ -109,6 +155,7 @@ class ReaderViewModel(
         lookupJob?.cancel()
         _lookup.value = null
         _lookupContext.value = null
+        _savedLookupId.value = null
     }
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
@@ -126,6 +173,7 @@ class ReaderViewModel(
     private var generation = 0
 
     private var title = ""
+    private var authors = ""
     private var fileHash: String? = null
     private var anchor = Anchor.START
     private var geometry: PageGeometry? = null
@@ -139,6 +187,7 @@ class ReaderViewModel(
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
+        authors = entity?.authors.orEmpty()
         fileHash = entity?.fileHash
         _state.value = ReaderState.Loading(title)
         if (entity == null) return fail("book #$bookId not found", null)
@@ -376,6 +425,9 @@ class ReaderViewModel(
     companion object {
         private const val TAG = "Reader"
 
+        /** A lookup whose sheet stays open this long is saved to the history. */
+        const val SAVE_AFTER_MS = 1_500L
+
         /** Pages built ahead while the full pagination runs. */
         private const val PARTIAL_PAGES = 6
         private const val MAX_PENDING_TURNS = 20
@@ -386,7 +438,7 @@ class ReaderViewModel(
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
                 ReaderViewModel(
                     bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache,
-                    app.container.wordLookup,
+                    app.container.wordLookup, app.container.database.lookups(),
                 )
             }
         }

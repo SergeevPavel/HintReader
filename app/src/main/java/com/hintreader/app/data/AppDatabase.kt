@@ -12,13 +12,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [BookEntity::class],
-    version = 4,
+    entities = [BookEntity::class, LookupEntity::class],
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 3, to = 4, spec = AppDatabase.DropBlockPositions::class)],
+    autoMigrations = [
+        AutoMigration(from = 3, to = 4, spec = AppDatabase.DropBlockPositions::class),
+        // v5: the lookup history.
+        AutoMigration(from = 4, to = 5),
+    ],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun books(): BookDao
+    abstract fun lookups(): LookupDao
 
     /** v4: the v2 reading position (block index and char), unused since v3, is dropped. */
     @DeleteColumn(tableName = "books", columnName = "positionBlock")

@@ -67,4 +67,21 @@ class MuellerFormatterTest {
         )
         assertEquals(" snake_case ", text.paragraphs[0].runs[1].text)
     }
+
+    @Test
+    fun shortTranslationIsTheFirstOneUpToASemicolon() {
+        assertEquals("вал, насыпь", MuellerFormatter.format(bank).shortTranslation())
+        assertEquals("скамья", MuellerFormatter.format(bank).shortTranslation(from = 5))
+        val dwindle = MuellerFormatter.format("dwindle\n\n  [ˈdwɪndl] _v.\n\n    1) уменьшаться, сокращаться; истощаться\n")
+        assertEquals("уменьшаться, сокращаться", dwindle.shortTranslation())
+        val labelled = MuellerFormatter.format("chap\n\n  [tʃæp] _n. _разг. парень (тж. old chap); малый\n")
+        assertEquals("парень", labelled.shortTranslation())
+    }
+
+    @Test
+    fun shortTranslationIsCutAtACommaAndNullWithoutRussian() {
+        val long = MuellerFormatter.format("x\n\n  1) один, два, три, четыре, пять, шесть, семь, восемь, девять, десять, одиннадцать\n")
+        assertEquals("один, два, три, четыре, пять, шесть, семь, восемь", long.shortTranslation(maxLength = 50))
+        assertEquals(null, MuellerFormatter.format("x\n\n  see y\n").shortTranslation())
+    }
 }

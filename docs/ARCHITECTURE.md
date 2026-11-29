@@ -13,7 +13,7 @@
 App name **HintReader**, application ID and code packages `com.hintreader.*`. Debug builds are a
 separate app, HintReader Dev (see *Development app* below).
 
-`:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`), `library`
+`:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`, `LookupEntity`, `LookupDao`), `library`
 (`BookLibrary` — Android-free import/delete/details logic, JVM-tested; `LibraryRepository` —
 Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free,
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
@@ -152,6 +152,7 @@ Souls), hence forward pages first.
 | Keep screen on | `KeepScreenOn` in the reader sets `View.keepScreenOn` and clears it 10 min after the last touch (`ReaderIdleLimit`); touches are observed on the reader's root in the `Initial` pass without consuming them (`onAnyTouch`); cleared when the reader leaves composition | The window flag, not a wake lock: no permission, and it ends with the window. Touches inside bottom sheets (separate windows) do not restart the limit; a page turn does |
 | Open from other apps | `MainActivity` takes `VIEW` (content URIs) and `SEND` for the FB2 MIME types plus `application/zip` and `application/octet-stream` (file managers and messengers rarely know FB2: the tablet's file manager sends `.fb2` as `*/*`). The navigation host pops back to the library, which imports the file (`LibraryViewModel.open`: a duplicate is found by hash) and opens the book; a file that is not FB2 gets the usual message. The import reads the stream at once, while the activity's URI grant is valid | One import path for the picker and other apps; generic types are needed to be offered at all |
 | Book details | Long-press on a library row: a menu (Details / Delete) at the row's text; the row is highlighted while it is open. The details screen shows the row's data live from Room (progress; leaves when the book is deleted) plus `BookDetails` read from the stored file's `<description>` when the screen opens (annotation as plain paragraphs, genre codes → English names, language code → English name, translators, `publish-info` publisher/year). Read opens the reader over the library (Back → library) | Nothing new to store or migrate; the description is cheap to read on demand |
+| Lookup history | Settings → "Lookup history" (`HistoryScreen`): every saved lookup, newest first: headword · short translation (`ArticleText.shortTranslation`, from the focused block when there is one), the sentence with the word marked, book · author · time. Tap → the dictionary sheet (the word looked up anew); swipe → delete with "Undo"; a top-bar action deletes all after a confirmation. The snackbar sits 48 dp above the bottom: the tablet sends taps in its bottom gesture area to the system without reporting an inset | The PM's field to experiment with; a vocabulary view per word can be built on the rows later |
 | About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; only the AI assistant goes online (see *AI assistant*) | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
 | UI language | English only, including dates and sizes, whatever the device language | Product decision |
 
@@ -200,6 +201,10 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
   "No translation found" when there is no entry. Back always closes it. Debuggable builds add
   "Lookup details" (the forms tried and the sentence).
+- **History:** a lookup whose sheet stays open 1.5 s (`SAVE_AFTER_MS`) is saved as a
+  `LookupEntity`: word, headwords, short translation, sentence and word range, book id, title
+  and author (copied: the row outlives the book, whose id is set null), `BookPosition` of the
+  word. A sheet closed sooner, or replaced by another word, was a slip and is not saved.
 - **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
   until the sheet closes. The box spans the font's ascent to descent (not the line slot with
   its spacing) and follows justification, including spaces Android draws narrower on lines the
