@@ -39,17 +39,29 @@ Between releases the PM keeps the last release; new work can be tried in HintRea
 
 ## Signing
 
-Android installs an update only if it is signed with the same key as the installed app.
-HintReader's key is kept **outside the repo** in `~/.hintreader/`:
+Android installs an update only if it is signed with a key the installed app trusts.
+HintReader's keys are kept **outside the repo** in `~/.hintreader/`:
 
-- `release.keystore`: the key HintReader on the tablet is signed with (a copy of this
-  computer's Android debug key);
-- `release.properties`: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+- `hintreader.keystore`: the release key (`CN=HintReader`, RSA 4096, certificate SHA-256
+  `fe126113b932bf9894b57c70c4e947cfa7c0d1af506d60166390f0edb839070f`);
+- `original-debug.keystore`: the key the app was first installed with (a copy of this
+  computer's Android debug key, certificate SHA-256 `c47c07b3…0e7fb2b`);
+- `lineage.bin`: the original key's signed hand-over to the release key (key rotation,
+  `apksigner rotate`);
+- `release.properties`: file names, aliases and passwords of both keys and the lineage.
 
-`app/build.gradle.kts` reads them; without them the release APK is unsigned and
-`scripts/device.sh release` refuses to run. **Back the folder up**: with the key lost, the next
-release can only be installed after uninstalling HintReader, which deletes the PM's library.
-Never commit these files.
+Gradle builds the release APK unsigned; `scripts/sign-release.sh` signs it as
+`app/build/outputs/apk/release/HintReader-<version>.apk` (the Gradle plugin cannot sign with
+a lineage). The APK carries two signatures:
+- **APK Signature Scheme v3 with the lineage, for Android 9+**: the release key. Installs made
+  with the original key update to it and keep their data; from then on they trust the release
+  key.
+- **v2, for Android 8.x**, which has no key rotation: the original key. Android 8 installs are
+  therefore signed with the debug-derived key as long as `minSdk` is below 28.
+
+Both keys and the lineage are needed for every release. **Back the folder up**: with the keys
+lost, the next release can only be installed after uninstalling HintReader, which deletes the
+PM's library. Never commit these files.
 
 ## Database changes
 
@@ -77,7 +89,7 @@ the same rule: a new release reads what the previous one wrote.
    debuggable, so its database cannot be read): with the PM's agreement, screenshot the
    library (books, progress bars) and, for the book being read, the page. Restore nothing by
    hand afterwards: the update must keep everything.
-4. **Install:** `scripts/device.sh release` (builds the signed APK and installs it as an
+4. **Install:** `scripts/device.sh release` (builds and signs the APK and installs it as an
    update: `adb install -r`, data kept). Never uninstall HintReader.
 5. **Check HintReader** (`PKG=com.hintreader.app` makes the script target it):
    ```
@@ -91,14 +103,13 @@ the same rule: a new release reads what the previous one wrote.
 6. **Tag:** `git tag -a v0.<m>.<p> -m "Release 0.<m>.<p>"` on the released commit (a
    milestone release also gets its `M<n>` tag).
 7. **Publish on GitHub:** push the tag, then attach the APK that was installed in step 4
-   (`app/build/outputs/apk/release/app-release.apk`, built from the tagged commit) as
-   `HintReader-<version>.apk`:
+   (`app/build/outputs/apk/release/HintReader-<version>.apk`, built from the tagged commit):
    ```
-   gh release create v0.<m>.<p> HintReader-<version>.apk --verify-tag \
+   gh release create v0.<m>.<p> app/build/outputs/apk/release/HintReader-<version>.apk --verify-tag \
      --title "HintReader <version>" --notes-file notes.md
    ```
    The notes say what is new, how to install, the APK's SHA-256 (`shasum -a 256`) and the
-   signing certificate's SHA-256 (`apksigner verify --print-certs`). GitHub adds the tagged
+   release key's certificate SHA-256 (`apksigner verify --print-certs`). GitHub adds the tagged
    source archive, which the bundled GPL dictionary requires to be offered with the binary.
    These desktop-built releases are replaced by CI-built ones in B-60.
 8. **Tell the PM** what the release contains and that it is installed.

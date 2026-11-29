@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -19,18 +17,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Release signing (M2 T15): kept outside the repo in ~/.hintreader (see docs/ARCHITECTURE.md).
-    // Without it, release builds are unsigned and cannot be installed.
-    val signing = File(System.getProperty("user.home"), ".hintreader/release.properties")
-    if (signing.exists()) {
-        val props = Properties().apply { signing.inputStream().use { load(it) } }
-        signingConfigs.create("release") {
-            storeFile = File(signing.parentFile, props.getProperty("storeFile"))
-            storePassword = props.getProperty("storePassword")
-            keyAlias = props.getProperty("keyAlias")
-            keyPassword = props.getProperty("keyPassword")
-        }
-    }
+    // The release APK is built unsigned and signed by scripts/sign-release.sh with the key kept
+    // outside the repo (key rotation, which the Gradle plugin cannot do; see docs/RELEASE.md).
 
     buildTypes {
         // Development app "HintReader Dev" (M2, PM 2026-11-22): installs next to the PM's
@@ -43,7 +31,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

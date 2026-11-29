@@ -176,9 +176,11 @@ cmd_instrumented() {
 }
 cmd_release() {
   # Signed release build (R8, not debuggable), installed as an update of the PM's app: data kept.
-  # Needs ~/.hintreader/release.properties (see docs/DEVICE_TESTING.md).
-  [[ -f "$HOME/.hintreader/release.properties" ]] || { echo "No release signing config in ~/.hintreader" >&2; exit 1; }
-  (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain) && adb install -r "$ROOT/app/build/outputs/apk/release/app-release.apk" >/dev/null && echo "Installed release"
+  # Needs the key in ~/.hintreader (see docs/RELEASE.md).
+  local apk
+  (cd "$ROOT" && ./gradlew -q :app:assembleRelease --console=plain)
+  apk="$("$ROOT/scripts/sign-release.sh")"
+  adb install -r "$apk" >/dev/null && echo "Installed $(basename "$apk")"
 }
 cmd_smoke() { cmd_check; cmd_install; cmd_start; cmd_shot smoke; cmd_crashes; }
 

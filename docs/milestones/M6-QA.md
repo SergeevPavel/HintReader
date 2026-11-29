@@ -25,6 +25,7 @@ By: C = found by Claude, PM = reported by the PM.
 | # | Finding | By | Status |
 |---|---|---|---|
 | F1 | The README's Install section points to GitHub Releases, which stay empty until a release is published there; CI publishing is B-60 | C | Fixed: PM decision, 0.6.0 published on GitHub Releases from the desktop (removed when B-60 publishes from CI) |
+| F2 | 0.6.0 is signed with this computer's Android debug key (`CN=Android Debug`, the key the PM's first install was signed with): debug keystores share a well-known password and the certificate marks the app as a debug build. Not a leak, but it stays with every install of a published APK | C | Fixed in 0.6.1 (PM decision): release key `CN=HintReader` by key rotation (RELEASE.md → Signing); the 0.6.0 GitHub release deleted (2 downloads, at least one of them Claude's check). Update checked on the Android 13 emulator: 0.6.0 with a book → 0.6.1 as an update, book kept, both certificates in the app's signing history, no crash |
 
 ## PM checklist
 
