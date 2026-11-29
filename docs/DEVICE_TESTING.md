@@ -117,6 +117,7 @@ the app after the run, wiping the library.
 | Class (`com.hintreader.app...`) | Purpose |
 |---|---|
 | `data.BookDaoTest` | Room queries |
+| `data.MigrationTest` | Release migrations on the exported schemas keep the library |
 | `settings.SettingsTest` | Settings stored and read back; the AI key stored encrypted (`KeyCipher`) |
 | `reader.layout.PaginatorTest` | Pagination invariants: every line exactly once, page fit, forced breaks, titles kept with text, no orphans/widows, images once, determinism, anchors |
 | `reader.layout.TextLayoutFactoryTest`, `ReaderFontsTest` | Text layout and the reading fonts |

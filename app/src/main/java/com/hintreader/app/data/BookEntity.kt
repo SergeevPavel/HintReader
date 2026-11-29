@@ -1,6 +1,5 @@
 package com.hintreader.app.data
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -23,12 +22,6 @@ data class BookEntity(
     val fileSize: Long,
     val addedAt: Long,
     val lastOpenedAt: Long? = null,
-    /**
-     * Unused: the v2 reading position (a block index, which shifts when styling changes). No
-     * install has positions in this form any more; drop both columns with the next schema change.
-     */
-    @ColumnInfo(defaultValue = "0") val positionBlock: Int = 0,
-    @ColumnInfo(defaultValue = "0") val positionChar: Int = 0,
     /** Reading position (see `BookPosition`): letters/digits before it; null = never saved. */
     val positionOffset: Int? = null,
     /** Letters/digits following the position, to re-anchor it (see `BookPosition`). */

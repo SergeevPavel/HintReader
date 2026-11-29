@@ -60,6 +60,8 @@ android {
             resources.directories.add("../fb2/src/test/resources")
         }
         getByName("androidTest") {
+            // Exported Room schemas, for migration tests (MigrationTestHelper).
+            assets.directories.add("$projectDir/schemas")
             kotlin.directories.add("../fb2/src/test/kotlin")
             // :dict logic tests on Android's regex engine (its JDBC tests stay on the JVM).
             kotlin.directories.add("../dict/src/test/kotlin")
@@ -97,6 +99,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

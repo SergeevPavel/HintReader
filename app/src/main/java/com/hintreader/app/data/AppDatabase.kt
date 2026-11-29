@@ -2,15 +2,28 @@ package com.hintreader.app.data
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [BookEntity::class], version = 3, exportSchema = true)
+@Database(
+    entities = [BookEntity::class],
+    version = 4,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 3, to = 4, spec = AppDatabase.DropBlockPositions::class)],
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun books(): BookDao
+
+    /** v4: the v2 reading position (block index and char), unused since v3, is dropped. */
+    @DeleteColumn(tableName = "books", columnName = "positionBlock")
+    @DeleteColumn(tableName = "books", columnName = "positionChar")
+    class DropBlockPositions : AutoMigrationSpec
 
     companion object {
         /** v2: reading position columns. */
@@ -32,7 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         /**
          * The release app (the PM's library) must survive updates: every schema change needs a
-         * migration here (docs/RELEASE.md). The development app (debuggable, "HintReader Dev")
+         * migration here or in `autoMigrations` (docs/RELEASE.md). The development app (debuggable, "HintReader Dev")
          * may drop its database when a migration is missing: its library holds only test books.
          */
         fun create(context: Context): AppDatabase {

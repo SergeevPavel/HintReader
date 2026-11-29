@@ -58,11 +58,13 @@ The PM's library lives in Room (`AppDatabase`, file `library.db`). In the releas
 migration crashes on start; in the dev app it silently empties the library, so the dev app
 alone never shows the problem. For every schema change:
 
-1. Bump `@Database(version = …)` and add a `Migration(old, new)` to `AppDatabase.create`.
+1. Bump `@Database(version = …)` and add an `AutoMigration(old, new)` (with a spec for
+   deleted or renamed columns and tables), or a hand-written `Migration` in
+   `AppDatabase.create` when Room cannot derive it.
 2. Commit the exported schema `app/schemas/com.hintreader.app.data.AppDatabase/<new>.json`
    (written by the build). Schemas are exported from version 3 on.
-3. Test the migration with Room's `MigrationTestHelper` on the exported schemas (add
-   `room-testing` and the schemas as `androidTest` assets with the first such change).
+3. Test the migration in `MigrationTest` (Room's `MigrationTestHelper` on the exported
+   schemas, which are `androidTest` assets): data written in the old schema survives.
 4. Release check: install the release build over the previous release (step 4 below).
 
 Data stored outside the database (book files, covers, saved paginations, settings) follows
