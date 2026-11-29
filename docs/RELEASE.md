@@ -119,5 +119,7 @@ If the release misbehaves, fix it in a patch release; do not roll back by uninst
 
 ## Current release
 
-**0.6.0** (code 7, tag `v0.6.0`), installed on the tablet and published on GitHub Releases; the PM's phone (realme 8) has 0.5.0. What a release contains is in its
+**0.6.1** (code 8, tag `v0.6.1`), the first release signed with the release key, published on
+GitHub Releases; the tablet has 0.6.0 and the PM's phone (realme 8) 0.5.0 until 0.6.1 is
+installed. What a release contains is in its
 milestone doc (`docs/milestones/`).
