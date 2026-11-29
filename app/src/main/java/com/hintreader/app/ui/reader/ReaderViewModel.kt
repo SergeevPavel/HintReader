@@ -15,11 +15,28 @@ import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.Paginator
+import com.hintreader.ai.AiResult
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ai.Explainer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import com.hintreader.app.data.LookupDao
+import com.hintreader.app.data.LookupEntity
+import kotlinx.coroutines.NonCancellable
 import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
+import com.hintreader.app.reader.layout.WordHit
 import com.hintreader.app.reader.style.StyledBook
+import com.hintreader.app.reader.style.TextBlock
 import com.hintreader.dict.LookupResult
+import com.hintreader.dict.PhraseLookup
+import com.hintreader.dict.SentenceContext
+import com.hintreader.dict.Sentences
 import com.hintreader.dict.WordLookup
 import com.hintreader.fb2.PullFb2Parser
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +90,12 @@ class ReaderViewModel(
     private val paginationCache: PaginationCache? = null,
     /** Word translation; the reader knows only this interface. */
     private val wordLookup: WordLookup = WordLookup { LookupResult(it, emptyList(), emptyList()) },
+    /** The lookup history; null = lookups are not saved (tests). */
+    private val history: LookupDao? = null,
+    /** "Explain" with AI; null = not offered (tests). */
+    private val explainer: Explainer? = null,
+    /** Phrasal verbs and idioms around the pressed word; null = single words only (tests). */
+    private val phrases: PhraseLookup? = null,
 ) : ViewModel() {
 
     private val _lookup = MutableStateFlow<LookupResult?>(null)
@@ -81,21 +104,130 @@ class ReaderViewModel(
     val lookup: StateFlow<LookupResult?> = _lookup.asStateFlow()
     private var lookupJob: Job? = null
 
-    /** Looks [word] up off the main thread; [lookup] gets the result. */
-    fun lookUp(word: String) {
+    private val _lookupContext = MutableStateFlow<SentenceContext?>(null)
+
+    /** The sentence the word last pressed was read in; null when no word is shown. */
+    val lookupContext: StateFlow<SentenceContext?> = _lookupContext.asStateFlow()
+
+    private val _savedLookupId = MutableStateFlow<Long?>(null)
+
+    /** The history row of the lookup shown, once it is saved (see [lookUp]). */
+    val savedLookupId: StateFlow<Long?> = _savedLookupId.asStateFlow()
+
+    private val _lookupWords = MutableStateFlow<List<IntRange>>(emptyList())
+
+    /** Words of the expression the pressed word is part of (block offsets), highlighted with it. */
+    val lookupWords: StateFlow<List<IntRange>> = _lookupWords.asStateFlow()
+
+    private var saveJob: Job? = null
+
+    /** Completed to save the shown lookup before [SAVE_AFTER_MS] (the reader asked for an explanation). */
+    private var saveRequest: CompletableDeferred<Unit>? = null
+
+    private val _explain = MutableStateFlow<ExplainState>(ExplainState.Ready)
+    private var explainJob: Job? = null
+
+    /** "Explain" for the word shown; null when no AI server is set up. */
+    val explain: StateFlow<ExplainState?> =
+        (explainer?.available ?: flowOf(false))
+            .combine(_explain) { available, state -> if (available) state else null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Looks the pressed word up off the main thread; [lookup] gets the result, [lookupContext]
+     * its sentence. The lookup goes into the history once its sheet has been open for
+     * [SAVE_AFTER_MS], or at once when the reader asks for an explanation: a sheet closed
+     * sooner (or replaced by another word) was a slip.
+     */
+    fun lookUp(hit: WordHit) {
         lookupJob?.cancel()
+        saveJob?.cancel()
+        explainJob?.cancel()
         _lookup.value = null
+        _lookupContext.value = null
+        _savedLookupId.value = null
+        _lookupWords.value = emptyList()
+        _explain.value = ExplainState.Ready
         lookupJob = viewModelScope.launch {
             val started = System.nanoTime()
-            val result = withContext(Dispatchers.IO) { wordLookup.lookup(word) }
-            Log.i(TAG, "Lookup \"$word\": ${result.entries.size} articles in ${(System.nanoTime() - started) / 1_000_000} ms")
+            val block = styled.await()?.blocks?.getOrNull(hit.blockIndex) as? TextBlock
+            val (result, phrase) = withContext(Dispatchers.IO) {
+                val single = wordLookup.lookup(hit.text)
+                val phrase = block?.let { phrases?.find(it.text, Sentences.span(it.text, hit.start, hit.end), hit.start until hit.end) }
+                (phrase?.applyTo(single) ?: single) to phrase
+            }
+            Log.i(TAG, "Lookup \"${hit.text}\": ${result.entries.size} articles${phrase?.let { ", in \"${it.phrase.text}\"" }.orEmpty()} in ${(System.nanoTime() - started) / 1_000_000} ms")
+            _lookupWords.value = phrase?.words.orEmpty()
+            val context = block?.let { Sentences.around(it.text, hit.start, hit.end) }
+            _lookupContext.value = context
             _lookup.value = result
+            if (history != null && context != null) {
+                val request = CompletableDeferred<Unit>().also { saveRequest = it }
+                saveJob = viewModelScope.launch {
+                    withTimeoutOrNull(SAVE_AFTER_MS) { request.await() }
+                    _savedLookupId.value = saveLookup(result, context, hit, phrase?.phrase?.text)
+                    Log.i(TAG, "Lookup \"${hit.text}\" saved to the history: #${_savedLookupId.value}")
+                }
+            }
+        }
+    }
+
+    /** Asks the AI to translate and explain the word shown in its sentence; the answer is saved with the lookup. */
+    fun explain() {
+        val explainer = explainer ?: return
+        val context = _lookupContext.value ?: return
+        explainJob?.cancel()
+        _explain.value = ExplainState.Loading
+        saveRequest?.complete(Unit)
+        explainJob = viewModelScope.launch {
+            when (val result = explainer.explain(context, title, authors)) {
+                is AiResult.Success -> {
+                    _explain.value = ExplainState.Answered(result.value)
+                    saveJob?.join()
+                    val id = _savedLookupId.value ?: return@launch
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        runCatching { history?.saveAiAnswer(id, result.value.text, result.value.model) }
+                    }
+                }
+                is AiResult.Failure -> _explain.value = ExplainState.Failed(result.error)
+            }
+        }
+    }
+
+    /** [phrase]: the expression the word was found in (*give up*), saved as the first headword. */
+    private suspend fun saveLookup(result: LookupResult, context: SentenceContext, hit: WordHit, phrase: String?): Long? {
+        val position = positions?.positionOf(Anchor(hit.blockIndex, hit.start))
+        val entity = LookupEntity(
+            lookedUpAt = System.currentTimeMillis(),
+            word = hit.text,
+            headwords = (listOfNotNull(phrase) + result.entries.map { it.headword }).distinct().joinToString("\n"),
+            translation = result.entries.firstNotNullOfOrNull { it.article.shortTranslation(from = it.focus ?: 0) },
+            sentence = context.text,
+            wordStart = context.wordStart,
+            wordEnd = context.wordEnd,
+            bookId = bookId,
+            bookTitle = title,
+            bookAuthors = authors,
+            positionOffset = position?.offset,
+            positionContext = position?.context,
+        )
+        // Not cancelled by closing the sheet in the middle of the write.
+        return withContext(NonCancellable + Dispatchers.IO) {
+            runCatching { history?.insert(entity) }
+                .onFailure { Log.e(TAG, "Saving the lookup failed", it) }
+                .getOrNull()
         }
     }
 
     fun closeLookup() {
         lookupJob?.cancel()
+        saveJob?.cancel()
+        explainJob?.cancel()
         _lookup.value = null
+        _lookupContext.value = null
+        _savedLookupId.value = null
+        _lookupWords.value = emptyList()
+        _explain.value = ExplainState.Ready
     }
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading(""))
@@ -113,6 +245,7 @@ class ReaderViewModel(
     private var generation = 0
 
     private var title = ""
+    private var authors = ""
     private var fileHash: String? = null
     private var anchor = Anchor.START
     private var geometry: PageGeometry? = null
@@ -126,6 +259,7 @@ class ReaderViewModel(
     private suspend fun load(): StyledBook? {
         val entity = repository.getBook(bookId)
         title = entity?.title.orEmpty()
+        authors = entity?.authors.orEmpty()
         fileHash = entity?.fileHash
         _state.value = ReaderState.Loading(title)
         if (entity == null) return fail("book #$bookId not found", null)
@@ -363,6 +497,9 @@ class ReaderViewModel(
     companion object {
         private const val TAG = "Reader"
 
+        /** A lookup whose sheet stays open this long is saved to the history. */
+        const val SAVE_AFTER_MS = 1_500L
+
         /** Pages built ahead while the full pagination runs. */
         private const val PARTIAL_PAGES = 6
         private const val MAX_PENDING_TURNS = 20
@@ -373,6 +510,7 @@ class ReaderViewModel(
                 val bookId = createSavedStateHandle().get<Long>("bookId") ?: -1L
                 ReaderViewModel(
                     bookId, app.container.library, app.container.backgroundScope, app.container.paginationCache,
+                    app.container.wordLookup, app.container.database.lookups(), app.container.explainer,
                     app.container.wordLookup,
                 )
             }

@@ -14,8 +14,8 @@ android {
         applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.6.3"
+        versionCode = 11
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -60,6 +60,8 @@ android {
             resources.directories.add("../fb2/src/test/resources")
         }
         getByName("androidTest") {
+            // Exported Room schemas, for migration tests (MigrationTestHelper).
+            assets.directories.add("$projectDir/schemas")
             kotlin.directories.add("../fb2/src/test/kotlin")
             // :dict logic tests on Android's regex engine (its JDBC tests stay on the JVM).
             kotlin.directories.add("../dict/src/test/kotlin")
@@ -71,6 +73,7 @@ android {
 dependencies {
     implementation(project(":fb2"))
     implementation(project(":dict"))
+    implementation(project(":ai"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -96,6 +99,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

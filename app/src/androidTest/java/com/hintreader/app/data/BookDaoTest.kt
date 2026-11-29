@@ -64,7 +64,7 @@ class BookDaoTest {
         assertEquals(0.25f, saved.readingProgress!!, 0f)
     }
 
-    /** A v2 database (M1) keeps its books and legacy positions; the new columns start empty. */
+    /** A v2 database (M1) keeps its books through every migration; the new columns start empty. */
     @Test
     fun migratesFromVersion2() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -91,8 +91,6 @@ class BookDaoTest {
         try {
             val book = migrated.books().findByHash("h")!!
             assertEquals("Old", book.title)
-            assertEquals(42, book.positionBlock)
-            assertEquals(7, book.positionChar)
             assertNull(book.positionOffset)
             assertNull(book.positionContext)
             assertNull(book.readingProgress)

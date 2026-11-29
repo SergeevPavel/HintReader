@@ -6,18 +6,20 @@
 |---|---|---|
 | `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into an immutable document model (`Fb2Book`). No Android dependencies → fast JVM unit tests. |
 | `:dict` | Pure Kotlin/JVM library | Word lookup behind interfaces (`WordLookup`, `WordNormalizer`, `Dictionary`, `DictionaryStore`): English normalisation, Mueller's articles, the dictionary file format. No Android dependencies. |
+| `:ai` | Pure Kotlin/JVM library | Client for AI models behind the OpenAI-style chat-completions API (`ChatClient`: completion, model list, errors as `AiError`); `HttpURLConnection` and the kotlinx.serialization JSON tree. No Android dependencies. |
 | `:dictbuilder` | JVM tool, run by hand | Builds the dictionary file from the downloaded sources (`scripts/build-dictionary.sh`). Not part of the app. |
 | `:app` | Android application | Library (storage, import, UI), styling, pagination, reader UI. |
 
 App name **HintReader**, application ID and code packages `com.hintreader.*`. Debug builds are a
 separate app, HintReader Dev (see *Development app* below).
 
-`:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`), `library`
+`:app` packages: `data` (Room: `AppDatabase`, `BookEntity`, `BookDao`, `LookupEntity`, `LookupDao`), `library`
 (`BookLibrary` — Android-free import/delete/details logic, JVM-tested; `LibraryRepository` —
 Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free,
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
 `PaginationCache` — tested on device), `reader/position` (`BookPosition`, `PositionIndex`),
-`ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `AppContainer` (manual
+`ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `ai` (`KeyCipher`: the AI
+key encrypted with Android Keystore; `Explainer`), `AppContainer` (manual
 dependency injection), `dictionary` (`BundledWordLookup`: the bundled dictionary file on
 Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 
@@ -61,7 +63,7 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Release build | `release`: R8 + resource shrinking, not debuggable, version `0.<milestone>.<patch>` shown in Settings and About (from `PackageInfo`; BuildConfig is off). Signed with a key kept outside the repo; process, versions and signing: [RELEASE.md](RELEASE.md) | No store publishing; the release opens a book ~2× faster than a debug build |
 | Licence | Code and docs GPL-3.0-or-later ([LICENSE](../LICENSE)); bundled data, fonts and libraries keep their own licences, listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). The licence texts the app must show are in `assets/licences` (GPL 3.0, GPL 2.0, CC BY-SA 4.0, Apache 2.0) and `assets/fonts` (OFL) | Copyleft keeps forks open; the GPL-2.0-only dictionary stays a separate work read as data, so it does not restrict the code's licence; the texts ship offline because the licences require them to reach the user |
 | Development app | The `debug` build is a separate app, HintReader Dev (`applicationIdSuffix .dev`, own label, icon and data); what differs from HintReader: [RELEASE.md](RELEASE.md#two-apps) | Development and tests never touch the PM's library |
-| Database | Room. The release app migrates every schema change (`MIGRATION_1_2`, `MIGRATION_2_3`); schemas are exported to `app/schemas/` for migration tests. A debuggable app adds `fallbackToDestructiveMigration(dropAllTables = true)` (detected at runtime via `FLAG_DEBUGGABLE`), which also covers downgrades | The PM's library must survive updates; the dev app may lose its test library. `fallbackToDestructiveMigrationOnDowngrade` must not be added: it switches "migration required" back on |
+| Database | Room. The release app migrates every schema change (`MIGRATION_1_2`, `MIGRATION_2_3`, then Room auto-migrations from v3); schemas are exported to `app/schemas/` and tested with `MigrationTestHelper` (`MigrationTest`). A debuggable app adds `fallbackToDestructiveMigration(dropAllTables = true)` (detected at runtime via `FLAG_DEBUGGABLE`), which also covers downgrades | The PM's library must survive updates; the dev app may lose its test library. `fallbackToDestructiveMigrationOnDowngrade` must not be added: it switches "migration required" back on |
 | App icon | Adaptive icon as vector drawables only (`mipmap-anydpi-v26`, minSdk 26: no PNG fallbacks): background, foreground (book lifted 2.5 units for optical centring) and a monochrome layer for themed icons where each page is one even-odd path with its lines as holes (shapes drawn in transparent paint over opaque ones would not cut) | Sharp at every size and density; themed icons keep the text lines visible |
 | Opening a book by id | `MainActivity` (singleTop) accepts `--el bookId <id>`; the reader records `lastOpenedAt` itself | Device tests open books without tapping list rows; any entry point updates the library order |
 
@@ -85,6 +87,16 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 
 The reader sees only `WordLookup` from `:dict`; the dictionary's sources, file format,
 normalisation and lookup rules are in [DICTIONARY.md](DICTIONARY.md).
+
+### AI assistant
+
+| Area | Decision | Why |
+|---|---|---|
+| Servers | Any OpenAI-compatible server: the reader enters base URL, key (may be empty) and model in Settings → AI assistant. Well-known base URLs (`KnownServer`) are only suggestions in a menu; nothing depends on which service it is. "Choose…" loads `GET {base}/models` (Gemini's `models/` prefix dropped). A pasted `…/chat/completions` is accepted (`BaseUrl.normalize`) | No closed set of providers (PM); one API covers Gemini, OpenRouter, Mistral, Groq, DeepSeek, OpenAI and local servers |
+| Client | `:ai` `ChatClient`, blocking, on `HttpURLConnection` (connect 15 s, read 60 s); requests carry only `model` and `messages`; answer = `choices[0].message.content` (string or text parts). Errors: 401/403 key, 404 URL or model, 429 limit (+ `Retry-After`), other status, network, timeout, unreadable answer; the server's own message is shown under ours | No HTTP library needed; `max_tokens`/`temperature` are named or restricted differently across providers and models |
+| Key | Encrypted with an AES-256-GCM key held by Android Keystore (`KeyCipher`), stored as Base64 in the settings DataStore; never logged (logs carry status and timing only; `AiEndpoint.toString` hides it); a key echoed in an error message is replaced by `•••` (keys of 8+ characters) | The key is the reader's money; a restored backup cannot be decrypted on another device, so the reader enters it again |
+| Explain | "✨ Explain" in the dictionary sheet (reader and history) when a server is set up; nothing is sent until it is tapped. `ExplainPrompt` (`:ai`): a system prompt (answer in Russian, first line the translation in this sentence, then 1–3 sentences on the meaning here) and the book, the sentence with the word marked `**…**`, the word; Markdown is stripped from the answer. `Explainer` (`app/ai`) caches answers for the process by model, word and sentence; the answer is saved with the lookup (tapping Explain saves the lookup at once). When the answer makes a short article taller than half the window, the sheet settles at half height so the pressed word stays visible | Only the reader decides what is sent; the history keeps answers across runs, so a word is never paid for twice |
+| Network | `INTERNET` permission, used only by the AI assistant; nothing goes online until a base URL is entered. Cleartext http is allowed (`usesCleartextTraffic`) for servers on the reader's own network, with a warning under the field | A local model has no TLS; the reader decides |
 
 ### Layout and pagination
 
@@ -124,7 +136,7 @@ Souls), hence forward pages first.
 | Area | Decision | Why |
 |---|---|---|
 | Position model | In memory: `Anchor (blockIndex, charOffset)` of the styled book; re-pagination (rotation, size or font change) maps it to the page that contains it. Stored: `BookPosition` = letters/digits before the point + the next 32 letters/digits as context; `PositionIndex` maps both ways (nearest context occurrence wins, else the count) | Anchors survive re-pagination; stored positions survive parser/styler changes that re-split blocks, dashes or whitespace. Block indices are never stored |
-| Saving the position | `positionOffset`, `positionContext`, `readingProgress` (0..1) per book, written on each page turn and when a book has been paginated (then only the progress moves), on a serial app-wide scope that keeps the latest value. The old block-index columns (`positionBlock`, `positionChar`) are no longer read; they are dropped with the next schema change | The last write is not lost when the reader closes; reopening at another page size never drifts |
+| Saving the position | `positionOffset`, `positionContext`, `readingProgress` (0..1) per book, written on each page turn and when a book has been paginated (then only the progress moves), on a serial app-wide scope that keeps the latest value. | The last write is not lost when the reader closes; reopening at another page size never drifts |
 | Reading progress | Letters and digits up to the **end** of the page on screen, relative to the main text (notes bodies do not count). The last page of the main text gives exactly 1 → "Finished"; the percentage is rounded down; a book never opened shows nothing | Known without paginating; a page-start measure never reaches 100 %, and nobody pages through the notes at the end |
 | Storage | Imported file copied to `filesDir/books/<sha256>.fb2[.zip]`, cover to `filesDir/covers/<sha256>.<ext>`, saved paginations in `filesDir/pagination/<sha256>/`; metadata in Room | File-picker URI permissions can be revoked; a private copy is reliable |
 | Duplicates | Same SHA-256 of file content = same book (unique index) | Re-importing a renamed copy must not duplicate the book |
@@ -141,7 +153,8 @@ Souls), hence forward pages first.
 | Keep screen on | `KeepScreenOn` in the reader sets `View.keepScreenOn` and clears it 10 min after the last touch (`ReaderIdleLimit`); touches are observed on the reader's root in the `Initial` pass without consuming them (`onAnyTouch`); cleared when the reader leaves composition | The window flag, not a wake lock: no permission, and it ends with the window. Touches inside bottom sheets (separate windows) do not restart the limit; a page turn does |
 | Open from other apps | `MainActivity` takes `VIEW` (content URIs) and `SEND` for the FB2 MIME types plus `application/zip` and `application/octet-stream` (file managers and messengers rarely know FB2: the tablet's file manager sends `.fb2` as `*/*`). The navigation host pops back to the library, which imports the file (`LibraryViewModel.open`: a duplicate is found by hash) and opens the book; a file that is not FB2 gets the usual message. The import reads the stream at once, while the activity's URI grant is valid | One import path for the picker and other apps; generic types are needed to be offered at all |
 | Book details | Long-press on a library row: a menu (Details / Delete) at the row's text; the row is highlighted while it is open. The details screen shows the row's data live from Room (progress; leaves when the book is deleted) plus `BookDetails` read from the stored file's `<description>` when the screen opens (annotation as plain paragraphs, genre codes → English names, language code → English name, translators, `publish-info` publisher/year). Read opens the reader over the library (Back → library) | Nothing new to store or migrate; the description is cheap to read on demand |
-| About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; nothing else in the app goes online | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
+| Lookup history | Settings → "Lookup history" (`HistoryScreen`): every saved lookup, newest first: headword · short translation (`ArticleText.shortTranslation`, from the focused block when there is one), the sentence with the word marked, book · author · time. Tap → the dictionary sheet (the word looked up anew); swipe → delete with "Undo"; a top-bar action deletes all after a confirmation. The snackbar sits 48 dp above the bottom: the tablet sends taps in its bottom gesture area to the system without reporting an inset | The PM's field to experiment with; a vocabulary view per word can be built on the rows later |
+| About and licences | Settings ends with an "About HintReader" row (with the version) that opens `AboutScreen`: version, description, source link, copyright and one row per `Credit` (the app and each component of THIRD_PARTY_NOTICES.md). A row opens `LicenceScreen`: the component, its source link and the bundled licence text, reflowed (`reflowLicence`: hard-wrapped lines joined per paragraph). Links open the browser; only the AI assistant goes online (see *AI assistant*) | The licences require the credits and texts to reach the user, offline too; plain-text licences wrapped at 70 columns are unreadable on a phone |
 | UI language | English only, including dates and sizes, whatever the device language | Product decision |
 
 #### Reader screen
@@ -182,14 +195,21 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   note-mark test) → `PageRenderer.wordAt`: the line under the finger, the character whose
   *drawn* box contains the point (4 dp slop), the word around it by `Words`.
 - **Lookup:** the view model looks it up off the main thread (`WordLookup`, see
-  [DICTIONARY.md](DICTIONARY.md)). The dictionary is opened in the background when the app
-  starts.
+  [DICTIONARY.md](DICTIONARY.md)), looks for the phrasal verb or idiom it is part of in its
+  sentence (`PhraseLookup`; the match goes first, opened at its entry) and cuts its sentence
+  out of the block's text (`Sentences.around`, `lookupContext`). The dictionary is opened in the background when the
+  app starts.
 - **Sheet:** `DictionarySheet` (a modal bottom sheet like the footnote sheet, reading font,
   transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
   "No translation found" when there is no entry. Back always closes it. Debuggable builds add
-  "Lookup details" (the forms tried).
+  "Lookup details" (the forms tried and the sentence).
+- **History:** a lookup whose sheet stays open 1.5 s (`SAVE_AFTER_MS`) is saved as a
+  `LookupEntity`: word, headwords, short translation, sentence and word range, book id, title
+  and author (copied: the row outlives the book, whose id is set null), `BookPosition` of the
+  word. A sheet closed sooner, or replaced by another word, was a slip and is not saved;
+  tapping Explain saves it at once.
 - **Highlight:** translucent amber (`ReaderColors.highlight`) on an overlay over the shown page
-  until the sheet closes. The box spans the font's ascent to descent (not the line slot with
+  until the sheet closes; every word of a matched expression (`lookupWords`). The box spans the font's ascent to descent (not the line slot with
   its spacing) and follows justification, including spaces Android draws narrower on lines the
   line breaker overfilled by a few px.
 - **Keeping the word visible:** when the word's line would be under the sheet, the page area

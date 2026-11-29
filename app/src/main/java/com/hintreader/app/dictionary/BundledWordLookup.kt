@@ -10,6 +10,9 @@ import com.hintreader.dict.Lemma
 import com.hintreader.dict.LookupResult
 import com.hintreader.dict.MuellerDictionary
 import com.hintreader.dict.PartOfSpeech
+import com.hintreader.dict.PhraseFinder
+import com.hintreader.dict.PhraseLookup
+import com.hintreader.dict.PhraseMatch
 import com.hintreader.dict.StoreFormIndex
 import com.hintreader.dict.StoredArticle
 import com.hintreader.dict.WordLookup
@@ -17,7 +20,7 @@ import com.hintreader.dict.DictionaryFile
 import java.io.File
 
 /**
- * The app's [WordLookup]: the dictionary file bundled in the assets (`dict/en-ru-<version>.db`,
+ * The app's [WordLookup] and [PhraseLookup]: the dictionary file bundled in the assets (`dict/en-ru-<version>.db`,
  * built by scripts/build-dictionary.sh), Mueller's articles, English normalisation.
  *
  * SQLite cannot open a file inside the APK, so on first use the asset is copied to
@@ -25,13 +28,17 @@ import java.io.File
  * may change the data without a new version), and older copies are deleted. Blocking: the
  * first call may copy the file (~12 MB, ~60 ms on the tablet); call off the main thread.
  */
-class BundledWordLookup(private val context: Context) : WordLookup {
-    private val delegate: WordLookup by lazy {
+class BundledWordLookup(private val context: Context) : WordLookup, PhraseLookup {
+    private val delegate: Pair<WordLookup, PhraseLookup> by lazy {
         val store = SqliteDictionaryStore(SQLiteDatabase.openDatabase(installedFile().path, null, SQLiteDatabase.OPEN_READONLY))
-        DictionaryLookup(EnglishNormalizer(StoreFormIndex(store)), listOf(MuellerDictionary(store)))
+        val normalizer = EnglishNormalizer(StoreFormIndex(store))
+        val words = DictionaryLookup(normalizer, listOf(MuellerDictionary(store)))
+        words to PhraseFinder(normalizer, words)
     }
 
-    override fun lookup(word: String): LookupResult = delegate.lookup(word)
+    override fun lookup(word: String): LookupResult = delegate.first.lookup(word)
+
+    override fun find(text: String, span: IntRange, word: IntRange): PhraseMatch? = delegate.second.find(text, span, word)
 
     /** Opens the dictionary now (copying it if needed), so the first lookup is fast. */
     fun prepare() {
