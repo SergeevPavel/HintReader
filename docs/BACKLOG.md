@@ -34,7 +34,7 @@ IDs are never reused. **Next free ID: B-60.**
 | B-47 | Ask an AI model with the reader's own key | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
-| B-56 | Licence the code and credit the bundled data | tech debt | planned | — |
+| B-56 | Licence the code and credit the bundled data | tech debt | done | — |
 | B-57 | About screen with the licence and credits | feature | planned | — |
 | B-58 | A README for visitors of the public repo | improvement | planned | — |
 | B-59 | Keep the PM's own books and devices out of the public docs | tech debt | planned | — |
@@ -398,7 +398,7 @@ sees it) and stretch the lines in the app: draw each justified line with extra w
 
 ## B-56 · Licence the code and credit the bundled data
 
-- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M6
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M6
 - **Origin:** PM decision (copyleft licence before making the repo public), 2026-11-29
 
 **Problem.** The repo has no licence, so once public it is "all rights reserved". The bundled

@@ -3,7 +3,7 @@
 # (app/src/main/assets/dict/en-ru-<version>.db) from its sources, downloaded into
 # build/dict-sources/ (git-ignored; kept between runs):
 #   - Mueller's English–Russian dictionary, mueller-dict 3.1.1 (GPL-2.0): the articles
-#   - English Wiktionary extracted by kaikki.org (CC BY-SA; ~530 MB): word forms → lemmas
+#   - English Wiktionary extracted by kaikki.org (CC BY-SA 4.0; ~530 MB): word forms → lemmas
 # Bump VERSION whenever the data or the file format changes: the app copies a file with a new
 # name to its storage and deletes the old one. Format: dict/.../DictionaryFile.
 set -euo pipefail
