@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-63.**
+IDs are never reused. **Next free ID: B-65.**
 
 ## Index
 
@@ -33,6 +33,8 @@ IDs are never reused. **Next free ID: B-63.**
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | proposed | — |
+| B-63 | Read EPUB books | feature | open | — |
+| B-64 | Find and download free books from Project Gutenberg | feature | open | — |
 
 ---
 
@@ -364,3 +366,42 @@ rather than a page index, and find its page in the current pagination.
 **Done when.** On the tablet, a word pressed right after opening a book that is not paginated
 yet stays highlighted until its sheet closes.
 
+## B-63 · Read EPUB books
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request (Gutenberg integration), 2026-11-30
+
+**Problem.** The app reads only FB2. Most free and bought books outside the Russian-speaking
+world are EPUB, and Project Gutenberg offers no FB2 at all, so a Gutenberg catalog
+([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)) needs another format.
+
+**Proposal.** An EPUB parser (container, OPF spine, XHTML chapters, NCX/nav table of contents,
+cover, footnotes) that produces the same book model the FB2 parser does, so styling,
+pagination and word lookup work unchanged. Import, open-from-other-apps and storage accept
+`.epub`. Preferred over converting Gutenberg's files to FB2 on download, which would cover
+only Gutenberg. Product questions (is general EPUB reading wanted, or only Gutenberg's) are
+asked when the milestone is planned.
+
+**Done when.** On the tablet, EPUB books from Gutenberg and from at least one other source
+import, open with chapters, table of contents, cover and footnotes, and words can be looked
+up; parser unit tests cover the EPUB structures, and a corpus of EPUBs loses no text.
+
+## B-64 · Find and download free books from Project Gutenberg
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-11-30
+
+**Problem.** A reader learning English has to find, download and import books by hand;
+Project Gutenberg's ~75,000 public-domain books (mostly English) would fit the app well.
+
+**Proposal.** A catalog screen backed by Gutenberg's official OPDS feed (search, language
+filter, popular books), not a third-party API. One download per tap, never bulk or pre-fetch
+(Gutenberg blocks automated crawling); no suggestion of affiliation with Project Gutenberg.
+Downloads take the EPUB edition, so this depends on [B-63](#b-63--read-epub-books). A general
+OPDS client would let other free catalogs be added later. The network is then used beyond the
+AI assistant: ARCHITECTURE and the README's privacy wording are updated. Product questions
+for the PM at planning: search only or browsing too; English only or all languages; whether a
+downloaded book opens at once or just joins the library.
+
+**Done when.** On the tablet, the reader searches the catalog, downloads a book with one tap,
+and it appears in the library and opens; nothing goes online until the catalog is opened.
