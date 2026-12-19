@@ -26,13 +26,12 @@ IDs are never reused. **Next free ID: B-73.**
 | B-45 | Show how common a looked-up word is | feature | open | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
-| B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
-| B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | proposed | — |
+| B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
 | B-63 | Read EPUB books | feature | open | — |
 | B-64 | Find and download free books from Project Gutenberg | feature | open | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
-| B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
-| B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
+| B-66 | Open a word at its own article, not at its verb | bug | open | — |
+| B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
 
 ---
@@ -234,32 +233,11 @@ sees it) and stretch the lines in the app: draw each justified line with extra w
 **Done when.** On the realme, justified paragraphs end flush at the right margin;
 `WordHitTest` stays green there and on the tablet; stock devices draw as before.
 
-## B-60 · Publish releases from GitHub Actions with build provenance
-
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M6
-- **Origin:** PM request (CI publishing, after M6), 2026-11-29
-
-**Problem.** A release APK built on the developer's desktop cannot show that it was built
-from the published sources: a visitor has to trust it.
-
-**Proposal.** A workflow on a pushed `v*` tag, in a GitHub environment that needs the owner's
-approval and holds the signing key as secrets: build and sign the release APK, record a build
-provenance attestation (`actions/attest-build-provenance`; free for public repos), and create
-a *draft* release with the APK and its SHA-256. The draft's APK is installed on the tablet
-with the usual release checks, then the draft is published, so the tested, attested and
-downloaded APKs are the same file. Same signing key as the desktop releases (docs/RELEASE.md →
-Signing; another key would stop installed apps from updating); third-party actions pinned; uploading the
-key to GitHub needs the PM's explicit approval. Steps go into RELEASE.md. The releases
-published from the desktop until then (from 0.6.2 on) are removed (PM decision 2026-11-29).
-
-**Done when.** A release on GitHub was built by the workflow, `gh attestation verify
-<apk> -R SergeevPavel/HintReader` succeeds for its APK, and that APK installed over the
-previous release on the tablet keeps the library.
-
 ## B-62 · Keep the pressed word highlighted while the book finishes paginating
 
-- **Status:** proposed · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
 - **Origin:** Claude, during M7 T5, 2026-11-29
+  (agreed by the PM, 2026-12-19)
 
 **Problem.** A word pressed within a few seconds of opening a book (while the full pagination
 still runs, the ring in the corner) loses its highlight while its sheet is open: on the tablet,
@@ -338,8 +316,9 @@ end of short ones are in view each time the article is opened, over repeated ope
 
 ## B-66 · Open a word at its own article, not at its verb
 
-- **Status:** proposed · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
 - **Origin:** Claude, analysis of the PM's lookup history, 2026-12-19
+  (agreed by the PM, 2026-12-19)
 
 **Problem.** When a pressed form has an article of its own and its verb is shown too, only the
 verb's block is marked, and the sheet scrolls to it when it is not in view, past the word's own
@@ -358,8 +337,9 @@ open at their own article with no mark on the verb, and *shone* still opens at "
 
 ## B-67 · Fewer wrong expressions around a pressed word
 
-- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
 - **Origin:** Claude, analysis of the PM's lookup history, 2026-12-19
+  (agreed by the PM, 2026-12-19)
 
 **Problem.** A looked-up word sometimes opens at an expression that is not in the sentence.
 Of 20 expressions found in 640 lookups, 6 were wrong: *tucked away* → "tuck up", *took the
