@@ -82,6 +82,7 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Styling | `BlockStyler` flattens the FB2 tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em`. `StyledBook.notesStart` marks where the notes bodies begin | Pure Kotlin, testable without a device; the paginator gets a flat list |
 | Reading order | Cover (own page) → main body → notes bodies (new page); each top-level section starts a page; tables as plain cells | Conventional e-reader order; no text is lost |
 | Placeholder section titles | When 3+ sibling sections share a title and a section starts with a short all-bold paragraph, that paragraph names the chapter in the TOC and footer; the page is unchanged | Some converters title every section alike (az.lib.ru Chekhov: "Примечания"); the real title is the bold first paragraph |
+| Levels from titles | When the file puts volumes, parts and chapters side by side, `inferLevels` gives the contents entries depths from their titles: volume (том, книга, volume, book), part (часть, part), chapter (глава, chapter, a bare number). Only numbered titles count; needed are two kinds, the first one being the highest, otherwise the list stays flat. An epilogue holds the parts or chapters that follow it. The page and its styles are unchanged | Files converted from HTML have no nesting; a wrong hierarchy is worse than none (`CorpusTest` fixes the levels of every corpus book) |
 
 ### Dictionary
 

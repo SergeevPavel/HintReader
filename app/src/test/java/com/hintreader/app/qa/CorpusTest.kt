@@ -87,4 +87,30 @@ class CorpusTest {
         // markup (stray `color=darkred>` text between the bold parts), so it is not all bold.
         assertEquals(2, titles.count { it.equals("Примечания", ignoreCase = true) })
     }
+
+    /** B-29: volumes, parts and chapters from the titles of flat books, and no false ones. */
+    @Test
+    fun levelsAreInferredOnlyInBooksWithParts() {
+        assumeTrue("corpus not downloaded (scripts/fetch-corpus.sh)", books.isNotEmpty())
+        val levels = books.associate { file ->
+            val toc = file.inputStream().buffered().use { BlockStyler().style(PullFb2Parser().parse(it)) }
+            file.name to toc.toc.filter { it.blockIndex < toc.notesStart }
+        }
+        for ((name, toc) in levels) {
+            val depths = toc.map { it.depth }.distinct().sorted()
+            println("Levels: %-34s %s".format(name, toc.groupingBy { it.depth }.eachCount()))
+            val expected = when {
+                "war_and_peace" in name -> listOf(1, 2, 3)
+                "treasure_island" in name || "pandoc_titles" in name -> listOf(1, 2)
+                else -> listOf(1).filter { toc.isNotEmpty() }
+            }
+            assertEquals(name, expected, depths)
+        }
+        levels.entries.firstOrNull { "war_and_peace_4" in it.key }?.let { (_, toc) ->
+            assertEquals(
+                listOf("ТОМ ЧЕТВЕРТЫЙ", "ЭПИЛОГ."),
+                toc.zipWithNext().filter { (a, b) -> a.depth == 1 && b.title == "ЧАСТЬ ПЕРВАЯ." }.map { it.first.title },
+            )
+        }
+    }
 }

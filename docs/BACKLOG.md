@@ -22,7 +22,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
-| B-29 | Chapter hierarchy from titles in flat books | improvement | planned (M8) | — |
+| B-29 | Chapter hierarchy from titles in flat books | improvement | done (M8) | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | planned (M8) | — |
 | B-33 | Adjust screen brightness from the reader | feature | planned (M8) | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
@@ -167,7 +167,7 @@ one re-flows the page in it and the choice survives an app restart.
 
 ## B-29 · Chapter hierarchy from titles in flat books
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, M2 T8 analysis (agreed by the PM), 2026-11-21
 
 **Problem.** Many real FB2 files have no nesting: in War and Peace (az.lib.ru) "ТОМ ПЕРВЫЙ",
