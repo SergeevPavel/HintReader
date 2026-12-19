@@ -42,10 +42,10 @@ fun fontName(id: String): String = when (id) {
     else -> stringResource(R.string.font_serif)
 }
 
-/** Compose font family drawing a reading font (its regular face). */
+/** Compose font family drawing a reading font (its regular or italic face). */
 @Composable
-fun rememberFontFamily(id: String): FontFamily =
-    remember(id) { FontFamily(androidx.compose.ui.text.font.Typeface(ReaderFonts.faces(id).get(bold = false, italic = false))) }
+fun rememberFontFamily(id: String, italic: Boolean = false): FontFamily =
+    remember(id, italic) { FontFamily(androidx.compose.ui.text.font.Typeface(ReaderFonts.faces(id).get(bold = false, italic = italic))) }
 
 /**
  * Font size, font and colour theme — shared by the reader's settings sheet and the Settings
@@ -108,6 +108,6 @@ fun ReadingSettingsControls(
 }
 
 @Composable
-private fun SettingLabel(text: String) {
+internal fun SettingLabel(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
 }

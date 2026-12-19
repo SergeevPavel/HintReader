@@ -1,28 +1,33 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.Dp
+import com.hintreader.app.reader.layout.TocItem
+import com.hintreader.app.reader.layout.chapterLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,70 +42,88 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hintreader.app.R
-import com.hintreader.app.reader.style.chapterAt
+
+private val LabelHeight = 36.dp
+/** How far the slider's touch area reaches up behind the chapter line, so that they sit close. */
+private val SliderOverlap = 14.dp
 
 /**
- * Shown with the top bar (M2 T7, B-15): chapter, a slider over the whole book and `X / N`;
- * tapping the numbers opens "Go to page". While dragging, the chapter line and the numbers
- * show the target (PM: no popup); the page changes on release. Until the whole book is paginated
- * (no page numbers yet) the slider is disabled.
+ * Shown with the top bar (B-15, B-46): the chapter and `X / N` over a slider for the whole book,
+ * in the page's colours and the footer's style; tapping the numbers opens "Go to page". While
+ * dragging, the chapter and the numbers are those of the page under the thumb, which
+ * [onPreview] gets to show (B-30; null: the drag is over); [onGoToPage] only on release. Until the
+ * whole book is paginated (no page numbers yet) the slider is disabled.
+ * [margin]: the page's side margin.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReaderBottomBar(state: ReaderState.Ready, prepared: () -> Float, onGoToPage: (Int) -> Unit) {
+internal fun ReaderBottomBar(
+    state: ReaderState.Ready,
+    items: List<TocItem>,
+    fontId: String,
+    margin: Dp,
+    prepared: () -> Float,
+    onPreview: (Int?) -> Unit,
+    onGoToPage: (Int) -> Unit,
+) {
+    val colors = readerColors()
     val pageCount = state.pagination.pageCount
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var askPage by remember { mutableStateOf(false) }
-    val chapterOf = { page: Int -> state.book.chapterAt(state.pagination.pages[page].start.blockIndex) ?: state.title }
+    // While dragging: the page the slider points at; otherwise the current page.
+    val shown = state.at(dragFraction?.let { pageAtFraction(it, pageCount) })
 
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        // A Material Surface already keeps touches from reaching the page below. Do not
-        // consume events here: tap and drag detectors of the children cancel themselves when an
-        // ancestor consumes their events (the slider could not be dragged, taps were lost).
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        // While dragging: the page the slider points at; otherwise the current page.
-        val shownPage = dragFraction?.let { pageAtFraction(it, pageCount) } ?: state.pageIndex
-        Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
-            Text(
-                chapterOf(shownPage),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    val slider = remember { SliderState() }
-                    // Follows the current page, except while the reader drags it.
-                    val pageFraction = fractionOfPage(state.pageIndex, pageCount)
-                    SideEffect { if (dragFraction == null) slider.value = pageFraction }
-                    Slider(
-                        state = slider,
-                        onValueChange = {
-                            dragFraction = it
-                            slider.value = it
-                        },
-                        onValueChangeFinished = {
-                            dragFraction?.let { onGoToPage(pageAtFraction(it, pageCount)) }
-                            dragFraction = null
-                        },
-                        enabled = state.complete && pageCount > 1,
-                        // No dot at the end of the track (the PM found it looks like a glitch, B-9).
-                        track = { SliderDefaults.Track(sliderState = it, enabled = state.complete && pageCount > 1, drawStopIndicator = null) },
-                    )
-                }
-                if (state.complete) {
+    // A Material Surface already keeps touches from reaching the page below. Do not
+    // consume events here: tap and drag detectors of the children cancel themselves when an
+    // ancestor consumes their events (the slider could not be dragged, taps were lost).
+    Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            HorizontalDivider(color = colors.hairline)
+            Box(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = (margin - SliderInset).coerceAtLeast(0.dp))
+                    .padding(top = 6.dp, bottom = 2.dp),
+            ) {
+                ChapterSlider(
+                    pageIndex = state.pageIndex,
+                    pageCount = pageCount,
+                    items = items,
+                    enabled = state.complete && pageCount > 1,
+                    dragged = dragFraction,
+                    onDrag = {
+                        dragFraction = it
+                        onPreview(pageAtFraction(it, pageCount))
+                    },
+                    onRelease = {
+                        dragFraction?.let { onGoToPage(pageAtFraction(it, pageCount)) }
+                        dragFraction = null
+                        onPreview(null)
+                    },
+                    onCancel = {
+                        dragFraction = null
+                        onPreview(null)
+                    },
+                    onGoToPage = onGoToPage,
+                    modifier = Modifier.padding(top = LabelHeight - SliderOverlap),
+                )
+                val style = footerStyle(fontId)
+                Row(Modifier.padding(start = SliderInset).height(LabelHeight), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.page_of, shownPage + 1, pageCount),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier
-                            .clickable { askPage = true }
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        chapterLabel(items, shown.chapterBlock()) ?: state.title,
+                        style = style,
+                        color = colors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                } else {
-                    // Page numbers wait for the whole book; how far it has got (B-25).
-                    PreparationRing(prepared, LocalContentColor.current, size = 16.dp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                    if (state.complete) {
+                        Box(Modifier.fillMaxHeight().clickable { askPage = true }.padding(horizontal = SliderInset), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.page_of, shown.pageIndex + 1, pageCount), style = style, color = colors.muted)
+                        }
+                    } else {
+                        // Page numbers wait for the whole book; how far it has got (B-25).
+                        PreparationRing(prepared, colors.muted, size = 12.dp, modifier = Modifier.padding(horizontal = SliderInset))
+                    }
                 }
             }
         }

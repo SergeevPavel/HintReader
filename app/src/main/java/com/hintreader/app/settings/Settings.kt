@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -46,6 +47,9 @@ class Settings(context: Context) {
         .map { TextSettings(FontSizes.coerce(it[FONT_SIZE]), FontIds.coerce(it[FONT])) }
         .distinctUntilChanged()
 
+    /** Brightness level of the reader, 0..1; null: the device's brightness (B-33). */
+    val brightness: Flow<Float?> = store.data.map { it[BRIGHTNESS]?.coerceIn(0f, 1f) }.distinctUntilChanged()
+
     /** The AI server as entered; fields not entered yet are empty. */
     val ai: Flow<AiEndpoint> = store.data
         .map { prefs ->
@@ -81,10 +85,15 @@ class Settings(context: Context) {
         store.edit { it[FONT] = FontIds.coerce(id) }
     }
 
+    suspend fun setBrightness(level: Float?) {
+        store.edit { if (level == null) it.remove(BRIGHTNESS) else it[BRIGHTNESS] = level }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val FONT_SIZE = intPreferencesKey("fontSize")
         val FONT = stringPreferencesKey("font")
+        val BRIGHTNESS = floatPreferencesKey("brightness")
         val AI_BASE_URL = stringPreferencesKey("aiBaseUrl")
         val AI_KEY = stringPreferencesKey("aiKeyEncrypted")
         val AI_MODEL = stringPreferencesKey("aiModel")

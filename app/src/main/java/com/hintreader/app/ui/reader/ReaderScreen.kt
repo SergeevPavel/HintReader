@@ -1,5 +1,14 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.text.TextStyle
+import com.hintreader.app.reader.layout.TocItem
+import com.hintreader.app.reader.layout.chapterLabel
+import com.hintreader.app.reader.layout.tableOfContents
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -10,13 +19,11 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,37 +32,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -72,7 +63,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,12 +94,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hintreader.app.R
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PageRenderer
-import com.hintreader.app.reader.layout.TocItem
-import com.hintreader.app.reader.layout.currentTocIndex
-import com.hintreader.app.reader.layout.tableOfContents
 import com.hintreader.app.reader.style.Role
 import com.hintreader.app.reader.style.StyledBook
-import com.hintreader.app.reader.style.chapterAt
 import com.hintreader.app.reader.style.note
 import com.hintreader.app.settings.FontIds
 import com.hintreader.app.settings.TextSettings
@@ -117,12 +103,14 @@ import com.hintreader.app.settings.ThemeMode
 import com.hintreader.app.ui.settings.ReadingSettingsControls
 import com.hintreader.app.ui.settings.SettingsViewModel
 import com.hintreader.app.ui.settings.rememberFontFamily
-import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlinx.coroutines.launch
 
 /** Page layout constants (dp/sp); see [PageGeometry]. Side margins: [sideMargin]. */
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
+/** Between the last line and the bottom bar while the page is shown between the bars. */
+private val FitGap = 8.dp
+private const val FIT_MILLIS = 220
 /** A release faster than this turns the page even after a short drag (B-10). */
 private val FlingVelocity = 300.dp
 
@@ -130,7 +118,6 @@ private val FlingVelocity = 300.dp
 private val NoteTouchSlop = 20.dp
 /** A press this close beside a word still finds it (M3); less than a word gap at reading sizes. */
 private val WordTouchSlop = 4.dp
-private val TocPanelWidth = 400.dp
 
 /**
  * Full-screen reader: system bars hidden; swipe left/right turns pages (no animation);
@@ -166,11 +153,27 @@ fun ReaderScreen(
     // Top of the dictionary sheet in the window while it is shown (B-41).
     var sheetTop by remember { mutableStateOf<Float?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
+    // The page under the slider's thumb while it is dragged (B-30): shown, not yet the reading position.
+    var previewPage by remember { mutableStateOf<Int?>(null) }
     SystemBars(visible = barsVisible)
+    // While the bars are shown the whole page is drawn between them, smaller (B-72).
+    var topBarHeight by remember { mutableIntStateOf(0) }
+    var bottomBarHeight by remember { mutableIntStateOf(0) }
+    val fitProgress = animateFloatAsState(
+        if (barsVisible && topBarHeight > 0 && bottomBarHeight > 0) 1f else 0f,
+        tween(FIT_MILLIS),
+        label = "page fit",
+    )
     // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
     var touches by remember { mutableIntStateOf(0) }
     KeepScreenOn(touches)
+    // Brightness of this window only (B-33).
+    val brightness by settings.brightness.collectAsStateWithLifecycle()
+    var brightnessDragged by remember { mutableStateOf(false) }
+    WindowBrightness(brightness)
+    val context = LocalContext.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var tocOpenings by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
@@ -181,6 +184,14 @@ fun ReaderScreen(
         val text = textSettings ?: return@LaunchedEffect
         viewModel.onGeometry(geometryFor(area, density, text))
     }
+    val contents = (state as? ReaderState.Ready)?.let { s ->
+        remember(s.book, s.pagination) { tableOfContents(s.book.toc, s.pagination, s.book.notesStart) }
+    }.orEmpty()
+    val fontId = textSettings?.fontId ?: FontIds.DEFAULT
+    // The bars line up with the page's text.
+    val margin = (state as? ReaderState.Ready)?.let { s ->
+        pageArea?.let { with(density) { ((it.width - s.geometry.widthPx) / 2f).toDp() } }
+    } ?: 16.dp
     // Surface sets the content color (onBackground) for all texts of the reader.
     val colors = readerColors()
     Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize()) {
@@ -193,8 +204,10 @@ fun ReaderScreen(
         drawerContent = {
             TableOfContentsPanel(
                 state = (state as? ReaderState.Ready)?.takeIf { it.complete },
-                onSelect = { page ->
-                    viewModel.goToPage(page)
+                items = contents,
+                opening = tocOpenings,
+                onSelect = { item ->
+                    viewModel.goToChapter(item.blockIndex, item.pageIndex)
                     barsVisible = false
                     scope.launch { drawerState.close() }
                 },
@@ -215,13 +228,27 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout)
-                .onSizeChanged { size -> pageArea = size },
+                .onSizeChanged { size -> pageArea = size }
+                .brightnessDrag(
+                    startLevel = { settings.brightness.value ?: deviceBrightnessLevel(context) },
+                    onLevel = { level ->
+                        brightnessDragged = true
+                        settings.showBrightness(level)
+                    },
+                    onEnd = {
+                        brightnessDragged = false
+                        settings.saveBrightness()
+                    },
+                ),
         ) {
         when (val s = state) {
             is ReaderState.Loading -> LoadingContent(s)
             is ReaderState.Error -> ErrorContent(onBack)
             is ReaderState.Ready -> PageContent(
-                state = s,
+                state = s.at(previewPage),
+                previewing = previewPage != null,
+                items = contents,
+                fontId = fontId,
                 onShowPage = viewModel::showPage,
                 onPrevious = viewModel::previousPage,
                 onToggleBars = { barsVisible = !barsVisible },
@@ -229,6 +256,20 @@ fun ReaderScreen(
                 pressed = pressed,
                 pressedPhrase = lookupWords,
                 prepared = prepared,
+                // Read while drawing and on touches only: the animation does not recompose the page.
+                fit = {
+                    val area = pageArea
+                    val height = windowHeight
+                    if (area == null || height == null) PageFit.Full else with(density) {
+                        pageFit(
+                            width = area.width.toFloat(),
+                            height = area.height - FooterHeight.toPx(),
+                            top = (topBarHeight - cutoutTop).toFloat(),
+                            bottom = height - bottomBarHeight - cutoutTop - FitGap.toPx(),
+                            progress = fitProgress.value,
+                        )
+                    }
+                },
                 // The pressed word's line stays visible above the dictionary sheet (B-41).
                 shift = {
                     val top = sheetTop
@@ -246,22 +287,32 @@ fun ReaderScreen(
         }
         }
         if (barsVisible || state is ReaderState.Error) {
-            ReaderTopBar(
-                title = stateTitle(state),
-                onBack = onBack,
-                tocEnabled = (state as? ReaderState.Ready)?.complete == true,
-                onToc = { scope.launch { drawerState.open() } },
-                onSettings = {
-                    barsVisible = false
-                    settingsOpen = true
-                },
-            )
+            Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
+                ReaderTopBar(
+                    title = stateTitle(state),
+                    fontId = fontId,
+                    margin = margin,
+                    onBack = onBack,
+                    tocEnabled = (state as? ReaderState.Ready)?.complete == true,
+                    onToc = {
+                        tocOpenings++
+                        scope.launch { drawerState.open() }
+                    },
+                    onSettings = {
+                        barsVisible = false
+                        settingsOpen = true
+                    },
+                )
+            }
         }
         val ready = state as? ReaderState.Ready
         if (barsVisible && ready != null) {
-            Box(Modifier.align(Alignment.BottomCenter)) {
-                ReaderBottomBar(ready, prepared = prepared, onGoToPage = viewModel::goToPage)
+            Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeight = it.height }) {
+                ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onPreview = { previewPage = it }, onGoToPage = viewModel::goToPage)
             }
+        }
+        if (brightnessDragged) {
+            BrightnessIndicator(brightness ?: 0f, Modifier.align(BiasAlignment(0f, -0.5f)))
         }
         val noteHref = openNote
         if (noteHref != null && ready != null) {
@@ -327,89 +378,20 @@ private fun ReadingSettingsSheet(
     ) {
         // Opened from the top bar, which it closes: the bars are hidden while it is open (B-53).
         SheetSystemBars(hidden = true)
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+        val brightness by settings.brightness.collectAsStateWithLifecycle()
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             // No ✕: swipe down, tap outside and Back close it, as the other sheets.
             Text(
                 stringResource(R.string.reading_settings_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
+            BrightnessControl(brightness, settings::showBrightness, settings::saveBrightness)
             ReadingSettingsControls(text, theme, settings::setFontSize, settings::setFont, settings::setTheme)
             TextButton(onClick = onAllSettings, modifier = Modifier.padding(top = 8.dp)) {
                 Text(stringResource(R.string.all_settings) + " ›")
             }
         }
-    }
-}
-
-/** Left panel with the top-level table of contents (T9). */
-@Composable
-private fun TableOfContentsPanel(state: ReaderState.Ready?, onSelect: (pageIndex: Int) -> Unit) {
-    ModalDrawerSheet(Modifier.fillMaxWidth(0.85f).widthIn(max = TocPanelWidth)) {
-        if (state != null) TableOfContentsList(state, onSelect)
-    }
-}
-
-@Composable
-private fun TableOfContentsList(state: ReaderState.Ready, onSelect: (pageIndex: Int) -> Unit) {
-    val items = remember(state.book, state.pagination) { tableOfContents(state.book.toc, state.pagination) }
-    val current = currentTocIndex(items, state.pagination.pages[state.pageIndex].start.blockIndex)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current - 3).coerceAtLeast(0))
-    Column {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)) {
-            Text(stringResource(R.string.toc_title), style = MaterialTheme.typography.titleLarge)
-            Text(
-                state.title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        HorizontalDivider()
-        if (items.isEmpty()) {
-            Text(
-                stringResource(R.string.toc_empty),
-                modifier = Modifier.padding(24.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 8.dp)) {
-                itemsIndexed(items) { index, item ->
-                    TocRow(item, selected = index == current, onClick = { onSelect(item.pageIndex) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TocRow(item: TocItem, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            item.title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            (item.pageIndex + 1).toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -433,6 +415,10 @@ private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density
 @Composable
 private fun PageContent(
     state: ReaderState.Ready,
+    /** The slider is being dragged: pages follow one another fast, each alone. */
+    previewing: Boolean,
+    items: List<TocItem>,
+    fontId: String,
     onShowPage: (Int) -> Unit,
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
@@ -441,6 +427,8 @@ private fun PageContent(
     /** The other words of the expression the pressed word is part of (block offsets, same block). */
     pressedPhrase: List<IntRange>,
     prepared: () -> Float,
+    /** Size and place of the page: smaller while the bars are shown. */
+    fit: () -> PageFit,
     shift: () -> Float,
     onWord: (PressedWord) -> Unit,
     /** Width of the page area, px (the column and its margins). */
@@ -464,6 +452,7 @@ private fun PageContent(
     // The tap handler is created once: it reads the current page and renderer through these.
     val currentPage by rememberUpdatedState(page)
     val currentRenderer by rememberUpdatedState(renderer)
+    val currentFit by rememberUpdatedState(fit)
     val noteSlop = with(density) { NoteTouchSlop.toPx() }
     val wordSlop = with(density) { WordTouchSlop.toPx() }
     val highlight = readerColors().highlight
@@ -505,16 +494,20 @@ private fun PageContent(
                     detectTapGestures(
                         onLongPress = { offset ->
                             // Press and hold a word: its translation (M3). Not on a note mark.
-                            val x = offset.x - left
-                            val y = offset.y - top
-                            if (currentRenderer.noteAt(currentPage, x, y, noteSlop) != null) return@detectTapGestures
-                            val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop) ?: return@detectTapGestures
+                            val drawn = currentFit()
+                            val point = drawn.toPage(offset)
+                            val x = point.x - left
+                            val y = point.y - top
+                            if (currentRenderer.noteAt(currentPage, x, y, noteSlop / drawn.scale) != null) return@detectTapGestures
+                            val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop / drawn.scale) ?: return@detectTapGestures
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             val lineBottom = top + (currentRenderer.wordRects(currentPage, hit).maxOfOrNull { it.bottom } ?: y)
-                            pressWord(PressedWord(currentPageIndex, hit, lineBottom))
+                            pressWord(PressedWord(currentPageIndex, hit, drawn.toScreenY(lineBottom)))
                         },
                     ) { offset ->
-                        val note = currentRenderer.noteAt(currentPage, offset.x - left, offset.y - top, noteSlop)
+                        val drawn = currentFit()
+                        val point = drawn.toPage(offset)
+                        val note = currentRenderer.noteAt(currentPage, point.x - left, point.y - top, noteSlop / drawn.scale)
                         when {
                             note != null -> openNote(note)
                             offset.x > size.width / 3f && offset.x < size.width * 2f / 3f -> toggle()
@@ -522,64 +515,84 @@ private fun PageContent(
                     }
                 },
         ) {
-            // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
-            // only move the layers. The neighbours are laid out and drawn before a drag starts.
-            val center = slider.center
-            for (index in center - 1..center + 1) {
-                val shown = state.pagination.pages.getOrNull(index) ?: continue
-                key(index) {
-                    Canvas(
-                        Modifier
-                            .fillMaxSize()
-                            // Not graphicsLayer { size.width }: the layer's size is 0 on its first
-                            // run, which put a new neighbour over the shown page for a frame
-                            // (blinks; "jumps back" when turning back). The measured width is
-                            // known when the page is placed.
-                            .layout { measurable, constraints ->
-                                val placeable = measurable.measure(constraints)
-                                layout(placeable.width, placeable.height) {
-                                    placeable.placeWithLayer(0, 0) {
-                                        translationX = (index - slider.scroll) * placeable.width
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val drawn = fit()
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = drawn.scale
+                    scaleY = drawn.scale
+                    translationX = drawn.left
+                    translationY = drawn.top
+                },
+            ) {
+                // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
+                // only move the layers. The neighbours are laid out and drawn before a drag starts.
+                // While previewing there are no turns to prepare for: the shown page only.
+                val center = slider.center
+                val reach = if (previewing) 0 else 1
+                for (index in center - reach..center + reach) {
+                    val shown = state.pagination.pages.getOrNull(index) ?: continue
+                    key(index) {
+                        Canvas(
+                            Modifier
+                                .fillMaxSize()
+                                // Not graphicsLayer { size.width }: the layer's size is 0 on its first
+                                // run, which put a new neighbour over the shown page for a frame
+                                // (blinks; "jumps back" when turning back). The measured width is
+                                // known when the page is placed.
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.placeWithLayer(0, 0) {
+                                            // A screen's width apart also when drawn smaller: the neighbours stay
+                                            // out of sight, and a drag moves the page with the finger.
+                                            translationX = (index - slider.scroll) * placeable.width / fit().scale
+                                        }
                                     }
-                                }
-                            },
-                    ) {
-                        drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                                },
+                        ) {
+                            drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                        }
                     }
                 }
-            }
-            // The pressed word, over the shown page (no page turn is possible under the sheet).
-            if (pressed != null && pressed.pageIndex == state.pageIndex) {
-                val rects = remember(pressed, pressedPhrase, renderer, page) {
-                    renderer.wordRects(page, pressed.hit) +
-                        pressedPhrase.filter { pressed.hit.start !in it }.flatMap { renderer.wordRects(page, pressed.hit.copy(start = it.first, end = it.last + 1)) }
-                }
-                val pad = with(density) { 2.dp.toPx() }
-                Canvas(Modifier.fillMaxSize()) {
-                    for (r in rects) {
-                        drawRoundRect(
-                            highlight,
-                            topLeft = Offset(left + r.left - pad, top + r.top),
-                            size = Size(r.width() + 2 * pad, r.height()),
-                            cornerRadius = CornerRadius(pad * 2),
-                        )
+                // The pressed word, over the shown page (no page turn is possible under the sheet).
+                if (pressed != null && pressed.pageIndex == state.pageIndex) {
+                    val rects = remember(pressed, pressedPhrase, renderer, page) {
+                        renderer.wordRects(page, pressed.hit) +
+                            pressedPhrase.filter { pressed.hit.start !in it }.flatMap { renderer.wordRects(page, pressed.hit.copy(start = it.first, end = it.last + 1)) }
+                    }
+                    val pad = with(density) { 2.dp.toPx() }
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (r in rects) {
+                            drawRoundRect(
+                                highlight,
+                                topLeft = Offset(left + r.left - pad, top + r.top),
+                                size = Size(r.width() + 2 * pad, r.height()),
+                                cornerRadius = CornerRadius(pad * 2),
+                            )
+                        }
                     }
                 }
             }
         }
         Footer(
-            chapter = state.book.chapterAt(page.start.blockIndex) ?: state.title,
+            chapter = chapterLabel(items, state.chapterBlock()) ?: state.title,
             // Page numbers are known once the whole book is paginated (B-1); until then, how
             // far it has got (B-25).
             position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else null,
             prepared = prepared,
+            fontId = fontId,
             margin = with(density) { left.toDp() },
         )
     }
 }
 
+/** The chapter and the page number, under the page and in the bottom bar alike. */
 @Composable
-private fun Footer(chapter: String, position: String?, prepared: () -> Float, margin: Dp) {
+internal fun footerStyle(fontId: String) = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 13.sp)
+
+@Composable
+private fun Footer(chapter: String, position: String?, prepared: () -> Float, fontId: String, margin: Dp) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -588,8 +601,8 @@ private fun Footer(chapter: String, position: String?, prepared: () -> Float, ma
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val style = MaterialTheme.typography.labelMedium
-        val color = LocalContentColor.current.copy(alpha = 0.6f)
+        val style = footerStyle(fontId)
+        val color = readerColors().muted
         Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
         if (position != null) {
@@ -624,33 +637,6 @@ private fun ErrorContent(onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean, onToc: () -> Unit, onSettings: () -> Unit) {
-    TopAppBar(
-        modifier = Modifier.statusBarsPadding(),
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            Row {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-                IconButton(onClick = onToc, enabled = tocEnabled) {
-                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.toc_open))
-                }
-            }
-        },
-        actions = {
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        ),
-    )
 }
 
 /** Hides the status and navigation bars while reading; restores them when leaving. */

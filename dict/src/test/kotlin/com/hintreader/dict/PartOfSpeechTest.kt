@@ -115,7 +115,7 @@ class PartOfSpeechTest {
                 "2. v. рассчитывать время по минутам" to PartOfSpeech.Verb,
                 "1. n." to PartOfSpeech.Noun,
                 "2. v." to PartOfSpeech.Verb,
-                "III [maɪˈnju:t] a." to PartOfSpeech.Adjective,
+                "III [maɪˈnjuːt] a." to PartOfSpeech.Adjective,
             ),
             tagged,
         )
@@ -125,7 +125,7 @@ class PartOfSpeechTest {
     fun blockRunsToTheNextParagraphNotNestedInIt() {
         val article = MuellerFormatter.format(minute)
         val adjective = article.blockOf(PartOfSpeech.Adjective)!!
-        assertEquals("III [maɪˈnju:t] a.", text(article, adjective))
+        assertEquals("III [maɪˈnjuːt] a.", text(article, adjective))
         assertEquals(article.paragraphs.size, article.blockEnd(adjective))
         val verb = article.paragraphs.indices.first { text(article, it).startsWith("2. v. рассчитывать") }
         assertEquals("II [ˈmɪnɪt]", text(article, article.blockEnd(verb)))
@@ -146,7 +146,7 @@ class PartOfSpeechTest {
     fun superlativeOpensAtTheAdjective() {
         val entry = lookup.lookup("minutest").entries.single()
         assertEquals("minute", entry.headword)
-        assertEquals("III [maɪˈnju:t] a.", text(entry.article, entry.focus!!))
+        assertEquals("III [maɪˈnjuːt] a.", text(entry.article, entry.focus!!))
     }
 
     @Test

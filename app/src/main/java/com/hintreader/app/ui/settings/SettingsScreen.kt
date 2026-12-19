@@ -48,8 +48,11 @@ import com.hintreader.app.settings.ThemeMode
 import com.hintreader.app.settings.isSetUp
 import com.hintreader.app.ui.about.rememberAppVersion
 import com.hintreader.app.ui.reader.readerColors
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -58,6 +61,23 @@ class SettingsViewModel(private val settings: Settings, lookups: LookupDao) : Vi
     val ai: StateFlow<AiEndpoint?> = settings.ai.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val theme: StateFlow<ThemeMode?> = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val text: StateFlow<TextSettings?> = settings.text.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _brightness = MutableStateFlow<Float?>(null)
+    /** Brightness level of the reader; null: the device's. Shown at once, stored by [saveBrightness]. */
+    val brightness: StateFlow<Float?> = _brightness.asStateFlow()
+
+    init {
+        viewModelScope.launch { _brightness.value = settings.brightness.first() }
+    }
+
+    fun showBrightness(level: Float?) {
+        _brightness.value = level
+    }
+
+    /** At the end of a change: not for every step of a drag. */
+    fun saveBrightness() {
+        viewModelScope.launch { settings.setBrightness(_brightness.value) }
+    }
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { settings.setTheme(mode) }

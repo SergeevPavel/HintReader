@@ -128,6 +128,9 @@ the app after the run, wiping the library.
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
+| `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
+| `ui.reader.ChapterSliderTest` | The progress slider: tap (ignored), relative drag, release, cancelled drag, disabled, accessibility action |
+| `ui.reader.BrightnessDragTest` | Brightness by dragging along the left side, next to swipes, taps and long presses |
 | `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
@@ -149,7 +152,9 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   footnote), `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
-  `br_cover.fb2` (real PNG cover, long title, series).
+  `br_cover.fb2` (real PNG cover, long title, series), `br_pronunciation.fb2` (one word per
+  line to look up: together every phonetic symbol), `br_nested.fb2` (a foreword, three
+  parts of eight chapters, notes).
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
@@ -234,8 +239,10 @@ touch its library.
   `uiautomator dump` returns stale trees inside the system picker on this device. Calibrated
   points can be overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
   reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait).
-- **Reader (portrait):** tap `600 1000` toggles the top bar; ☰ (table of contents) is at
-  `149 114`; next page: `swipe 900 1000 300 1000`.
+- **Reader (portrait):** tap `600 1000` toggles the bars; ☰ (table of contents) is at
+  `200 104`, ⚙ at `1096 104`, the slider at y = 1948 from x = 80 to 1120; next page: `swipe 900 1000 300 1000`.
+- **Brightness is not in screenshots:** read the window's value with `adb shell dumpsys power | grep
+  mScreenBrightnessOverrideFromWindowManager` (-1: the device's brightness).
 - **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).
 - A "HintReader needs to be closed while it is updating" toast after installs is Huawei's and
   harmless.

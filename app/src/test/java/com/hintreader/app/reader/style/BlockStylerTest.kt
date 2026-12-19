@@ -254,7 +254,7 @@ class BlockStylerTest {
         )))
         assertEquals(listOf("САПОГИ", "Стража под стражей. (Сценка)", "НЕРВЫ"), book.toc.map { it.title })
         assertEquals("the page still shows the file's title", 3, book.texts(Role.SectionTitle).count { it == "Примечания" })
-        assertEquals("НЕРВЫ", book.chapterAt(book.blocks.lastIndex))
+        assertEquals("НЕРВЫ", book.toc.last().title)
     }
 
     @Test

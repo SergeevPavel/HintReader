@@ -67,6 +67,8 @@ object MuellerFormatter {
     /** The first parenthesis of a block's opening line and the Latin words in it: its forms. */
     private val FORMS = Regex("""\(([^)]*)\)""")
     private val LATIN_WORD = Regex("""[A-Za-z][A-Za-z'\-]*""")
+    /** Phonetic sign for a long vowel; the source writes a colon. */
+    private const val LENGTH_MARK = 'ː'
     private val TOKEN = Regex("""\[[^\]\n]*]|(?<![\p{L}\d])_[\p{L}][\p{L}\-]*\.?""")
 
     fun format(body: String): ArticleText {
@@ -174,7 +176,7 @@ object MuellerFormatter {
         var at = 0
         for (m in TOKEN.findAll(rest)) {
             if (m.range.first > at) runs += ArticleRun(rest.substring(at, m.range.first), RunStyle.Plain)
-            runs += if (m.value.startsWith("[")) ArticleRun(m.value, RunStyle.Transcription)
+            runs += if (m.value.startsWith("[")) ArticleRun(m.value.replace(':', LENGTH_MARK), RunStyle.Transcription)
             else ArticleRun(m.value.substring(1), RunStyle.Label)
             at = m.range.last + 1
         }

@@ -97,8 +97,11 @@
     <string name="details_file_size">File size</string>
     <string name="details_added">Added</string>
     <string name="reader_error">This book cannot be opened.</string>
+    <string name="slider_label">Page in the book</string>
     <string name="toc_title">Contents</string>
     <string name="toc_open">Table of contents</string>
+    <string name="toc_expand">Show the chapters of %s</string>
+    <string name="toc_collapse">Hide the chapters of %s</string>
     <string name="toc_empty">This book has no table of contents.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_reading">Reading</string>
@@ -107,6 +110,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">Device</string>
     <string name="theme_system_hint">Device: follows the dark mode of the device</string>
+    <string name="settings_brightness">Brightness</string>
+    <string name="brightness_device">Device</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_font">Font</string>
     <string name="font_serif">Serif</string>

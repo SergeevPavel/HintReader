@@ -71,7 +71,23 @@ sealed interface ReaderState {
          * pagination.
          */
         val complete: Boolean = true,
-    ) : ReaderState
+        /** Title block of the chapter just opened from the contents; until the page is turned. */
+        val openedChapter: Int? = null,
+    ) : ReaderState {
+        /**
+         * The block whose chapter the page belongs to, for the footer, the bottom bar and the
+         * contents: a page belongs to the chapter whose title is on it (the last one; after a
+         * jump from the contents, the one chosen), otherwise to the one it continues.
+         */
+        fun chapterBlock(): Int {
+            val shown = pagination.pages[pageIndex]
+            return openedChapter?.takeIf { it in shown.start.blockIndex..shown.lastBlock } ?: shown.lastBlock
+        }
+
+        /** The book as it looks at [page] (dragging the slider); null or the current page: as it is. */
+        fun at(page: Int?): Ready =
+            if (page == null || page == pageIndex) this else copy(pageIndex = page.coerceIn(0, pagination.pageCount - 1), openedChapter = null)
+    }
 }
 
 /** Progress of pagination number [run] of the open book: [done] of the work, 0..1. */
@@ -419,8 +435,15 @@ class ReaderViewModel(
         extendPartialIfNeeded()
     }
 
-    /** Jump to [pageIndex] (table of contents); saves the reading position. */
+    /** Jump to [pageIndex] (slider, "Go to page"); saves the reading position. */
     fun goToPage(pageIndex: Int) = goTo { pageIndex }
+
+    /** Jump to a chapter from the table of contents: its title block and the page it is on. */
+    fun goToChapter(blockIndex: Int, pageIndex: Int) {
+        goTo { pageIndex }
+        val s = _state.value as? ReaderState.Ready ?: return
+        _state.value = s.copy(openedChapter = blockIndex)
+    }
 
     fun previousPage() {
         val s = _state.value as? ReaderState.Ready ?: return
@@ -437,7 +460,7 @@ class ReaderViewModel(
         val target = change(s.pageIndex).coerceIn(0, s.pagination.pageCount - 1)
         if (target == s.pageIndex) return
         anchor = s.pagination.pages[target].start
-        _state.value = s.copy(pageIndex = target)
+        _state.value = s.copy(pageIndex = target, openedChapter = null)
         savePosition(s.pagination.pages[target])
     }
 

@@ -328,15 +328,16 @@ private fun LookupDetails(result: LookupResult, sentence: SentenceContext?, colo
 }
 
 /**
- * Article styles: markers bold, labels italic and dimmed, transcriptions in the system font
- * (reading fonts may lack IPA letters).
+ * Article styles: markers bold, labels italic and dimmed, transcriptions in the system
+ * serif: the bundled reading fonts lack phonetic symbols, and so does the system sans of some
+ * devices, where Android then mixes in letters of another font.
  */
 private fun ArticleParagraph.annotated(labelColor: Color): AnnotatedString = buildAnnotatedString {
     for (run in runs) when (run.style) {
         RunStyle.Plain -> append(run.text)
         RunStyle.Marker -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(run.text) }
         RunStyle.Label -> withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = labelColor)) { append(run.text) }
-        RunStyle.Transcription -> withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append(run.text) }
+        RunStyle.Transcription -> withStyle(SpanStyle(fontFamily = FontFamily.Serif)) { append(run.text) }
     }
 }
 

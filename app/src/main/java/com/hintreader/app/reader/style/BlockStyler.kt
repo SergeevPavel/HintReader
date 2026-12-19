@@ -45,10 +45,14 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
 
         private var notesStart = -1
 
-        fun result() = StyledBook(
-            blocks.toList(), toc.toList(), anchors.toMap(), book.binaries, book.description.language,
-            notesStart = if (notesStart < 0) blocks.size else notesStart,
-        )
+        fun result(): StyledBook {
+            val end = if (notesStart < 0) blocks.size else notesStart
+            val (main, notes) = toc.partition { it.blockIndex < end }
+            return StyledBook(
+                blocks.toList(), inferLevels(main) + notes, anchors.toMap(), book.binaries, book.description.language,
+                notesStart = end,
+            )
+        }
 
         fun emitBook() {
             book.description.coverImageId?.takeIf { it in book.binaries }?.let { id ->

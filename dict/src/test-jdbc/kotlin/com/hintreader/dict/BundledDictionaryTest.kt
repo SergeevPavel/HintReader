@@ -76,7 +76,7 @@ class BundledDictionaryTest {
         fun focus(word: String): String? = l.lookup(word).entries.firstNotNullOfOrNull { e ->
             e.focus?.let { i -> e.article.paragraphs[i].runs.joinToString("") { it.text } }
         }
-        assertEquals("III [maɪˈnju:t] a.", focus("minutest"))
+        assertEquals("III [maɪˈnjuːt] a.", focus("minutest"))
         assertTrue(focus("booked")!!.startsWith("2. v."))
         assertTrue(focus("led")!!, focus("led")!!.startsWith("2. v. (led)")) // lead II, not I (свинец)
         assertTrue(focus("tired")!!, focus("tired")!!.startsWith("III")) // tire III, not the obsolete II
@@ -111,7 +111,7 @@ class BundledDictionaryTest {
         for ((headword, body) in store!!.allArticles()) {
             val raw = body.split(Regex("\n[ \t]*\n")).filter { it.isNotBlank() }.drop(1).joinToString(" ")
             val formatted = MuellerFormatter.format(body)
-            assertEquals("text lost in \"$headword\"", letters(raw), letters(formatted.plainText))
+            assertEquals("text lost in \"$headword\"", letters(raw), letters(formatted.plainText.replace('ː', ':')))
             formatted.paragraphs.mapNotNull { it.phrase }.forEach { phrases.merge(it.kind, 1, Int::plus) }
             articles++
         }
