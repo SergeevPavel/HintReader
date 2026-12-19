@@ -14,7 +14,7 @@ IDs are never reused. **Next free ID: B-70.**
 
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
-| B-5 | Nested levels in the table of contents | feature | open | — |
+| B-5 | Nested levels in the table of contents | feature | planned (M8) | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
@@ -22,13 +22,13 @@ IDs are never reused. **Next free ID: B-70.**
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
-| B-29 | Chapter hierarchy from titles in flat books | improvement | open | — |
-| B-30 | Show the page live while dragging the progress slider | improvement | open | — |
-| B-33 | Adjust screen brightness from the reader | feature | open | — |
+| B-29 | Chapter hierarchy from titles in flat books | improvement | planned (M8) | — |
+| B-30 | Show the page live while dragging the progress slider | improvement | planned (M8) | — |
+| B-33 | Adjust screen brightness from the reader | feature | planned (M8) | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
-| B-46 | Give the reader a look of its own | improvement | open | — |
+| B-46 | Give the reader a look of its own | improvement | planned (M8) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
@@ -38,14 +38,14 @@ IDs are never reused. **Next free ID: B-70.**
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
-| B-68 | Draw pronunciation in a single font | improvement | open | — |
-| B-69 | Show long vowels with the proper length mark | improvement | open | — |
+| B-68 | Draw pronunciation in a single font | improvement | planned (M8) | — |
+| B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
 
 ---
 
 ## B-5 · Nested levels in the table of contents
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M8
 - **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
 
 **Problem.** The table of contents shows top-level chapters only; parts → chapters structures
@@ -165,7 +165,7 @@ one re-flows the page in it and the choice survives an app restart.
 
 ## B-29 · Chapter hierarchy from titles in flat books
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, M2 T8 analysis (agreed by the PM), 2026-11-21
 
 **Problem.** Many real FB2 files have no nesting: in War and Peace (az.lib.ru) "ТОМ ПЕРВЫЙ",
@@ -182,7 +182,7 @@ and the other corpus books keep their flat lists.
 
 ## B-30 · Show the page live while dragging the progress slider
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** While the reader drags the progress slider, only the chapter name and page number in the bottom bar follow the thumb; the page on the
@@ -201,7 +201,7 @@ position match the number shown; a drag that ends on the original page does not 
 
 ## B-33 · Adjust screen brightness from the reader
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** To change the screen brightness while reading (e.g. moving from daylight to a dark
@@ -273,7 +273,7 @@ shows no mark.
 
 ## B-46 · Give the reader a look of its own
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-28
 
 **Problem.** The reading screen is built from stock Material components and looks generic: the
@@ -287,9 +287,11 @@ settings and other utility screens stay standard. Start with a design proposal (
 reader chrome in light and dark) for the PM before implementing; B-30 (live page while
 dragging the slider) can be designed together with the new slider.
 
+The new slider shows how the book is divided into chapters (PM, 2026-12-19).
+
 **Done when.** The PM approves the mockups, and on the tablet the reader chrome (book-name
-stripe, footer, go-to-page slider) matches them in light and dark themes; the settings screen
-still uses standard Material components.
+stripe, footer, go-to-page slider) matches them in light and dark themes; the slider marks
+where chapters start; the settings screen still uses standard Material components.
 
 ## B-49 · Easier-to-read dictionary articles
 
@@ -476,7 +478,7 @@ existing exclusions.
 
 ## B-68 · Draw pronunciation in a single font
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
 
 **Problem.** On the baseline tablet a transcription mixes two fonts: its system sans font
@@ -496,7 +498,7 @@ approves before / after screenshots.
 
 ## B-69 · Show long vowels with the proper length mark
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
 
 **Problem.** Mueller's transcriptions write a long vowel with an ordinary colon (*bird*
