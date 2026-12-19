@@ -51,7 +51,7 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, prepared: () -> Float, on
     val pageCount = state.pagination.pageCount
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var askPage by remember { mutableStateOf(false) }
-    val chapterOf = { page: Int -> state.book.chapterAt(state.pagination.pages[page].start.blockIndex) ?: state.title }
+    val chapterOf = { page: Int -> state.book.chapterAt(state.chapterBlock(page)) ?: state.title }
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),

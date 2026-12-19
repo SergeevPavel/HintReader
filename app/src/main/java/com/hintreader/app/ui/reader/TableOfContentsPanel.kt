@@ -57,20 +57,20 @@ private val ArrowSize = 48.dp
  * it starts at the chapter being read, with only the parts around that chapter open.
  */
 @Composable
-internal fun TableOfContentsPanel(state: ReaderState.Ready?, opening: Int, onSelect: (pageIndex: Int) -> Unit) {
+internal fun TableOfContentsPanel(state: ReaderState.Ready?, opening: Int, onSelect: (TocItem) -> Unit) {
     ModalDrawerSheet(Modifier.fillMaxWidth(0.85f).widthIn(max = TocPanelWidth)) {
         if (state != null) {
             val items = remember(state.book, state.pagination) {
                 tableOfContents(state.book.toc, state.pagination, state.book.notesStart)
             }
-            val current = currentTocIndex(items, state.pagination.pages[state.pageIndex].start.blockIndex)
+            val current = currentTocIndex(items, state.chapterBlock())
             key(opening) { TableOfContentsList(state.title, items, current, onSelect) }
         }
     }
 }
 
 @Composable
-internal fun TableOfContentsList(bookTitle: String, items: List<TocItem>, current: Int, onSelect: (pageIndex: Int) -> Unit) {
+internal fun TableOfContentsList(bookTitle: String, items: List<TocItem>, current: Int, onSelect: (TocItem) -> Unit) {
     val path = remember(items, current) { tocPath(items, current) }
     var expanded by remember { mutableStateOf(path.toSet()) }
     val rows = remember(items, expanded) { visibleTocRows(items, expanded) }
@@ -105,7 +105,7 @@ internal fun TableOfContentsList(bookTitle: String, items: List<TocItem>, curren
                         nested = nested,
                         expanded = index in expanded,
                         onToggle = { expanded = if (index in expanded) expanded - index else expanded + index },
-                        onClick = { onSelect(items[index].pageIndex) },
+                        onClick = { onSelect(items[index]) },
                     )
                 }
             }

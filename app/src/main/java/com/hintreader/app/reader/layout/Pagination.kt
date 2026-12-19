@@ -67,6 +67,9 @@ data class Page(val slices: List<Slice>) {
             null -> Anchor.START
         }
 
+    /** The last block on the page (also when only a part of it is here). */
+    val lastBlock: Int get() = slices.lastOrNull()?.blockIndex ?: 0
+
     /** Just after the last thing on the page (the next page's start, for a text page). */
     val end: Anchor
         get() = when (val last = slices.lastOrNull()) {

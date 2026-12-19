@@ -39,11 +39,11 @@ fun tableOfContents(toc: List<TocEntry>, pagination: Pagination, notesStart: Int
 }
 
 /**
- * Index of the entry the page belongs to — the chapter of the page's first line, as in the
- * footer: the last entry whose title block is at or before [pageStartBlock]; -1 if none.
+ * Index of the entry [block] belongs to: the last one whose title block is at or before it;
+ * -1 if none.
  */
-fun currentTocIndex(items: List<TocItem>, pageStartBlock: Int): Int =
-    items.indexOfLast { it.blockIndex <= pageStartBlock }
+fun currentTocIndex(items: List<TocItem>, block: Int): Int =
+    items.indexOfLast { it.blockIndex <= block }
 
 /** The entries [index] is inside, outermost first, and [index] itself; empty for -1. */
 fun tocPath(items: List<TocItem>, index: Int): List<Int> {

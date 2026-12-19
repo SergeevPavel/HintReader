@@ -41,7 +41,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-68 | Draw pronunciation in a single font | improvement | planned (M8) | — |
 | B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
 | B-70 | Interface in Russian | feature | open | — |
-| B-71 | Name the chapter whose title is on the page | improvement | open | — |
+| B-71 | Name the chapter whose title is on the page | improvement | done (M8) | — |
 
 ---
 
@@ -537,7 +537,7 @@ nothing changes. A check fails the build when a string has no Russian translatio
 
 ## B-71 · Name the chapter whose title is on the page
 
-- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, during M8 T1, 2026-12-19 (agreed by the PM, 2026-12-19)
 
 **Problem.** A page belongs to the chapter of its first line. Chapters inside a part do not

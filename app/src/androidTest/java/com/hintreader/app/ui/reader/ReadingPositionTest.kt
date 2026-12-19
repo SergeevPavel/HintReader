@@ -117,8 +117,9 @@ class ReadingPositionTest {
         val items = com.hintreader.app.reader.layout.tableOfContents(vm.ready.book.toc, vm.ready.pagination)
         assertTrue("generated book has chapters", items.size >= 3)
         val target = items[2]
-        runBlocking { withContext(Dispatchers.Main) { vm.goToPage(target.pageIndex) } }
+        runBlocking { withContext(Dispatchers.Main) { vm.goToChapter(target.blockIndex, target.pageIndex) } }
         assertEquals(target.pageIndex, vm.ready.pageIndex)
+        assertEquals(target.blockIndex, vm.ready.openedChapter)
         awaitSaved(vm, vm.ready.pagination.pages[target.pageIndex].start)
 
         assertEquals("reopens at the chapter", target.pageIndex, open(portrait).ready.pageIndex)

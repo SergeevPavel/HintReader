@@ -30,7 +30,7 @@ class TableOfContentsPanelTest {
     private var selectedPage = -1
 
     private fun show(current: Int) {
-        compose.setContent { HintReaderTheme { TableOfContentsList("Book", items, current, onSelect = { selectedPage = it }) } }
+        compose.setContent { HintReaderTheme { TableOfContentsList("Book", items, current, onSelect = { selectedPage = it.pageIndex }) } }
     }
 
     @Test

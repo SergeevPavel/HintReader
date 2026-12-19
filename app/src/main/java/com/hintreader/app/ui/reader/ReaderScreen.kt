@@ -180,8 +180,8 @@ fun ReaderScreen(
             TableOfContentsPanel(
                 state = (state as? ReaderState.Ready)?.takeIf { it.complete },
                 opening = tocOpenings,
-                onSelect = { page ->
-                    viewModel.goToPage(page)
+                onSelect = { item ->
+                    viewModel.goToChapter(item.blockIndex, item.pageIndex)
                     barsVisible = false
                     scope.launch { drawerState.close() }
                 },
@@ -487,7 +487,7 @@ private fun PageContent(
             }
         }
         Footer(
-            chapter = state.book.chapterAt(page.start.blockIndex) ?: state.title,
+            chapter = state.book.chapterAt(state.chapterBlock()) ?: state.title,
             // Page numbers are known once the whole book is paginated (B-1); until then, how
             // far it has got (B-25).
             position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else null,

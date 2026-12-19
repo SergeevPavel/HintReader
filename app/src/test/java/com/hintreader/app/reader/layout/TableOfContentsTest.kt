@@ -77,14 +77,14 @@ class TableOfContentsTest {
     }
 
     @Test
-    fun currentEntryIsTheChapterOfThePagesFirstLine() {
+    fun currentEntryIsTheLastOneAtOrBeforeTheBlock() {
         val items = tableOfContents(toc, pagination(10))
-        assertEquals(0, currentTocIndex(items, pageStartBlock = 0))
-        assertEquals(1, currentTocIndex(items, pageStartBlock = 5)) // page starts inside chapter 1
-        assertEquals(2, currentTocIndex(items, pageStartBlock = 20))
-        assertEquals(3, currentTocIndex(items, pageStartBlock = 25))
-        assertEquals(4, currentTocIndex(items, pageStartBlock = 45))
-        assertEquals(-1, currentTocIndex(listOf(TocItem("late", 5, 1)), pageStartBlock = 0)) // before the first chapter
+        assertEquals(0, currentTocIndex(items, block = 0))
+        assertEquals(1, currentTocIndex(items, block = 5)) // inside chapter 1
+        assertEquals(2, currentTocIndex(items, block = 20))
+        assertEquals(3, currentTocIndex(items, block = 25))
+        assertEquals(4, currentTocIndex(items, block = 45))
+        assertEquals(-1, currentTocIndex(listOf(TocItem("late", 5, 1)), block = 0)) // before the first chapter
     }
 
     @Test
