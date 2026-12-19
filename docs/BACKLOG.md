@@ -38,7 +38,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
-| B-68 | Draw pronunciation in a single font | improvement | planned (M8) | — |
+| B-68 | Draw pronunciation in a single font | improvement | done (M8) | — |
 | B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
 | B-70 | Interface in Russian | feature | open | — |
 | B-71 | Name the chapter whose title is on the page | improvement | done (M8) | — |
@@ -480,7 +480,7 @@ existing exclusions.
 
 ## B-68 · Draw pronunciation in a single font
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
 
 **Problem.** On the baseline tablet a transcription mixes two fonts: its system sans font
