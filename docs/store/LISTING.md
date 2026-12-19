@@ -7,7 +7,7 @@ policy is [PRIVACY.md](../PRIVACY.md).
 
 **App name** (max 30)
 ```
-HintReader
+HintReader: Read in English
 ```
 
 **Short description** (max 80)
