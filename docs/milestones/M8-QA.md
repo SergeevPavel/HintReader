@@ -17,7 +17,7 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Android 13 phone emulator
 | T5 on the tablet: drag and slider change the window's brightness (device 65, reader 13), kept after a restart, the library back to the device's, "Device" resets it, the device's setting untouched | ✅ |
 | T6, T7 on the tablet: *pleasure, feather, thought, church, judge, aerial, nothing, examination* in one font; [bəːd], [θɔːt] | ✅ |
 | T10 on the tablet and the phone: first and last lines visible with the bars; closing them gives back the identical page (screenshots compared); page turn and a press on a word on the smaller page | ✅ |
-| Phone emulator: light and dark, system font 150 %, landscape, brightness drag; no crash | ✅ |
+| Phone emulator: light and dark, system font 150 %, landscape, brightness drag; relative slider drag, tap ignored; no crash | ✅ |
 | Release 0.8.0 over 0.7.0 on the tablet: library, positions and settings intact | to do |
 
 ## Measurements
