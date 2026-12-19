@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-70.**
+IDs are never reused. **Next free ID: B-71.**
 
 ## Index
 
@@ -40,6 +40,7 @@ IDs are never reused. **Next free ID: B-70.**
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
 | B-68 | Draw pronunciation in a single font | improvement | planned (M8) | — |
 | B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
+| B-70 | Interface in Russian | feature | open | — |
 
 ---
 
@@ -511,3 +512,24 @@ sans font lacks it, its serif font has it, so this is best done after
 
 **Done when.** `MuellerFormatterTest` covers a long vowel and a colon outside a transcription
 (unchanged); on the tablet *bird* shows [bəːd] and *thought* [θɔːt].
+
+## B-70 · Interface in Russian
+
+- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-12-19
+
+**Problem.** The interface is in English only, while the dictionary and the AI explanations
+are for readers whose language is Russian. They meet English menus, settings, messages and
+errors even on a device set to Russian.
+
+**Proposal.** Add a Russian translation of `strings.xml` (`values-ru`), with the Russian plural
+forms (one / few / many); English stays the default for every other language. Text fixed to
+English in the code follows the interface language too: genre names (`Genres.kt`), and the
+dates, file sizes and language names in book details and lookup history. The app follows
+the device's language; Android 13+ can also offer it per app in the system settings
+(`localeConfig`). Whether the app needs its own language switch is a question for the PM at
+planning. Names of the app, fonts and licences stay as they are.
+
+**Done when.** On the tablet set to Russian, every screen, dialog and error message is in
+Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
+nothing changes. A check fails the build when a string has no Russian translation.
