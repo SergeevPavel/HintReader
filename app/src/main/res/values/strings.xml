@@ -110,6 +110,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">Device</string>
     <string name="theme_system_hint">Device: follows the dark mode of the device</string>
+    <string name="settings_brightness">Brightness</string>
+    <string name="brightness_device">Device</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_font">Font</string>
     <string name="font_serif">Serif</string>

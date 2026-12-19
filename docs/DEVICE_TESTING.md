@@ -130,6 +130,7 @@ the app after the run, wiping the library.
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
 | `ui.reader.ChapterSliderTest` | The progress slider: tap, drag, release, cancelled drag, disabled, accessibility action |
+| `ui.reader.BrightnessDragTest` | Brightness by dragging along the left side, next to swipes, taps and long presses |
 | `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
@@ -239,6 +240,8 @@ touch its library.
   reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait).
 - **Reader (portrait):** tap `600 1000` toggles the bars; ☰ (table of contents) is at
   `200 104`, ⚙ at `1096 104`, the slider at y = 1948 from x = 80 to 1120; next page: `swipe 900 1000 300 1000`.
+- **Brightness is not in screenshots:** read the window's value with `adb shell dumpsys power | grep
+  mScreenBrightnessOverrideFromWindowManager` (-1: the device's brightness).
 - **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).
 - A "HintReader needs to be closed while it is updating" toast after installs is Huawei's and
   harmless.

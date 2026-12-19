@@ -1,5 +1,7 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.text.TextStyle
 import com.hintreader.app.reader.layout.TocItem
 import com.hintreader.app.reader.layout.chapterLabel
@@ -151,6 +153,11 @@ fun ReaderScreen(
     // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
     var touches by remember { mutableIntStateOf(0) }
     KeepScreenOn(touches)
+    // Brightness of this window only (B-33).
+    val brightness by settings.brightness.collectAsStateWithLifecycle()
+    var brightnessDragged by remember { mutableStateOf(false) }
+    WindowBrightness(brightness)
+    val context = LocalContext.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var tocOpenings by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -207,7 +214,18 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout)
-                .onSizeChanged { size -> pageArea = size },
+                .onSizeChanged { size -> pageArea = size }
+                .brightnessDrag(
+                    startLevel = { settings.brightness.value ?: deviceBrightnessLevel(context) },
+                    onLevel = { level ->
+                        brightnessDragged = true
+                        settings.showBrightness(level)
+                    },
+                    onEnd = {
+                        brightnessDragged = false
+                        settings.saveBrightness()
+                    },
+                ),
         ) {
         when (val s = state) {
             is ReaderState.Loading -> LoadingContent(s)
@@ -262,6 +280,9 @@ fun ReaderScreen(
             Box(Modifier.align(Alignment.BottomCenter)) {
                 ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onPreview = { previewPage = it }, onGoToPage = viewModel::goToPage)
             }
+        }
+        if (brightnessDragged) {
+            BrightnessIndicator(brightness ?: 0f, Modifier.align(BiasAlignment(0f, -0.5f)))
         }
         val noteHref = openNote
         if (noteHref != null && ready != null) {
@@ -327,13 +348,15 @@ private fun ReadingSettingsSheet(
     ) {
         // Opened from the top bar, which it closes: the bars are hidden while it is open (B-53).
         SheetSystemBars(hidden = true)
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+        val brightness by settings.brightness.collectAsStateWithLifecycle()
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             // No ✕: swipe down, tap outside and Back close it, as the other sheets.
             Text(
                 stringResource(R.string.reading_settings_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
+            BrightnessControl(brightness, settings::showBrightness, settings::saveBrightness)
             ReadingSettingsControls(text, theme, settings::setFontSize, settings::setFont, settings::setTheme)
             TextButton(onClick = onAllSettings, modifier = Modifier.padding(top = 8.dp)) {
                 Text(stringResource(R.string.all_settings) + " ›")

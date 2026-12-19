@@ -24,7 +24,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | done (M8) | — |
 | B-30 | Show the page live while dragging the progress slider | improvement | done (M8) | — |
-| B-33 | Adjust screen brightness from the reader | feature | planned (M8) | — |
+| B-33 | Adjust screen brightness from the reader | feature | done (M8) | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
@@ -203,7 +203,7 @@ position match the number shown; a drag that ends on the original page does not 
 
 ## B-33 · Adjust screen brightness from the reader
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** To change the screen brightness while reading (e.g. moving from daylight to a dark
