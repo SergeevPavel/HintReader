@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-67.**
+IDs are never reused. **Next free ID: B-68.**
 
 ## Index
 
@@ -37,6 +37,7 @@ IDs are never reused. **Next free ID: B-67.**
 | B-64 | Find and download free books from Project Gutenberg | feature | open | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
+| B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
 
 ---
 
@@ -449,3 +450,24 @@ forms that do mean the verb (*the tunnel wound on*, *they bore the mark*) are no
 
 **Done when.** Unit tests cover both cases; on the tablet *trying*, *longing* and *disquieting*
 open at their own article with no mark on the verb, and *shone* still opens at "shine", verb.
+
+## B-67 · Fewer wrong expressions around a pressed word
+
+- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, analysis of the PM's lookup history, 2026-12-19
+
+**Problem.** A looked-up word sometimes opens at an expression that is not in the sentence.
+Of 20 expressions found in 640 lookups, 6 were wrong: *tucked away* → "tuck up", *took the
+point* → "to the point", *he fades: he becomes in the end* → "fade in", *drew the curtains* →
+"to draw the (enemy's) fire", *Of the Ordering of the Shire* → "of the order of", *favoured
+by millers* → "favoured by smb." (of a letter).
+
+**Proposal.** In `PhraseFinder`: no match across punctuation (*fades: … in*); the words of a
+phrasal verb's object gap may not include another particle (*tucked away up*); the fixed words
+of an idiom match as written, inflected only in its verb (*ordering* is not *order*); a phrase
+whose parentheses hold required words (*the (enemy's) fire*) is not cut short at them. *Took the
+point* and *favoured by* may need exclusions of their own. Measure on the corpus, as for the
+existing exclusions.
+
+**Done when.** `PhraseFinderTest` covers the six sentences with the expected result, and the
+14 correct ones (*hold forth*, *in vain*, *all and sundry*, …) are still found.
