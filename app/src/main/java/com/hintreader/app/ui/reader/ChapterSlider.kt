@@ -42,17 +42,16 @@ internal val SliderInset = 12.dp
 private val TouchHeight = 48.dp
 private val TrackHeight = 3.dp
 private val MarkHeight = 8.dp
-private val HandleWidth = 4.dp
-private val HandleHeight = 20.dp
-/** A touch this close to the handle picks it up where it is; elsewhere the handle jumps there. */
-private val HandleReach = 24.dp
+/** A touch this close to the position picks it up where it is; elsewhere the position jumps there. */
+private val GrabReach = 24.dp
 private const val CHAPTER_ALPHA = 0.55f
 
 /**
  * The progress slider (B-46): one line over the whole book, the read portion in the accent
- * colour, with a divider where each chapter starts (thicker for parts, see [sliderMarks]) and an
- * upright bar as the handle. [dragged] is the handle's position (0..1) while the reader moves it,
- * null otherwise. Not [enabled] (the pages are not known yet): the bare line.
+ * colour, with a divider where each chapter starts (thicker for parts, see [sliderMarks]). Where
+ * the accent colour ends is the position; a marker there would cover the dividers. [dragged] is
+ * the position (0..1) while the reader moves it, null otherwise. Not [enabled] (the pages are not
+ * known yet): the bare line.
  */
 @Composable
 internal fun ChapterSlider(
@@ -102,8 +101,8 @@ internal fun ChapterSlider(
                     val down = awaitFirstDown()
                     down.consume()
                     val track = size.width - 2 * inset
-                    val handle = inset + restingPosition * track
-                    val grab = if (abs(down.position.x - handle) <= HandleReach.toPx()) handle - down.position.x else 0f
+                    val current = inset + restingPosition * track
+                    val grab = if (abs(down.position.x - current) <= GrabReach.toPx()) current - down.position.x else 0f
                     val at = { x: Float -> ((x + grab - inset) / track).coerceIn(0f, 1f) }
                     var released = false
                     // Also when the bar is closed during a drag: the gesture's coroutine is cancelled.
@@ -136,8 +135,6 @@ internal fun ChapterSlider(
                 val x = start + width * fractionOfPage(mark.pageIndex, pageCount) - markWidth / 2
                 bar(if (mark.weight == 0) colors.text.copy(alpha = CHAPTER_ALPHA) else colors.text, x, markWidth, MarkHeight.toPx(), 0f)
             }
-            val handle = HandleWidth.toPx()
-            bar(colors.accent, start + width * position - handle / 2, handle, HandleHeight.toPx(), handle / 2)
         }
     }
 }

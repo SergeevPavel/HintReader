@@ -18,7 +18,7 @@ internal data class ReaderColors(
     val muted: Color,
     /** Between a bar and the page. */
     val hairline: Color,
-    /** The slider: the read portion and the handle. */
+    /** The slider: the read portion. */
     val accent: Color,
     /** The slider: the portion not read yet. */
     val track: Color,

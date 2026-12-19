@@ -45,16 +45,16 @@ class ChapterSliderTest {
     private val slider get() = compose.onNodeWithTag(SLIDER_TAG)
 
     @Test
-    fun tapElsewhereMovesTheHandleThere() {
+    fun tapElsewhereMovesThePositionThere() {
         show()
         slider.performTouchInput { down(center.copy(x = (12 + 75).dp.toPx())); up() }
         assertEquals(0.25f, released!!, 0.005f)
     }
 
     @Test
-    fun handleIsPickedUpWhereItIs() {
+    fun positionIsPickedUpWhereItIs() {
         show()
-        // 10 dp beside the handle: it does not jump to the finger, and moves by as much.
+        // 10 dp beside the position: it does not jump to the finger, and moves by as much.
         slider.performTouchInput {
             down(center.copy(x = center.x + 10.dp.toPx()))
             moveBy(center.copy(x = 60.dp.toPx(), y = 0f))
