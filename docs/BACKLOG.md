@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-66.**
+IDs are never reused. **Next free ID: B-67.**
 
 ## Index
 
@@ -36,6 +36,7 @@ IDs are never reused. **Next free ID: B-66.**
 | B-63 | Read EPUB books | feature | open | — |
 | B-64 | Find and download free books from Project Gutenberg | feature | open | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
+| B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 
 ---
 
@@ -428,3 +429,23 @@ answer is shown.
 **Done when.** The failing case is reproduced and covered by a test in `DictionarySheetTest`
 that fails without the fix; on the tablet, marked entries far down in long articles and at the
 end of short ones are in view each time the article is opened, over repeated openings.
+
+## B-66 · Open a word at its own article, not at its verb
+
+- **Status:** proposed · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, analysis of the PM's lookup history, 2026-12-19
+
+**Problem.** When a pressed form has an article of its own and its verb is shown too, only the
+verb's block is marked, and the sheet scrolls to it when it is not in view, past the word's own
+meaning. *A trying time* opens at "try: пробовать" instead of "trying". In 640 lookups the mark
+was wrong for 9 of 521 distinct words: *trying, parting, disquieting, laughing, longing,
+padding, contented, laden, cracked*. In the whole dictionary 913 headwords with a meaning of
+their own are affected (538 in *-ing*, 317 in *-ed*).
+
+**Proposal.** In `DictionaryLookup`, do not focus a lemma's block when the word's own article
+comes first and has a meaning of its own; the sheet then opens at the top. Keep the focus when
+that article only refers to the lemma (*shone*: "p. и p-p. от shine"; 115 headwords). The cost:
+forms that do mean the verb (*the tunnel wound on*, *they bore the mark*) are no longer marked.
+
+**Done when.** Unit tests cover both cases; on the tablet *trying*, *longing* and *disquieting*
+open at their own article with no mark on the verb, and *shone* still opens at "shine", verb.
