@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-65.**
+IDs are never reused. **Next free ID: B-66.**
 
 ## Index
 
@@ -35,6 +35,7 @@ IDs are never reused. **Next free ID: B-65.**
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | proposed | — |
 | B-63 | Read EPUB books | feature | open | — |
 | B-64 | Find and download free books from Project Gutenberg | feature | open | — |
+| B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 
 ---
 
@@ -405,3 +406,25 @@ downloaded book opens at once or just joins the library.
 
 **Done when.** On the tablet, the reader searches the catalog, downloads a book with one tap,
 and it appears in the library and opens; nothing goes online until the catalog is opened.
+
+## B-65 · Always open a dictionary article at its marked entry
+
+- **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
+- **Origin:** PM request, 2026-12-19
+
+**Problem.** An article with a marked entry (the pressed form's part of speech or homonym, a
+phrasal verb, an idiom) should open scrolled to it. Sometimes it does not: the article stays
+at the top and the reader has to find the entry by hand. No word or book that shows it is
+recorded yet.
+
+**Proposal.** Reproduce it first. A suspect from reading the code, not confirmed: in
+`DictionarySheet` the scroll runs in an effect keyed on the entry's measured position, and
+`focusShown` is set before the scroll is done. If the position changes while the effect waits
+for the layout, the effect is cancelled, and its restart returns early without scrolling.
+Setting the flag only after the scroll would close that gap. Two cases are intended and stay:
+no scroll when the entry already counts as in view at half height, and none when a saved AI
+answer is shown.
+
+**Done when.** The failing case is reproduced and covered by a test in `DictionarySheetTest`
+that fails without the fix; on the tablet, marked entries far down in long articles and at the
+end of short ones are in view each time the article is opened, over repeated openings.
