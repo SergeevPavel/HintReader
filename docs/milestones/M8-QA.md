@@ -36,6 +36,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F3 | The top bar covered the first lines of the page, where the chapter's name usually is | PM | Fixed: B-72 (T10) |
 | F4 | The slider's position marker covered the chapter marks | PM | Fixed: no marker |
 | F5 | A touch on the slider jumped to that point | PM | Fixed: a touch starts a drag relative to the finger |
+| F6 | The chapter and the page number looked different in the bottom bar and under the page | PM | Fixed: one style, the footer's |
 
 ## PM checklist
 

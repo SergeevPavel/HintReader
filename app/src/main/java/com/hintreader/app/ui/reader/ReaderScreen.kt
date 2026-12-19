@@ -587,6 +587,10 @@ private fun PageContent(
     }
 }
 
+/** The chapter and the page number, under the page and in the bottom bar alike. */
+@Composable
+internal fun footerStyle(fontId: String) = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 13.sp)
+
 @Composable
 private fun Footer(chapter: String, position: String?, prepared: () -> Float, fontId: String, margin: Dp) {
     Row(
@@ -597,7 +601,7 @@ private fun Footer(chapter: String, position: String?, prepared: () -> Float, fo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val style = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 13.sp)
+        val style = footerStyle(fontId)
         val color = readerColors().muted
         Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))

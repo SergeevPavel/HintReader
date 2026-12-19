@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.hintreader.app.reader.layout.TocItem
 import com.hintreader.app.reader.layout.chapterLabel
-import com.hintreader.app.ui.settings.rememberFontFamily
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +49,7 @@ private val SliderOverlap = 14.dp
 
 /**
  * Shown with the top bar (B-15, B-46): the chapter and `X / N` over a slider for the whole book,
- * in the page's colours and the reading font; tapping the numbers opens "Go to page". While
+ * in the page's colours and the footer's style; tapping the numbers opens "Go to page". While
  * dragging, the chapter and the numbers are those of the page under the thumb, which
  * [onPreview] gets to show (B-30; null: the drag is over); [onGoToPage] only on release. Until the
  * whole book is paginated (no page numbers yet) the slider is disabled.
@@ -109,11 +106,12 @@ internal fun ReaderBottomBar(
                     onGoToPage = onGoToPage,
                     modifier = Modifier.padding(top = LabelHeight - SliderOverlap),
                 )
-                val style = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 15.sp)
+                val style = footerStyle(fontId)
                 Row(Modifier.padding(start = SliderInset).height(LabelHeight), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         chapterLabel(items, shown.chapterBlock()) ?: state.title,
                         style = style,
+                        color = colors.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -124,7 +122,7 @@ internal fun ReaderBottomBar(
                         }
                     } else {
                         // Page numbers wait for the whole book; how far it has got (B-25).
-                        PreparationRing(prepared, colors.muted, size = 16.dp, modifier = Modifier.padding(horizontal = SliderInset))
+                        PreparationRing(prepared, colors.muted, size = 12.dp, modifier = Modifier.padding(horizontal = SliderInset))
                     }
                 }
             }
