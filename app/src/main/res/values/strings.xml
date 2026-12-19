@@ -97,6 +97,7 @@
     <string name="details_file_size">File size</string>
     <string name="details_added">Added</string>
     <string name="reader_error">This book cannot be opened.</string>
+    <string name="slider_label">Page in the book</string>
     <string name="toc_title">Contents</string>
     <string name="toc_open">Table of contents</string>
     <string name="toc_expand">Show the chapters of %s</string>

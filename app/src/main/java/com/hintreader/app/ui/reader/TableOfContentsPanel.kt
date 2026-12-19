@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.hintreader.app.R
 import com.hintreader.app.reader.layout.TocItem
 import com.hintreader.app.reader.layout.currentTocIndex
-import com.hintreader.app.reader.layout.tableOfContents
 import com.hintreader.app.reader.layout.tocPath
 import com.hintreader.app.reader.layout.visibleTocRows
 
@@ -57,12 +56,9 @@ private val ArrowSize = 48.dp
  * it starts at the chapter being read, with only the parts around that chapter open.
  */
 @Composable
-internal fun TableOfContentsPanel(state: ReaderState.Ready?, opening: Int, onSelect: (TocItem) -> Unit) {
+internal fun TableOfContentsPanel(state: ReaderState.Ready?, items: List<TocItem>, opening: Int, onSelect: (TocItem) -> Unit) {
     ModalDrawerSheet(Modifier.fillMaxWidth(0.85f).widthIn(max = TocPanelWidth)) {
         if (state != null) {
-            val items = remember(state.book, state.pagination) {
-                tableOfContents(state.book.toc, state.pagination, state.book.notesStart)
-            }
             val current = currentTocIndex(items, state.chapterBlock())
             key(opening) { TableOfContentsList(state.title, items, current, onSelect) }
         }

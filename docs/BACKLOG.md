@@ -28,7 +28,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
-| B-46 | Give the reader a look of its own | improvement | planned (M8) | — |
+| B-46 | Give the reader a look of its own | improvement | done (M8) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
@@ -275,7 +275,7 @@ shows no mark.
 
 ## B-46 · Give the reader a look of its own
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-28
 
 **Problem.** The reading screen is built from stock Material components and looks generic: the

@@ -4,9 +4,10 @@ import com.hintreader.app.reader.layout.Page
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.Pagination
 import com.hintreader.app.reader.layout.TextSlice
+import com.hintreader.app.reader.layout.chapterLabel
+import com.hintreader.app.reader.layout.tableOfContents
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TocEntry
-import com.hintreader.app.reader.style.chapterAt
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,7 +26,8 @@ class PageChapterTest {
         openedChapter = opened,
     )
 
-    private fun ReaderState.Ready.chapter(page: Int = pageIndex) = book.chapterAt(chapterBlock(page))
+    private fun ReaderState.Ready.chapter(page: Int = pageIndex) =
+        chapterLabel(tableOfContents(book.toc, pagination), chapterBlock(page))
 
     @Test
     fun pageWithoutATitleContinuesItsChapter() {

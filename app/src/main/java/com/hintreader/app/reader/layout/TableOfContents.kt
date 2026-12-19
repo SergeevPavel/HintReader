@@ -66,3 +66,20 @@ fun visibleTocRows(items: List<TocItem>, expanded: Set<Int>): List<Int> {
     }
     return rows
 }
+
+/**
+ * Name of the chapter [block] is in, for the footer and the bottom bar: the chapter after the
+ * short name of its part ("PART TWO · VII I Go to Bristol"); null before the first entry.
+ */
+fun chapterLabel(items: List<TocItem>, block: Int): String? {
+    val path = tocPath(items, currentTocIndex(items, block)).map { items[it].title }
+    val chapter = path.lastOrNull() ?: return null
+    val part = path.getOrNull(path.size - 2)?.let(::shortPartName) ?: return chapter
+    return "$part · $chapter"
+}
+
+/** "PART ONE—The Old Buccaneer" → "PART ONE"; null when no short name is left: the chapter matters more. */
+private fun shortPartName(title: String): String? =
+    title.split('—', '–', ':', '.', '\n').first().trim().takeIf { it.isNotEmpty() && it.length <= MAX_PART_NAME }
+
+private const val MAX_PART_NAME = 20

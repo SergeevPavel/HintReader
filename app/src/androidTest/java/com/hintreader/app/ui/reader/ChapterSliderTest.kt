@@ -1,0 +1,81 @@
+package com.hintreader.app.ui.reader
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hintreader.app.ui.theme.HintReaderTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The progress slider (B-46): touch, drag, release, and the accessibility action. 101 pages. */
+@RunWith(AndroidJUnit4::class)
+class ChapterSliderTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private var dragged by mutableStateOf<Float?>(null)
+    private var released: Float? = null
+    private var page = -1
+
+    private fun show(enabled: Boolean = true) {
+        compose.setContent {
+            HintReaderTheme {
+                ChapterSlider(
+                    pageIndex = 50, pageCount = 101, items = emptyList(), enabled = enabled, dragged = dragged,
+                    onDrag = { dragged = it }, onRelease = { released = dragged; dragged = null }, onCancel = { dragged = null },
+                    onGoToPage = { page = it }, modifier = Modifier.width(324.dp), // a track of 300 dp
+                )
+            }
+        }
+    }
+
+    private val slider get() = compose.onNodeWithTag(SLIDER_TAG)
+
+    @Test
+    fun tapElsewhereMovesTheHandleThere() {
+        show()
+        slider.performTouchInput { down(center.copy(x = (12 + 75).dp.toPx())); up() }
+        assertEquals(0.25f, released!!, 0.005f)
+    }
+
+    @Test
+    fun handleIsPickedUpWhereItIs() {
+        show()
+        // 10 dp beside the handle: it does not jump to the finger, and moves by as much.
+        slider.performTouchInput {
+            down(center.copy(x = center.x + 10.dp.toPx()))
+            moveBy(center.copy(x = 60.dp.toPx(), y = 0f))
+        }
+        assertEquals(0.7f, dragged!!, 0.005f)
+        assertNull("the page changes on release only", released)
+        slider.performTouchInput { moveBy(center.copy(x = 900.dp.toPx(), y = 0f)); up() }
+        assertEquals(1f, released!!, 0f)
+    }
+
+    @Test
+    fun disabledSliderIgnoresTouches() {
+        show(enabled = false)
+        slider.performTouchInput { down(center); up() }
+        assertNull(dragged)
+        assertNull(released)
+    }
+
+    @Test
+    fun accessibilityActionGoesToAPage() {
+        show()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
+        assertEquals(20, page)
+    }
+}

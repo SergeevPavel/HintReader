@@ -129,6 +129,7 @@ the app after the run, wiping the library.
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
+| `ui.reader.ChapterSliderTest` | The progress slider: tap, drag, release, disabled, accessibility action |
 | `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
@@ -236,8 +237,8 @@ touch its library.
   `uiautomator dump` returns stale trees inside the system picker on this device. Calibrated
   points can be overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
   reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait).
-- **Reader (portrait):** tap `600 1000` toggles the top bar; ☰ (table of contents) is at
-  `149 114`; next page: `swipe 900 1000 300 1000`.
+- **Reader (portrait):** tap `600 1000` toggles the bars; ☰ (table of contents) is at
+  `200 104`, ⚙ at `1096 104`, the slider at y = 1948 from x = 80 to 1120; next page: `swipe 900 1000 300 1000`.
 - **Dark mode cannot be switched from adb** on this tablet (`cmd uimode night yes` is ignored).
 - A "HintReader needs to be closed while it is updating" toast after installs is Huawei's and
   harmless.

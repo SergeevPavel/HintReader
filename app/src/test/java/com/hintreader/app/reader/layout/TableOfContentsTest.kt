@@ -100,4 +100,17 @@ class TableOfContentsTest {
         assertEquals(0, p.pageFor(Anchor(10, 0))) // why pageFor is not used for the TOC
         assertEquals(1, tableOfContents(listOf(TocEntry("Ch", 1, 10)), p).single().pageIndex)
     }
+
+    @Test
+    fun labelNamesThePartShortlyAndTheChapter() {
+        fun label(vararg titles: String): String? {
+            val items = titles.mapIndexed { i, t -> TocItem(t, i, i, level = i) }
+            return chapterLabel(items, items.lastIndex)
+        }
+        assertEquals("PART TWO · VII I Go to Bristol", label("PART TWO—The Sea-cook", "VII I Go to Bristol"))
+        assertEquals("ЧАСТЬ ПЕРВАЯ · I.", label("ТОМ ЧЕТВЕРТЫЙ", "ЧАСТЬ ПЕРВАЯ.", "I."))
+        assertEquals("the chapter alone when the part's name is long", "One", label("The history of a long journey", "One"))
+        assertEquals("Contents", label("Contents"))
+        assertEquals(null, chapterLabel(emptyList(), 3))
+    }
 }

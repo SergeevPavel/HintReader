@@ -1,5 +1,9 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.ui.text.TextStyle
+import com.hintreader.app.reader.layout.TocItem
+import com.hintreader.app.reader.layout.chapterLabel
+import com.hintreader.app.reader.layout.tableOfContents
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,20 +27,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -45,8 +42,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -96,7 +91,6 @@ import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PageRenderer
 import com.hintreader.app.reader.style.Role
 import com.hintreader.app.reader.style.StyledBook
-import com.hintreader.app.reader.style.chapterAt
 import com.hintreader.app.reader.style.note
 import com.hintreader.app.settings.FontIds
 import com.hintreader.app.settings.TextSettings
@@ -167,6 +161,14 @@ fun ReaderScreen(
         val text = textSettings ?: return@LaunchedEffect
         viewModel.onGeometry(geometryFor(area, density, text))
     }
+    val contents = (state as? ReaderState.Ready)?.let { s ->
+        remember(s.book, s.pagination) { tableOfContents(s.book.toc, s.pagination, s.book.notesStart) }
+    }.orEmpty()
+    val fontId = textSettings?.fontId ?: FontIds.DEFAULT
+    // The bars line up with the page's text.
+    val margin = (state as? ReaderState.Ready)?.let { s ->
+        pageArea?.let { with(density) { ((it.width - s.geometry.widthPx) / 2f).toDp() } }
+    } ?: 16.dp
     // Surface sets the content color (onBackground) for all texts of the reader.
     val colors = readerColors()
     Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize()) {
@@ -179,6 +181,7 @@ fun ReaderScreen(
         drawerContent = {
             TableOfContentsPanel(
                 state = (state as? ReaderState.Ready)?.takeIf { it.complete },
+                items = contents,
                 opening = tocOpenings,
                 onSelect = { item ->
                     viewModel.goToChapter(item.blockIndex, item.pageIndex)
@@ -209,6 +212,8 @@ fun ReaderScreen(
             is ReaderState.Error -> ErrorContent(onBack)
             is ReaderState.Ready -> PageContent(
                 state = s,
+                items = contents,
+                fontId = fontId,
                 onShowPage = viewModel::showPage,
                 onPrevious = viewModel::previousPage,
                 onToggleBars = { barsVisible = !barsVisible },
@@ -235,6 +240,8 @@ fun ReaderScreen(
         if (barsVisible || state is ReaderState.Error) {
             ReaderTopBar(
                 title = stateTitle(state),
+                fontId = fontId,
+                margin = margin,
                 onBack = onBack,
                 tocEnabled = (state as? ReaderState.Ready)?.complete == true,
                 onToc = {
@@ -250,7 +257,7 @@ fun ReaderScreen(
         val ready = state as? ReaderState.Ready
         if (barsVisible && ready != null) {
             Box(Modifier.align(Alignment.BottomCenter)) {
-                ReaderBottomBar(ready, prepared = prepared, onGoToPage = viewModel::goToPage)
+                ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onGoToPage = viewModel::goToPage)
             }
         }
         val noteHref = openNote
@@ -352,6 +359,8 @@ private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density
 @Composable
 private fun PageContent(
     state: ReaderState.Ready,
+    items: List<TocItem>,
+    fontId: String,
     onShowPage: (Int) -> Unit,
     onPrevious: () -> Unit,
     onToggleBars: () -> Unit,
@@ -487,18 +496,19 @@ private fun PageContent(
             }
         }
         Footer(
-            chapter = state.book.chapterAt(state.chapterBlock()) ?: state.title,
+            chapter = chapterLabel(items, state.chapterBlock()) ?: state.title,
             // Page numbers are known once the whole book is paginated (B-1); until then, how
             // far it has got (B-25).
             position = if (state.complete) stringResource(R.string.page_of, state.pageIndex + 1, state.pagination.pageCount) else null,
             prepared = prepared,
+            fontId = fontId,
             margin = with(density) { left.toDp() },
         )
     }
 }
 
 @Composable
-private fun Footer(chapter: String, position: String?, prepared: () -> Float, margin: Dp) {
+private fun Footer(chapter: String, position: String?, prepared: () -> Float, fontId: String, margin: Dp) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -507,8 +517,8 @@ private fun Footer(chapter: String, position: String?, prepared: () -> Float, ma
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val style = MaterialTheme.typography.labelMedium
-        val color = LocalContentColor.current.copy(alpha = 0.6f)
+        val style = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 13.sp)
+        val color = readerColors().muted
         Text(chapter, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
         if (position != null) {
@@ -543,33 +553,6 @@ private fun ErrorContent(onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderTopBar(title: String, onBack: () -> Unit, tocEnabled: Boolean, onToc: () -> Unit, onSettings: () -> Unit) {
-    TopAppBar(
-        modifier = Modifier.statusBarsPadding(),
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            Row {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-                IconButton(onClick = onToc, enabled = tocEnabled) {
-                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.toc_open))
-                }
-            }
-        },
-        actions = {
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        ),
-    )
 }
 
 /** Hides the status and navigation bars while reading; restores them when leaving. */
