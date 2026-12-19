@@ -7,7 +7,7 @@ policy is [PRIVACY.md](../PRIVACY.md).
 
 **App name** (max 30)
 ```
-HintReader: Read in English
+HintReader
 ```
 
 **Short description** (max 80)
@@ -49,8 +49,6 @@ PRIVATE AND OPEN
 • No account, no ads, no tracking
 • Nothing goes online unless you set up the AI assistant
 • Free and open source under the GNU GPL: github.com/SergeevPavel/HintReader
-
-The app's interface is in English.
 ```
 
 ## Store page: Russian (ru-RU)
@@ -120,11 +118,12 @@ HintReader для тех, кто хочет читать настоящие ан
 | App icon | `images/icon-512.png` | 512×512 |
 | Feature graphic | `images/feature-graphic.png`; Russian page: `images/feature-graphic-ru.png` | 1024×500 |
 | Phone screenshots | `images/phone-1…7.png`, in this order | 1080×1920 |
-| 7-inch and 10-inch tablet screenshots | `images/tablet-1…5.png`, in this order | 1600×2560 |
+| 7-inch and 10-inch tablet screenshots | `images/tablet-1…5.png`, in this order | 1440×2560 |
 
 The icon is drawn from the app's launcher icon. Screenshots are taken on the emulators with
 public-domain books ([EMULATOR.md](../EMULATOR.md#readme-screenshots)); for the phone,
-`wm size 1080x1920` and `wm density 420`, because Play refuses images longer than 2:1.
+`wm size 1080x1920` and `wm density 420`; for the tablet, `wm size 1440x2560`: Play takes
+only 9:16 or 16:9. Upload images one at a time: a batch is attached in the order the uploads finish.
 
 ## App content forms
 
@@ -138,9 +137,11 @@ public-domain books ([EMULATOR.md](../EMULATOR.md#readme-screenshots)); for the 
 | Advertising ID | No (the app does not have the `AD_ID` permission) |
 
 **Content rating.** Category: reference, news or educational (or "all other app types").
-Violence, sexuality, language, drugs, gambling, purchases, location sharing, interaction
-between users: No. If asked about AI-generated content: Yes, an optional assistant explains
-words from the user's books through a service the user connects.
+Restricted content in the app package: Yes, because the bundled dictionary has entries for
+swear words and a slur (reference entries only). Violence, sexual content, drugs, gambling,
+purchases, location sharing, interaction between users: No. If asked about AI-generated
+content: Yes, an optional assistant explains words from the user's books through a service
+the user connects.
 
 **Data safety.** Google counts anything the app sends off the device as collected, even when
 the developer never receives it, so the AI assistant has to be declared.
