@@ -18,7 +18,7 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Android 13 phone emulator
 | T6, T7 on the tablet: *pleasure, feather, thought, church, judge, aerial, nothing, examination* in one font; [bəːd], [θɔːt] | ✅ |
 | T10 on the tablet and the phone: first and last lines visible with the bars; closing them gives back the identical page (screenshots compared); page turn and a press on a word on the smaller page | ✅ |
 | Phone emulator: light and dark, system font 150 %, landscape, brightness drag; relative slider drag, tap ignored; no crash | ✅ |
-| Release 0.8.0 over 0.7.0 on the tablet: library, positions and settings intact | to do |
+| Release 0.8.0 (code 12) built by GitHub Actions (owner-approved run), `gh attestation verify` passes; installed over 0.7.0 on the tablet: same books, order and progress, the book being read opens at its page (133/1708), same settings and lookup history (640), page turns, contents with parts, no crash; published | ✅ |
 
 ## Measurements
 
