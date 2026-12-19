@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-68.**
+IDs are never reused. **Next free ID: B-69.**
 
 ## Index
 
@@ -38,6 +38,7 @@ IDs are never reused. **Next free ID: B-68.**
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
+| B-68 | Draw pronunciation in a single font | improvement | open | — |
 
 ---
 
@@ -471,3 +472,23 @@ existing exclusions.
 
 **Done when.** `PhraseFinderTest` covers the six sentences with the expected result, and the
 14 correct ones (*hold forth*, *in vain*, *all and sundry*, …) are still found.
+
+## B-68 · Draw pronunciation in a single font
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
+
+**Problem.** On the baseline tablet a transcription mixes two fonts: its system sans font
+(HarmonyOS) lacks `ˈ ˌ ɪ ɔ ʌ ʃ ʤ ʧ ɛ`, so Android takes them from another one. Every symbol is
+drawn correctly, but the letters do not quite match and the stress marks look small
+(*examination* [ɪgˌzæmɪˈneɪʃən]).
+
+**Proposal.** Draw transcriptions (`RunStyle.Transcription` in `DictionarySheet`) in the system
+serif font instead of the system sans: the tablet's Noto Serif has every symbol the dictionary
+uses, and `ː`. No extra app size. The bundled reading fonts are no option: PT Serif and
+Literata lack many of the symbols. If the PM does not like the result, bundle a phonetic font
+cut down to the symbols used (adds a licence and a credit).
+
+**Done when.** On the tablet, *pleasure, feather, thought, church, judge, aerial, nothing,
+examination* (together every special symbol) show their transcriptions in one font, and the PM
+approves before / after screenshots.
