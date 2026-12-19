@@ -145,6 +145,8 @@ fun ReaderScreen(
     // Top of the dictionary sheet in the window while it is shown (B-41).
     var sheetTop by remember { mutableStateOf<Float?>(null) }
     var barsVisible by rememberSaveable { mutableStateOf(false) }
+    // The page under the slider's thumb while it is dragged (B-30): shown, not yet the reading position.
+    var previewPage by remember { mutableStateOf<Int?>(null) }
     SystemBars(visible = barsVisible)
     // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
     var touches by remember { mutableIntStateOf(0) }
@@ -211,7 +213,8 @@ fun ReaderScreen(
             is ReaderState.Loading -> LoadingContent(s)
             is ReaderState.Error -> ErrorContent(onBack)
             is ReaderState.Ready -> PageContent(
-                state = s,
+                state = s.at(previewPage),
+                previewing = previewPage != null,
                 items = contents,
                 fontId = fontId,
                 onShowPage = viewModel::showPage,
@@ -257,7 +260,7 @@ fun ReaderScreen(
         val ready = state as? ReaderState.Ready
         if (barsVisible && ready != null) {
             Box(Modifier.align(Alignment.BottomCenter)) {
-                ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onGoToPage = viewModel::goToPage)
+                ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onPreview = { previewPage = it }, onGoToPage = viewModel::goToPage)
             }
         }
         val noteHref = openNote
@@ -359,6 +362,8 @@ private fun geometryFor(size: IntSize, density: androidx.compose.ui.unit.Density
 @Composable
 private fun PageContent(
     state: ReaderState.Ready,
+    /** The slider is being dragged: pages follow one another fast, each alone. */
+    previewing: Boolean,
     items: List<TocItem>,
     fontId: String,
     onShowPage: (Int) -> Unit,
@@ -452,8 +457,10 @@ private fun PageContent(
         ) {
             // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
             // only move the layers. The neighbours are laid out and drawn before a drag starts.
+            // While previewing there are no turns to prepare for: the shown page only.
             val center = slider.center
-            for (index in center - 1..center + 1) {
+            val reach = if (previewing) 0 else 1
+            for (index in center - reach..center + reach) {
                 val shown = state.pagination.pages.getOrNull(index) ?: continue
                 key(index) {
                     Canvas(

@@ -53,18 +53,27 @@ private val SliderOverlap = 14.dp
 /**
  * Shown with the top bar (B-15, B-46): the chapter and `X / N` over a slider for the whole book,
  * in the page's colours and the reading font; tapping the numbers opens "Go to page". While
- * dragging, the chapter and the numbers show the target; the page changes on release. Until the
+ * dragging, the chapter and the numbers are those of the page under the thumb, which
+ * [onPreview] gets to show (B-30; null: the drag is over); [onGoToPage] only on release. Until the
  * whole book is paginated (no page numbers yet) the slider is disabled.
  * [margin]: the page's side margin.
  */
 @Composable
-internal fun ReaderBottomBar(state: ReaderState.Ready, items: List<TocItem>, fontId: String, margin: Dp, prepared: () -> Float, onGoToPage: (Int) -> Unit) {
+internal fun ReaderBottomBar(
+    state: ReaderState.Ready,
+    items: List<TocItem>,
+    fontId: String,
+    margin: Dp,
+    prepared: () -> Float,
+    onPreview: (Int?) -> Unit,
+    onGoToPage: (Int) -> Unit,
+) {
     val colors = readerColors()
     val pageCount = state.pagination.pageCount
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var askPage by remember { mutableStateOf(false) }
     // While dragging: the page the slider points at; otherwise the current page.
-    val shownPage = dragFraction?.let { pageAtFraction(it, pageCount) } ?: state.pageIndex
+    val shown = state.at(dragFraction?.let { pageAtFraction(it, pageCount) })
 
     // A Material Surface already keeps touches from reaching the page below. Do not
     // consume events here: tap and drag detectors of the children cancel themselves when an
@@ -84,19 +93,26 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, items: List<TocItem>, fon
                     items = items,
                     enabled = state.complete && pageCount > 1,
                     dragged = dragFraction,
-                    onDrag = { dragFraction = it },
+                    onDrag = {
+                        dragFraction = it
+                        onPreview(pageAtFraction(it, pageCount))
+                    },
                     onRelease = {
                         dragFraction?.let { onGoToPage(pageAtFraction(it, pageCount)) }
                         dragFraction = null
+                        onPreview(null)
                     },
-                    onCancel = { dragFraction = null },
+                    onCancel = {
+                        dragFraction = null
+                        onPreview(null)
+                    },
                     onGoToPage = onGoToPage,
                     modifier = Modifier.padding(top = LabelHeight - SliderOverlap),
                 )
                 val style = TextStyle(fontFamily = rememberFontFamily(fontId), fontSize = 15.sp)
                 Row(Modifier.padding(start = SliderInset).height(LabelHeight), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        chapterLabel(items, state.chapterBlock(shownPage)) ?: state.title,
+                        chapterLabel(items, shown.chapterBlock()) ?: state.title,
                         style = style,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -104,7 +120,7 @@ internal fun ReaderBottomBar(state: ReaderState.Ready, items: List<TocItem>, fon
                     )
                     if (state.complete) {
                         Box(Modifier.fillMaxHeight().clickable { askPage = true }.padding(horizontal = SliderInset), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.page_of, shownPage + 1, pageCount), style = style, color = colors.muted)
+                            Text(stringResource(R.string.page_of, shown.pageIndex + 1, pageCount), style = style, color = colors.muted)
                         }
                     } else {
                         // Page numbers wait for the whole book; how far it has got (B-25).

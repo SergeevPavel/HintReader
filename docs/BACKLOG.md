@@ -23,7 +23,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
 | B-29 | Chapter hierarchy from titles in flat books | improvement | done (M8) | — |
-| B-30 | Show the page live while dragging the progress slider | improvement | planned (M8) | — |
+| B-30 | Show the page live while dragging the progress slider | improvement | done (M8) | — |
 | B-33 | Adjust screen brightness from the reader | feature | planned (M8) | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
@@ -184,7 +184,7 @@ and the other corpus books keep their flat lists.
 
 ## B-30 · Show the page live while dragging the progress slider
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
 - **Origin:** PM request, 2026-11-22
 
 **Problem.** While the reader drags the progress slider, only the chapter name and page number in the bottom bar follow the thumb; the page on the

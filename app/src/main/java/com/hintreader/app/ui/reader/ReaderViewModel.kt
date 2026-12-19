@@ -75,14 +75,18 @@ sealed interface ReaderState {
         val openedChapter: Int? = null,
     ) : ReaderState {
         /**
-         * The block whose chapter page [page] belongs to, for the footer, the bottom bar and the
+         * The block whose chapter the page belongs to, for the footer, the bottom bar and the
          * contents: a page belongs to the chapter whose title is on it (the last one; after a
          * jump from the contents, the one chosen), otherwise to the one it continues.
          */
-        fun chapterBlock(page: Int = pageIndex): Int {
-            val shown = pagination.pages[page]
-            return openedChapter?.takeIf { page == pageIndex && it in shown.start.blockIndex..shown.lastBlock } ?: shown.lastBlock
+        fun chapterBlock(): Int {
+            val shown = pagination.pages[pageIndex]
+            return openedChapter?.takeIf { it in shown.start.blockIndex..shown.lastBlock } ?: shown.lastBlock
         }
+
+        /** The book as it looks at [page] (dragging the slider); null or the current page: as it is. */
+        fun at(page: Int?): Ready =
+            if (page == null || page == pageIndex) this else copy(pageIndex = page.coerceIn(0, pagination.pageCount - 1), openedChapter = null)
     }
 }
 

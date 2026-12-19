@@ -105,12 +105,17 @@ internal fun ChapterSlider(
                     val handle = inset + restingPosition * track
                     val grab = if (abs(down.position.x - handle) <= HandleReach.toPx()) handle - down.position.x else 0f
                     val at = { x: Float -> ((x + grab - inset) / track).coerceIn(0f, 1f) }
-                    drag(at(down.position.x))
-                    val released = drag(down.id) {
-                        it.consume()
-                        drag(at(it.position.x))
+                    var released = false
+                    // Also when the bar is closed during a drag: the gesture's coroutine is cancelled.
+                    try {
+                        drag(at(down.position.x))
+                        released = drag(down.id) {
+                            it.consume()
+                            drag(at(it.position.x))
+                        }
+                    } finally {
+                        if (released) release() else cancel()
                     }
-                    if (released) release() else cancel()
                 }
             },
     ) {

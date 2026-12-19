@@ -129,7 +129,7 @@ the app after the run, wiping the library.
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
-| `ui.reader.ChapterSliderTest` | The progress slider: tap, drag, release, disabled, accessibility action |
+| `ui.reader.ChapterSliderTest` | The progress slider: tap, drag, release, cancelled drag, disabled, accessibility action |
 | `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |

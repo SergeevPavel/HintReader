@@ -28,11 +28,12 @@ class ChapterSliderTest {
     private var dragged by mutableStateOf<Float?>(null)
     private var released: Float? = null
     private var page = -1
+    private var barShown by mutableStateOf(true)
 
     private fun show(enabled: Boolean = true) {
         compose.setContent {
             HintReaderTheme {
-                ChapterSlider(
+                if (barShown) ChapterSlider(
                     pageIndex = 50, pageCount = 101, items = emptyList(), enabled = enabled, dragged = dragged,
                     onDrag = { dragged = it }, onRelease = { released = dragged; dragged = null }, onCancel = { dragged = null },
                     onGoToPage = { page = it }, modifier = Modifier.width(324.dp), // a track of 300 dp
@@ -62,6 +63,25 @@ class ChapterSliderTest {
         assertNull("the page changes on release only", released)
         slider.performTouchInput { moveBy(center.copy(x = 900.dp.toPx(), y = 0f)); up() }
         assertEquals(1f, released!!, 0f)
+    }
+
+    @Test
+    fun cancelledDragLeavesThePageAsItWas() {
+        show()
+        slider.performTouchInput { down(center); moveBy(center); cancel() }
+        assertNull(dragged)
+        assertNull(released)
+    }
+
+    @Test
+    fun closingTheBarDuringADragEndsIt() {
+        show()
+        slider.performTouchInput { down(center); moveBy(center / 2f) }
+        assertEquals(true, dragged != null)
+        barShown = false
+        compose.waitForIdle()
+        assertNull(dragged)
+        assertNull(released)
     }
 
     @Test

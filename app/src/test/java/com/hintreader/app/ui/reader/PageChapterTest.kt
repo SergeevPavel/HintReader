@@ -26,8 +26,7 @@ class PageChapterTest {
         openedChapter = opened,
     )
 
-    private fun ReaderState.Ready.chapter(page: Int = pageIndex) =
-        chapterLabel(tableOfContents(book.toc, pagination), chapterBlock(page))
+    private fun ReaderState.Ready.chapter() = chapterLabel(tableOfContents(book.toc, pagination), chapterBlock())
 
     @Test
     fun pageWithoutATitleContinuesItsChapter() {
@@ -48,7 +47,8 @@ class PageChapterTest {
     @Test
     fun chapterOpenedFromTheContentsNamesItsPageOnly() {
         assertEquals("Three", state(4, opened = 21).chapter())
-        assertEquals("another page, while dragging the slider", "Two", state(4, opened = 21).chapter(page = 2))
+        assertEquals("another page, while dragging the slider", "Two", state(4, opened = 21).at(2).chapter())
+        assertEquals("dragged back to where it was", "Three", state(4, opened = 21).at(4).chapter())
         assertEquals("not on the page any more", "Four", state(4, opened = 12).chapter())
     }
 }
