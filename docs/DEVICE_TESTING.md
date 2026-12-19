@@ -128,6 +128,7 @@ the app after the run, wiping the library.
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
+| `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
 | `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
@@ -149,7 +150,8 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   footnote), `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
-  `br_cover.fb2` (real PNG cover, long title, series).
+  `br_cover.fb2` (real PNG cover, long title, series), `br_nested.fb2` (a foreword, three
+  parts of eight chapters, notes).
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by

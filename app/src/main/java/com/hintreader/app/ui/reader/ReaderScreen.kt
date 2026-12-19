@@ -10,13 +10,11 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,13 +25,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,13 +35,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -72,7 +63,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,9 +94,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hintreader.app.R
 import com.hintreader.app.reader.layout.PageGeometry
 import com.hintreader.app.reader.layout.PageRenderer
-import com.hintreader.app.reader.layout.TocItem
-import com.hintreader.app.reader.layout.currentTocIndex
-import com.hintreader.app.reader.layout.tableOfContents
 import com.hintreader.app.reader.style.Role
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.chapterAt
@@ -117,7 +104,6 @@ import com.hintreader.app.settings.ThemeMode
 import com.hintreader.app.ui.settings.ReadingSettingsControls
 import com.hintreader.app.ui.settings.SettingsViewModel
 import com.hintreader.app.ui.settings.rememberFontFamily
-import com.hintreader.app.ui.theme.LocalDarkTheme
 import kotlinx.coroutines.launch
 
 /** Page layout constants (dp/sp); see [PageGeometry]. Side margins: [sideMargin]. */
@@ -130,7 +116,6 @@ private val FlingVelocity = 300.dp
 private val NoteTouchSlop = 20.dp
 /** A press this close beside a word still finds it (M3); less than a word gap at reading sizes. */
 private val WordTouchSlop = 4.dp
-private val TocPanelWidth = 400.dp
 
 /**
  * Full-screen reader: system bars hidden; swipe left/right turns pages (no animation);
@@ -171,6 +156,7 @@ fun ReaderScreen(
     var touches by remember { mutableIntStateOf(0) }
     KeepScreenOn(touches)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var tocOpenings by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
@@ -193,6 +179,7 @@ fun ReaderScreen(
         drawerContent = {
             TableOfContentsPanel(
                 state = (state as? ReaderState.Ready)?.takeIf { it.complete },
+                opening = tocOpenings,
                 onSelect = { page ->
                     viewModel.goToPage(page)
                     barsVisible = false
@@ -250,7 +237,10 @@ fun ReaderScreen(
                 title = stateTitle(state),
                 onBack = onBack,
                 tocEnabled = (state as? ReaderState.Ready)?.complete == true,
-                onToc = { scope.launch { drawerState.open() } },
+                onToc = {
+                    tocOpenings++
+                    scope.launch { drawerState.open() }
+                },
                 onSettings = {
                     barsVisible = false
                     settingsOpen = true
@@ -339,77 +329,6 @@ private fun ReadingSettingsSheet(
                 Text(stringResource(R.string.all_settings) + " ›")
             }
         }
-    }
-}
-
-/** Left panel with the top-level table of contents (T9). */
-@Composable
-private fun TableOfContentsPanel(state: ReaderState.Ready?, onSelect: (pageIndex: Int) -> Unit) {
-    ModalDrawerSheet(Modifier.fillMaxWidth(0.85f).widthIn(max = TocPanelWidth)) {
-        if (state != null) TableOfContentsList(state, onSelect)
-    }
-}
-
-@Composable
-private fun TableOfContentsList(state: ReaderState.Ready, onSelect: (pageIndex: Int) -> Unit) {
-    val items = remember(state.book, state.pagination) { tableOfContents(state.book.toc, state.pagination) }
-    val current = currentTocIndex(items, state.pagination.pages[state.pageIndex].start.blockIndex)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current - 3).coerceAtLeast(0))
-    Column {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)) {
-            Text(stringResource(R.string.toc_title), style = MaterialTheme.typography.titleLarge)
-            Text(
-                state.title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        HorizontalDivider()
-        if (items.isEmpty()) {
-            Text(
-                stringResource(R.string.toc_empty),
-                modifier = Modifier.padding(24.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 8.dp)) {
-                itemsIndexed(items) { index, item ->
-                    TocRow(item, selected = index == current, onClick = { onSelect(item.pageIndex) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TocRow(item: TocItem, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            item.title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            (item.pageIndex + 1).toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

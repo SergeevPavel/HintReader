@@ -14,7 +14,7 @@ IDs are never reused. **Next free ID: B-71.**
 
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
-| B-5 | Nested levels in the table of contents | feature | planned (M8) | — |
+| B-5 | Nested levels in the table of contents | feature | done (M8) | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
@@ -46,7 +46,7 @@ IDs are never reused. **Next free ID: B-71.**
 
 ## B-5 · Nested levels in the table of contents
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M8
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M8
 - **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
 
 **Problem.** The table of contents shows top-level chapters only; parts → chapters structures
