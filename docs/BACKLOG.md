@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-69.**
+IDs are never reused. **Next free ID: B-70.**
 
 ## Index
 
@@ -39,6 +39,7 @@ IDs are never reused. **Next free ID: B-69.**
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
 | B-68 | Draw pronunciation in a single font | improvement | open | — |
+| B-69 | Show long vowels with the proper length mark | improvement | open | — |
 
 ---
 
@@ -492,3 +493,19 @@ cut down to the symbols used (adds a licence and a credit).
 **Done when.** On the tablet, *pleasure, feather, thought, church, judge, aerial, nothing,
 examination* (together every special symbol) show their transcriptions in one font, and the PM
 approves before / after screenshots.
+
+## B-69 · Show long vowels with the proper length mark
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
+
+**Problem.** Mueller's transcriptions write a long vowel with an ordinary colon (*bird*
+[bə:d]) instead of the phonetic length mark `ː` ([bəːd]).
+
+**Proposal.** `MuellerFormatter` replaces `:` with `ː` inside transcriptions only, at lookup
+time; the dictionary file stays as it is. The sheet's font must have `ː`: the tablet's system
+sans font lacks it, its serif font has it, so this is best done after
+[B-68](#b-68--draw-pronunciation-in-a-single-font).
+
+**Done when.** `MuellerFormatterTest` covers a long vowel and a colon outside a transcription
+(unchanged); on the tablet *bird* shows [bəːd] and *thought* [θɔːt].
