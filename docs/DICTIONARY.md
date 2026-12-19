@@ -34,7 +34,8 @@ complete inflection data.
 ## Article model
 
 `ArticleText`: paragraphs (indent level) of styled runs (plain, marker, transcription, label).
-The file stores each source's raw markup; `MuellerFormatter` converts it at lookup time. A
+The file stores each source's raw markup; `MuellerFormatter` converts it at lookup time (in
+transcriptions also the colon after a long vowel into the length mark `ː`). A
 paragraph opening a homonym or numbered part of speech carries its part of speech (first label
 `_n.`, `_v.`, `_a.`, `_adv.`), the forms it lists ("2. _v. (led)") and whether its homonym is
 obsolete, archaic, poetic or dialect.

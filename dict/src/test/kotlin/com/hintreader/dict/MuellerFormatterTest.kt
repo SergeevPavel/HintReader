@@ -59,6 +59,12 @@ class MuellerFormatterTest {
     }
 
     @Test
+    fun longVowelsGetTheLengthMarkInTranscriptionsOnly() {
+        val text = MuellerFormatter.format("bird\n\n  [bə:d] _n. птица: a bird in the bush")
+        assertEquals("[bəːd] n. птица: a bird in the bush", text.paragraphs[0].runs.joinToString("") { it.text })
+    }
+
+    @Test
     fun underscoreInsideWordIsNotLabel() {
         val text = MuellerFormatter.format("x\n\n  [x] snake_case _n. слово")
         assertEquals(
