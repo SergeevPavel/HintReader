@@ -45,24 +45,37 @@ class ChapterSliderTest {
     private val slider get() = compose.onNodeWithTag(SLIDER_TAG)
 
     @Test
-    fun tapElsewhereMovesThePositionThere() {
+    fun tapChangesNothing() {
         show()
         slider.performTouchInput { down(center.copy(x = (12 + 75).dp.toPx())); up() }
-        assertEquals(0.25f, released!!, 0.005f)
+        assertNull(released)
+        assertNull(dragged)
     }
 
     @Test
-    fun positionIsPickedUpWhereItIs() {
+    fun dragAnywhereMovesThePositionByAsMuchAsTheFinger() {
         show()
-        // 10 dp beside the position: it does not jump to the finger, and moves by as much.
+        // The position is in the middle, the finger starts far to the left of it.
         slider.performTouchInput {
-            down(center.copy(x = center.x + 10.dp.toPx()))
+            down(center.copy(x = 40.dp.toPx()))
             moveBy(center.copy(x = 60.dp.toPx(), y = 0f))
         }
         assertEquals(0.7f, dragged!!, 0.005f)
         assertNull("the page changes on release only", released)
-        slider.performTouchInput { moveBy(center.copy(x = 900.dp.toPx(), y = 0f)); up() }
-        assertEquals(1f, released!!, 0f)
+        slider.performTouchInput { up() }
+        assertEquals(0.7f, released!!, 0.005f)
+    }
+
+    @Test
+    fun turningBackPastTheEndMovesAtOnce() {
+        show()
+        slider.performTouchInput {
+            down(center)
+            moveBy(center.copy(x = 900.dp.toPx(), y = 0f))
+            moveBy(center.copy(x = (-30).dp.toPx(), y = 0f))
+            up()
+        }
+        assertEquals(0.9f, released!!, 0.005f)
     }
 
     @Test

@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.hintreader.app.R
 import com.hintreader.app.reader.layout.TocItem
 import com.hintreader.app.reader.layout.sliderMarks
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal const val SLIDER_TAG = "chapter-slider"
@@ -42,14 +41,14 @@ internal val SliderInset = 12.dp
 private val TouchHeight = 48.dp
 private val TrackHeight = 3.dp
 private val MarkHeight = 8.dp
-/** A touch this close to the position picks it up where it is; elsewhere the position jumps there. */
-private val GrabReach = 24.dp
 private const val CHAPTER_ALPHA = 0.55f
 
 /**
  * The progress slider (B-46): one line over the whole book, the read portion in the accent
  * colour, with a divider where each chapter starts (thicker for parts, see [sliderMarks]). Where
- * the accent colour ends is the position; a marker there would cover the dividers. [dragged] is
+ * the accent colour ends is the position; a marker there would cover the dividers. A drag may start
+ * anywhere on the slider and moves the position by as much as the finger moves; a tap changes
+ * nothing. [dragged] is
  * the position (0..1) while the reader moves it, null otherwise. Not [enabled] (the pages are not
  * known yet): the bare line.
  */
@@ -96,21 +95,21 @@ internal fun ChapterSlider(
             }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
-                val inset = SliderInset.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    val track = size.width - 2 * inset
-                    val current = inset + restingPosition * track
-                    val grab = if (abs(down.position.x - current) <= GrabReach.toPx()) current - down.position.x else 0f
-                    val at = { x: Float -> ((x + grab - inset) / track).coerceIn(0f, 1f) }
+                    val track = size.width - 2 * SliderInset.toPx()
+                    var at = restingPosition
+                    var x = down.position.x
                     var released = false
                     // Also when the bar is closed during a drag: the gesture's coroutine is cancelled.
                     try {
-                        drag(at(down.position.x))
                         released = drag(down.id) {
                             it.consume()
-                            drag(at(it.position.x))
+                            // Step by step: past an end, turning back moves the position at once.
+                            at = (at + (it.position.x - x) / track).coerceIn(0f, 1f)
+                            x = it.position.x
+                            drag(at)
                         }
                     } finally {
                         if (released) release() else cancel()

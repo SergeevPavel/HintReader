@@ -8,7 +8,7 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Android 13 phone emulator
 | Check | Result |
 |---|---|
 | JVM tests: `:fb2`, `:dict` (incl. the bundled dictionary: no article text lost), `:ai`, `:app` | ✅ 278/278 |
-| Device tests (`scripts/device.sh instrumented`) on the tablet | ✅ 208/208 |
+| Device tests (`scripts/device.sh instrumented`) on the tablet | ✅ 209/209 |
 | Reader tests (slider, brightness, contents, dictionary sheet, reading position) on the phone emulator | ✅ 28/28 |
 | Lint | ✅ |
 | T1, T2, T9 on the tablet: nested book, *War and Peace* 4 (three levels), *Treasure Island*, *Alice* (flat): open and close parts, jump, reopen at the chapter; the chapter whose title is on the page in the footer, bottom bar and contents | ✅ |
@@ -35,6 +35,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F2 | On a phone, the book's name was cut short to keep it centred | C | Fixed: a long name uses the free room |
 | F3 | The top bar covered the first lines of the page, where the chapter's name usually is | PM | Fixed: B-72 (T10) |
 | F4 | The slider's position marker covered the chapter marks | PM | Fixed: no marker |
+| F5 | A touch on the slider jumped to that point | PM | Fixed: a touch starts a drag relative to the finger |
 
 ## PM checklist
 
