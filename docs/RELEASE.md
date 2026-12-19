@@ -139,6 +139,29 @@ not published.
    the next patch version.
 8. **Tell the PM** what the release contains and that it is installed.
 
+## Google Play
+
+Play gets the same version as an app bundle, built from the release tag and signed with the
+release key (Play's upload key):
+
+```
+./gradlew :app:bundleRelease   # app/build/outputs/bundle/release/app-release.aab
+```
+
+- The PM uploads it in Play Console (the track → "Create release") with short release notes
+  (500 characters at most per language).
+- Play must deliver the app signed with **our** release key (App signing → app signing key
+  certificate = the SHA-256 in [Signing](#signing)), so that GitHub and Play installs update
+  each other and keep the library. Play allows changing that key only until the first open
+  testing or production release.
+- Production access needs a closed test with at least 12 testers opted in for 14 days in a
+  row; internal testing does not count.
+- Store texts, images and the answers to Play's forms: [store/LISTING.md](store/LISTING.md);
+  privacy policy: [PRIVACY.md](PRIVACY.md). Update them when a release changes what they say,
+  above all what the app sends over the network.
+
+## If a release misbehaves
+
 If the release misbehaves, fix it in a patch release; do not roll back by uninstalling
 (downgrades are refused, and uninstalling deletes the library).
 

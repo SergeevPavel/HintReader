@@ -38,7 +38,8 @@ Product references and similar apps are not named in the repo; Claude keeps them
 - One place per fact; other docs link to it. Owners: technical decisions and pitfalls →
   ARCHITECTURE (the dictionary's → DICTIONARY); device, test loop, test data → DEVICE_TESTING;
   emulators, README screenshots → EMULATOR; the two apps, versions, signing,
-  releases → RELEASE; licences and credits of bundled components → THIRD_PARTY_NOTICES; scope,
+  releases → RELEASE; store page, Play forms → store/LISTING; data the app
+  handles → PRIVACY; licences and credits of bundled components → THIRD_PARTY_NOTICES; scope,
   product decisions, task history → milestone docs.
 
 ## Workflow
