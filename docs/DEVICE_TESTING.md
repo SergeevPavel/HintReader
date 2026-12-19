@@ -152,7 +152,8 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   footnote), `br_test_cp1251.fb2` (Cyrillic,
   windows-1251), `br_broken.fb2` (not XML), `br_constructs.fb2.zip` (zipped
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
-  `br_cover.fb2` (real PNG cover, long title, series), `br_nested.fb2` (a foreword, three
+  `br_cover.fb2` (real PNG cover, long title, series), `br_pronunciation.fb2` (one word per
+  line to look up: together every phonetic symbol), `br_nested.fb2` (a foreword, three
   parts of eight chapters, notes).
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.

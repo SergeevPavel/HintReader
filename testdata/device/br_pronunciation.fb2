@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+<description><title-info><genre>reference</genre><author><first-name>Test</first-name><last-name>Author</last-name></author><book-title>Pronunciation test</book-title><lang>en</lang></title-info></description>
+<body><section>
+<!-- One word per line, to press and look up: together every phonetic symbol of the dictionary. -->
+<p>pleasure</p>
+<p>feather</p>
+<p>thought</p>
+<p>church</p>
+<p>judge</p>
+<p>aerial</p>
+<p>nothing</p>
+<p>examination</p>
+<p>bird</p>
+</section></body>
+</FictionBook>

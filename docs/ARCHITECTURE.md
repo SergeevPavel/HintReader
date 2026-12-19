@@ -204,7 +204,8 @@ a turn. Per-page layers: 3.8 % janky frames vs 18 % when redrawing both pages pe
   out of the block's text (`Sentences.around`, `lookupContext`). The dictionary is opened in the background when the
   app starts.
 - **Sheet:** `DictionarySheet` (a modal bottom sheet like the footnote sheet, reading font,
-  transcriptions in the system font for IPA) renders `LookupResult`/`ArticleText` only, and
+  transcriptions in the system serif: the bundled fonts and some devices' system sans lack
+  phonetic symbols, and Android then mixes two fonts) renders `LookupResult`/`ArticleText` only, and
   "No translation found" when there is no entry. Back always closes it. Debuggable builds add
   "Lookup details" (the forms tried and the sentence).
 - **History:** a lookup whose sheet stays open 1.5 s (`SAVE_AFTER_MS`) is saved as a
