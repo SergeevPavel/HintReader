@@ -47,4 +47,4 @@ By: C = found by Claude, PM = reported by the PM.
 3. In a dark room: the dark theme's green progress bar; brightness by dragging along the left side (does it
    ever start by accident?) and in ⚙.
 4. Press *bird* or *thought* in a book: pronunciation.
-5. Approve M8, or name what must be fixed.
+5. Approve M8, or name what must be fixed. — **Approved by the PM, 2026-12-19.**

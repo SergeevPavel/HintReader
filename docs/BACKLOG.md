@@ -14,7 +14,6 @@ IDs are never reused. **Next free ID: B-73.**
 
 | ID | Title | Type | Status | Priority |
 |---|---|---|---|---|
-| B-5 | Nested levels in the table of contents | feature | done (M8) | — |
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
@@ -22,13 +21,9 @@ IDs are never reused. **Next free ID: B-73.**
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
-| B-29 | Chapter hierarchy from titles in flat books | improvement | done (M8) | — |
-| B-30 | Show the page live while dragging the progress slider | improvement | done (M8) | — |
-| B-33 | Adjust screen brightness from the reader | feature | done (M8) | — |
 | B-38 | Wiktionary translations for words Mueller lacks | improvement | open | — |
 | B-43 | Hear how a word is pronounced | feature | open | — |
 | B-45 | Show how common a looked-up word is | feature | open | — |
-| B-46 | Give the reader a look of its own | improvement | done (M8) | — |
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-60 | Publish releases from GitHub Actions with build provenance | improvement | planned (M6) | — |
@@ -38,29 +33,9 @@ IDs are never reused. **Next free ID: B-73.**
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | proposed | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | proposed | — |
-| B-68 | Draw pronunciation in a single font | improvement | done (M8) | — |
-| B-69 | Show long vowels with the proper length mark | improvement | done (M8) | — |
 | B-70 | Interface in Russian | feature | open | — |
-| B-71 | Name the chapter whose title is on the page | improvement | done (M8) | — |
-| B-72 | Keep the whole page visible while the bars are shown | improvement | done (M8) | — |
 
 ---
-
-## B-5 · Nested levels in the table of contents
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M8
-- **Origin:** M1 T9 PM decision (top level only in M1), 2026-11-21
-
-**Problem.** The table of contents shows top-level chapters only; parts → chapters structures
-lose the chapter level.
-
-**Proposal.** Show nested levels indented (possibly collapsible).
-
-**Note.** None of the corpus books is nested (War and Peace, Chekhov: every entry on one
-level), so this changes nothing visible for them. See also B-29.
-
-**Done when.** A book with parts and chapters shows both levels with page numbers; jumps work
-at every level.
 
 ## B-6 · "Back to page N" after a table-of-contents jump
 
@@ -166,61 +141,6 @@ is used for the book text like the bundled ones. On Android 8–9 the list is no
 **Done when.** On the tablet, the font list shows the device's Latin/Cyrillic families; choosing
 one re-flows the page in it and the choice survives an app restart.
 
-## B-29 · Chapter hierarchy from titles in flat books
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** Claude, M2 T8 analysis (agreed by the PM), 2026-11-21
-
-**Problem.** Many real FB2 files have no nesting: in War and Peace (az.lib.ru) "ТОМ ПЕРВЫЙ",
-"ЧАСТЬ ПЕРВАЯ." and the chapters "I.", "II." are sibling sections, so the table of contents is
-one long list (143 entries in vol. 4) and nested levels (B-5) cannot help.
-
-**Proposal.** Infer levels from title patterns among sibling sections: volume (ТОМ / Книга /
-Volume), part (ЧАСТЬ / Part), chapter (Глава / Chapter / Roman or Arabic numerals), and show
-the TOC with those levels (as B-5 would). Only when the pattern is consistent; front matter
-stays at the top level. Proven on the corpus (no false hierarchy in books without such titles).
-
-**Done when.** War and Peace vol. 4 shows Том → Часть → chapters with page numbers; Chekhov
-and the other corpus books keep their flat lists.
-
-## B-30 · Show the page live while dragging the progress slider
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** PM request, 2026-11-22
-
-**Problem.** While the reader drags the progress slider, only the chapter name and page number in the bottom bar follow the thumb; the page on the
-screen stays where it was and jumps only when the finger is lifted
-(`ReaderBottomBar.kt`: `onGoToPage` is called in `onValueChangeFinished`). The reader cannot
-see the text they are about to land on, so finding a place takes several drag-release tries.
-
-**Proposal.** Render the page under the thumb while dragging (a preview of the target page,
-throttled so a fast drag on a long book stays smooth); commit the position and save it only
-on release, as now. Dragging back to the start page before release leaves the position
-unchanged. Replaces the current jump on release.
-
-**Done when.** On War and Peace vol. 4 on the tablet, dragging the slider slowly changes the
-page text continuously with no visible lag or jank; after release the page and saved
-position match the number shown; a drag that ends on the original page does not move it.
-
-## B-33 · Adjust screen brightness from the reader
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M8
-- **Origin:** PM request, 2026-11-22
-
-**Problem.** To change the screen brightness while reading (e.g. moving from daylight to a dark
-room), the reader has to leave the book and use the system controls. A reader app should offer
-quick access to brightness without leaving the page.
-
-**Proposal.** An app-level brightness setting that overrides the system brightness for the
-reader window only (`WindowManager.LayoutParams.screenBrightness`), with "system" as the
-default. Quick access from the reader (e.g. a brightness slider in the reader menu, or a
-vertical drag along a page edge); the value is remembered. Details (gesture, placement, whether
-it applies outside the reader) go to the design proposal when the item is planned.
-
-**Done when.** On the tablet, the reader changes brightness from inside a book without opening
-the system controls; the chosen level survives closing and reopening the book; "system" restores
-the device brightness; the system brightness setting itself is not changed.
-
 ## B-38 · Wiktionary translations for words Mueller lacks
 
 - **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
@@ -273,28 +193,6 @@ and is a later step; the plain word frequency comes first. Pairs with the lookup
 **Done when.** On the tablet, a press on a common word (*house*) and a rare one (*parsimonious*)
 shows clearly different frequency marks in the dictionary sheet; a word missing from the list
 shows no mark.
-
-## B-46 · Give the reader a look of its own
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** PM request, 2026-11-28
-
-**Problem.** The reading screen is built from stock Material components and looks generic: the
-go-to-page slider is the default Material slider, and the stripe with the book name looks odd
-on the page. The app has no recognisable look of its own.
-
-**Proposal.** Design a visual language for the reading experience (reader chrome: top stripe
-with the book name, footer, go-to-page slider, reading settings sheet, dictionary sheet) with
-custom components that suit a book page rather than an app form. Keep Material where it fits:
-settings and other utility screens stay standard. Start with a design proposal (mockups of the
-reader chrome in light and dark) for the PM before implementing; B-30 (live page while
-dragging the slider) can be designed together with the new slider.
-
-The new slider shows how the book is divided into chapters (PM, 2026-12-19).
-
-**Done when.** The PM approves the mockups, and on the tablet the reader chrome (book-name
-stripe, footer, go-to-page slider) matches them in light and dark themes; the slider marks
-where chapters start; the settings screen still uses standard Material components.
 
 ## B-49 · Easier-to-read dictionary articles
 
@@ -479,42 +377,6 @@ existing exclusions.
 **Done when.** `PhraseFinderTest` covers the six sentences with the expected result, and the
 14 correct ones (*hold forth*, *in vain*, *all and sundry*, …) are still found.
 
-## B-68 · Draw pronunciation in a single font
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
-
-**Problem.** On the baseline tablet a transcription mixes two fonts: its system sans font
-(HarmonyOS) lacks `ˈ ˌ ɪ ɔ ʌ ʃ ʤ ʧ ɛ`, so Android takes them from another one. Every symbol is
-drawn correctly, but the letters do not quite match and the stress marks look small
-(*examination* [ɪgˌzæmɪˈneɪʃən]).
-
-**Proposal.** Draw transcriptions (`RunStyle.Transcription` in `DictionarySheet`) in the system
-serif font instead of the system sans: the tablet's Noto Serif has every symbol the dictionary
-uses, and `ː`. No extra app size. The bundled reading fonts are no option: PT Serif and
-Literata lack many of the symbols. If the PM does not like the result, bundle a phonetic font
-cut down to the symbols used (adds a licence and a credit).
-
-**Done when.** On the tablet, *pleasure, feather, thought, church, judge, aerial, nothing,
-examination* (together every special symbol) show their transcriptions in one font, and the PM
-approves before / after screenshots.
-
-## B-69 · Show long vowels with the proper length mark
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** Claude, pronunciation check asked for by the PM, 2026-12-19 (agreed by the PM, 2026-12-19)
-
-**Problem.** Mueller's transcriptions write a long vowel with an ordinary colon (*bird*
-[bə:d]) instead of the phonetic length mark `ː` ([bəːd]).
-
-**Proposal.** `MuellerFormatter` replaces `:` with `ː` inside transcriptions only, at lookup
-time; the dictionary file stays as it is. The sheet's font must have `ː`: the tablet's system
-sans font lacks it, its serif font has it, so this is best done after
-[B-68](#b-68--draw-pronunciation-in-a-single-font).
-
-**Done when.** `MuellerFormatterTest` covers a long vowel and a colon outside a transcription
-(unchanged); on the tablet *bird* shows [bəːd] and *thought* [θɔːt].
-
 ## B-70 · Interface in Russian
 
 - **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
@@ -535,37 +397,3 @@ planning. Names of the app, fonts and licences stay as they are.
 **Done when.** On the tablet set to Russian, every screen, dialog and error message is in
 Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
 nothing changes. A check fails the build when a string has no Russian translation.
-
-## B-71 · Name the chapter whose title is on the page
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** Claude, during M8 T1, 2026-12-19 (agreed by the PM, 2026-12-19)
-
-**Problem.** A page belongs to the chapter of its first line. Chapters inside a part do not
-start on a new page, so after a jump to a chapter whose title is partway down the page, the
-footer, the bottom bar and the contents still name the previous one: in `br_nested.fb2`, a tap
-on "Two, chapter 4" shows page 19 with "Two, chapter 3" in the footer.
-
-**Proposal.** A page counts as the chapter whose title is on it; with several titles on one
-page, the last one, or after a jump from the contents the one that was tapped. One shared rule
-for the footer, the bottom bar and the contents (now `chapterAt` and `currentTocIndex`, both
-given the page's first block). This revisits the M1 rule (the chapter of the page's first line).
-
-**Done when.** On the tablet, a tap on "Two, chapter 4" in `br_nested.fb2` shows that name in
-the footer and the bottom bar, and the contents reopen with it marked; unit tests cover a page
-with no title, one title and several.
-
-## B-72 · Keep the whole page visible while the bars are shown
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
-- **Origin:** PM feedback on M8 T3, 2026-12-19
-
-**Problem.** A tap in the middle of the page shows the bars over it: the top bar covers the
-first lines, where the chapter's name usually is, and the bottom bar the last ones.
-
-**Proposal.** While the bars are shown, draw the whole page smaller between them, with a short
-animation; the book is not paginated anew and the page keeps its lines.
-
-**Done when.** On the tablet and a phone, the first and last lines of a page are visible with
-the bars shown; closing them brings back the same page; page turns, presses on words and the
-slider work on the smaller page; the PM likes how it feels.
