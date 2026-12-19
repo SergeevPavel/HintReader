@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-71.**
+IDs are never reused. **Next free ID: B-72.**
 
 ## Index
 
@@ -41,6 +41,7 @@ IDs are never reused. **Next free ID: B-71.**
 | B-68 | Draw pronunciation in a single font | improvement | planned (M8) | — |
 | B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
 | B-70 | Interface in Russian | feature | open | — |
+| B-71 | Name the chapter whose title is on the page | improvement | open | — |
 
 ---
 
@@ -533,3 +534,22 @@ planning. Names of the app, fonts and licences stay as they are.
 **Done when.** On the tablet set to Russian, every screen, dialog and error message is in
 Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
 nothing changes. A check fails the build when a string has no Russian translation.
+
+## B-71 · Name the chapter whose title is on the page
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M8 T1, 2026-12-19 (agreed by the PM, 2026-12-19)
+
+**Problem.** A page belongs to the chapter of its first line. Chapters inside a part do not
+start on a new page, so after a jump to a chapter whose title is partway down the page, the
+footer, the bottom bar and the contents still name the previous one: in `br_nested.fb2`, a tap
+on "Two, chapter 4" shows page 19 with "Two, chapter 3" in the footer.
+
+**Proposal.** A page counts as the chapter whose title is on it; with several titles on one
+page, the last one, or after a jump from the contents the one that was tapped. One shared rule
+for the footer, the bottom bar and the contents (now `chapterAt` and `currentTocIndex`, both
+given the page's first block). This revisits the M1 rule (the chapter of the page's first line).
+
+**Done when.** On the tablet, a tap on "Two, chapter 4" in `br_nested.fb2` shows that name in
+the footer and the bottom bar, and the contents reopen with it marked; unit tests cover a page
+with no title, one title and several.
