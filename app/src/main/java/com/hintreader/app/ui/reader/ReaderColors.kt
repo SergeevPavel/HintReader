@@ -7,7 +7,7 @@ import com.hintreader.app.ui.theme.LocalDarkTheme
 /**
  * Reading colours, chosen by the PM: the page from candidates on the tablet, dim grey on dark
  * grey (5.9:1) and sepia (8.4:1), softer than plain dark/light themes for long reading; the bars
- * from mockups, in the page's colours with amber as the only accent.
+ * from mockups, in the page's colours with a muted green as the only accent.
  */
 internal data class ReaderColors(
     val background: Color,
@@ -30,8 +30,8 @@ private val Light = ReaderColors(
     highlight = Color(0x80E8B04A),
     muted = Color(0xFF6B5D4C),
     hairline = Color(0xFFD3C3A6),
-    accent = Color(0xFFA86A12),
-    track = Color(0xFFBBA98A),
+    accent = Color(0xFF75794F),
+    track = Color(0xFFD5C9AA),
 )
 
 /** The accent is dimmer than the text, so the slider does not draw the eye in a dark room. */
@@ -41,8 +41,8 @@ private val Dark = ReaderColors(
     highlight = Color(0x66C8902E),
     muted = Color(0xFF949494),
     hairline = Color(0xFF3D3D3D),
-    accent = Color(0xFF8F6F3A),
-    track = Color(0xFF5C5C5C),
+    accent = Color(0xFF777C5C),
+    track = Color(0xFF444444),
 )
 
 @Composable

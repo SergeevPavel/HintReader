@@ -167,7 +167,7 @@ Souls), hence forward pages first.
 - The page area keeps out of the display cutout (`WindowInsets.displayCutout`).
 - Reading colours, chosen by the PM on the tablet, follow the app theme (`LocalDarkTheme`):
   `#9E9E9E` on `#232323` (dark, 5.9:1), `#4A3F33` on `#F2E7D3` (light sepia, 8.4:1).
-  The bars add amber as the only accent, in the dark theme dimmer than the text (`ReaderColors`).
+  The bars add a muted green as the only accent, in the dark theme dimmer than the text (`ReaderColors`).
 - System bars hidden. The reader's bars never change the page's geometry (no re-pagination on
   toggle): while they are shown, the whole page is drawn smaller between them (`PageFit`, a
   scaled layer, animated), so neither its first nor its last line is covered. Touches are mapped

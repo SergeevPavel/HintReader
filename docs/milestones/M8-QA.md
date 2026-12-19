@@ -37,13 +37,14 @@ By: C = found by Claude, PM = reported by the PM.
 | F4 | The slider's position marker covered the chapter marks | PM | Fixed: no marker |
 | F5 | A touch on the slider jumped to that point | PM | Fixed: a touch starts a drag relative to the finger |
 | F6 | The chapter and the page number looked different in the bottom bar and under the page | PM | Fixed: one style, the footer's |
+| F7 | The progress bar's amber looked unpleasant | PM | Fixed: sage, with a fainter unread part |
 
 ## PM checklist
 
 1. HintReader 0.8.0 on the tablet: your library, the book you are reading and your settings are
    as before.
 2. Contents of a book with parts; the slider: marks, dragging with the live page.
-3. In a dark room: the dark theme's amber; brightness by dragging along the left side (does it
+3. In a dark room: the dark theme's green progress bar; brightness by dragging along the left side (does it
    ever start by accident?) and in ⚙.
 4. Press *bird* or *thought* in a book: pronunciation.
 5. Approve M8, or name what must be fixed.
