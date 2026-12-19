@@ -1,5 +1,8 @@
 package com.hintreader.app.ui.reader
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.text.TextStyle
@@ -105,6 +108,9 @@ import kotlinx.coroutines.launch
 /** Page layout constants (dp/sp); see [PageGeometry]. Side margins: [sideMargin]. */
 private val TopMargin = 32.dp
 private val FooterHeight = 40.dp
+/** Between the last line and the bottom bar while the page is shown between the bars. */
+private val FitGap = 8.dp
+private const val FIT_MILLIS = 220
 /** A release faster than this turns the page even after a short drag (B-10). */
 private val FlingVelocity = 300.dp
 
@@ -150,6 +156,14 @@ fun ReaderScreen(
     // The page under the slider's thumb while it is dragged (B-30): shown, not yet the reading position.
     var previewPage by remember { mutableStateOf<Int?>(null) }
     SystemBars(visible = barsVisible)
+    // While the bars are shown the whole page is drawn between them, smaller (B-72).
+    var topBarHeight by remember { mutableIntStateOf(0) }
+    var bottomBarHeight by remember { mutableIntStateOf(0) }
+    val fitProgress = animateFloatAsState(
+        if (barsVisible && topBarHeight > 0 && bottomBarHeight > 0) 1f else 0f,
+        tween(FIT_MILLIS),
+        label = "page fit",
+    )
     // The screen stays on while reading, until 10 minutes without a touch (T16, B-21).
     var touches by remember { mutableIntStateOf(0) }
     KeepScreenOn(touches)
@@ -242,6 +256,20 @@ fun ReaderScreen(
                 pressed = pressed,
                 pressedPhrase = lookupWords,
                 prepared = prepared,
+                // Read while drawing and on touches only: the animation does not recompose the page.
+                fit = {
+                    val area = pageArea
+                    val height = windowHeight
+                    if (area == null || height == null) PageFit.Full else with(density) {
+                        pageFit(
+                            width = area.width.toFloat(),
+                            height = area.height - FooterHeight.toPx(),
+                            top = (topBarHeight - cutoutTop).toFloat(),
+                            bottom = height - bottomBarHeight - cutoutTop - FitGap.toPx(),
+                            progress = fitProgress.value,
+                        )
+                    }
+                },
                 // The pressed word's line stays visible above the dictionary sheet (B-41).
                 shift = {
                     val top = sheetTop
@@ -259,25 +287,27 @@ fun ReaderScreen(
         }
         }
         if (barsVisible || state is ReaderState.Error) {
-            ReaderTopBar(
-                title = stateTitle(state),
-                fontId = fontId,
-                margin = margin,
-                onBack = onBack,
-                tocEnabled = (state as? ReaderState.Ready)?.complete == true,
-                onToc = {
-                    tocOpenings++
-                    scope.launch { drawerState.open() }
-                },
-                onSettings = {
-                    barsVisible = false
-                    settingsOpen = true
-                },
-            )
+            Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
+                ReaderTopBar(
+                    title = stateTitle(state),
+                    fontId = fontId,
+                    margin = margin,
+                    onBack = onBack,
+                    tocEnabled = (state as? ReaderState.Ready)?.complete == true,
+                    onToc = {
+                        tocOpenings++
+                        scope.launch { drawerState.open() }
+                    },
+                    onSettings = {
+                        barsVisible = false
+                        settingsOpen = true
+                    },
+                )
+            }
         }
         val ready = state as? ReaderState.Ready
         if (barsVisible && ready != null) {
-            Box(Modifier.align(Alignment.BottomCenter)) {
+            Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeight = it.height }) {
                 ReaderBottomBar(ready, contents, fontId, margin, prepared = prepared, onPreview = { previewPage = it }, onGoToPage = viewModel::goToPage)
             }
         }
@@ -397,6 +427,8 @@ private fun PageContent(
     /** The other words of the expression the pressed word is part of (block offsets, same block). */
     pressedPhrase: List<IntRange>,
     prepared: () -> Float,
+    /** Size and place of the page: smaller while the bars are shown. */
+    fit: () -> PageFit,
     shift: () -> Float,
     onWord: (PressedWord) -> Unit,
     /** Width of the page area, px (the column and its margins). */
@@ -420,6 +452,7 @@ private fun PageContent(
     // The tap handler is created once: it reads the current page and renderer through these.
     val currentPage by rememberUpdatedState(page)
     val currentRenderer by rememberUpdatedState(renderer)
+    val currentFit by rememberUpdatedState(fit)
     val noteSlop = with(density) { NoteTouchSlop.toPx() }
     val wordSlop = with(density) { WordTouchSlop.toPx() }
     val highlight = readerColors().highlight
@@ -461,16 +494,20 @@ private fun PageContent(
                     detectTapGestures(
                         onLongPress = { offset ->
                             // Press and hold a word: its translation (M3). Not on a note mark.
-                            val x = offset.x - left
-                            val y = offset.y - top
-                            if (currentRenderer.noteAt(currentPage, x, y, noteSlop) != null) return@detectTapGestures
-                            val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop) ?: return@detectTapGestures
+                            val drawn = currentFit()
+                            val point = drawn.toPage(offset)
+                            val x = point.x - left
+                            val y = point.y - top
+                            if (currentRenderer.noteAt(currentPage, x, y, noteSlop / drawn.scale) != null) return@detectTapGestures
+                            val hit = currentRenderer.wordAt(currentPage, x, y, wordSlop / drawn.scale) ?: return@detectTapGestures
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             val lineBottom = top + (currentRenderer.wordRects(currentPage, hit).maxOfOrNull { it.bottom } ?: y)
-                            pressWord(PressedWord(currentPageIndex, hit, lineBottom))
+                            pressWord(PressedWord(currentPageIndex, hit, drawn.toScreenY(lineBottom)))
                         },
                     ) { offset ->
-                        val note = currentRenderer.noteAt(currentPage, offset.x - left, offset.y - top, noteSlop)
+                        val drawn = currentFit()
+                        val point = drawn.toPage(offset)
+                        val note = currentRenderer.noteAt(currentPage, point.x - left, point.y - top, noteSlop / drawn.scale)
                         when {
                             note != null -> openNote(note)
                             offset.x > size.width / 3f && offset.x < size.width * 2f / 3f -> toggle()
@@ -478,49 +515,62 @@ private fun PageContent(
                     }
                 },
         ) {
-            // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
-            // only move the layers. The neighbours are laid out and drawn before a drag starts.
-            // While previewing there are no turns to prepare for: the shown page only.
-            val center = slider.center
-            val reach = if (previewing) 0 else 1
-            for (index in center - reach..center + reach) {
-                val shown = state.pagination.pages.getOrNull(index) ?: continue
-                key(index) {
-                    Canvas(
-                        Modifier
-                            .fillMaxSize()
-                            // Not graphicsLayer { size.width }: the layer's size is 0 on its first
-                            // run, which put a new neighbour over the shown page for a frame
-                            // (blinks; "jumps back" when turning back). The measured width is
-                            // known when the page is placed.
-                            .layout { measurable, constraints ->
-                                val placeable = measurable.measure(constraints)
-                                layout(placeable.width, placeable.height) {
-                                    placeable.placeWithLayer(0, 0) {
-                                        translationX = (index - slider.scroll) * placeable.width
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val drawn = fit()
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = drawn.scale
+                    scaleY = drawn.scale
+                    translationX = drawn.left
+                    translationY = drawn.top
+                },
+            ) {
+                // Each page in its own graphics layer (B-10): pages are drawn once; animation frames
+                // only move the layers. The neighbours are laid out and drawn before a drag starts.
+                // While previewing there are no turns to prepare for: the shown page only.
+                val center = slider.center
+                val reach = if (previewing) 0 else 1
+                for (index in center - reach..center + reach) {
+                    val shown = state.pagination.pages.getOrNull(index) ?: continue
+                    key(index) {
+                        Canvas(
+                            Modifier
+                                .fillMaxSize()
+                                // Not graphicsLayer { size.width }: the layer's size is 0 on its first
+                                // run, which put a new neighbour over the shown page for a frame
+                                // (blinks; "jumps back" when turning back). The measured width is
+                                // known when the page is placed.
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.placeWithLayer(0, 0) {
+                                            // A screen's width apart also when drawn smaller: the neighbours stay
+                                            // out of sight, and a drag moves the page with the finger.
+                                            translationX = (index - slider.scroll) * placeable.width / fit().scale
+                                        }
                                     }
-                                }
-                            },
-                    ) {
-                        drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                                },
+                        ) {
+                            drawIntoCanvas { canvas -> canvas.nativeCanvas.withTranslation(left, top) { renderer.draw(this, shown) } }
+                        }
                     }
                 }
-            }
-            // The pressed word, over the shown page (no page turn is possible under the sheet).
-            if (pressed != null && pressed.pageIndex == state.pageIndex) {
-                val rects = remember(pressed, pressedPhrase, renderer, page) {
-                    renderer.wordRects(page, pressed.hit) +
-                        pressedPhrase.filter { pressed.hit.start !in it }.flatMap { renderer.wordRects(page, pressed.hit.copy(start = it.first, end = it.last + 1)) }
-                }
-                val pad = with(density) { 2.dp.toPx() }
-                Canvas(Modifier.fillMaxSize()) {
-                    for (r in rects) {
-                        drawRoundRect(
-                            highlight,
-                            topLeft = Offset(left + r.left - pad, top + r.top),
-                            size = Size(r.width() + 2 * pad, r.height()),
-                            cornerRadius = CornerRadius(pad * 2),
-                        )
+                // The pressed word, over the shown page (no page turn is possible under the sheet).
+                if (pressed != null && pressed.pageIndex == state.pageIndex) {
+                    val rects = remember(pressed, pressedPhrase, renderer, page) {
+                        renderer.wordRects(page, pressed.hit) +
+                            pressedPhrase.filter { pressed.hit.start !in it }.flatMap { renderer.wordRects(page, pressed.hit.copy(start = it.first, end = it.last + 1)) }
+                    }
+                    val pad = with(density) { 2.dp.toPx() }
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (r in rects) {
+                            drawRoundRect(
+                                highlight,
+                                topLeft = Offset(left + r.left - pad, top + r.top),
+                                size = Size(r.width() + 2 * pad, r.height()),
+                                cornerRadius = CornerRadius(pad * 2),
+                            )
+                        }
                     }
                 }
             }

@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-72.**
+IDs are never reused. **Next free ID: B-73.**
 
 ## Index
 
@@ -42,6 +42,7 @@ IDs are never reused. **Next free ID: B-72.**
 | B-69 | Show long vowels with the proper length mark | improvement | planned (M8) | — |
 | B-70 | Interface in Russian | feature | open | — |
 | B-71 | Name the chapter whose title is on the page | improvement | done (M8) | — |
+| B-72 | Keep the whole page visible while the bars are shown | improvement | done (M8) | — |
 
 ---
 
@@ -553,3 +554,18 @@ given the page's first block). This revisits the M1 rule (the chapter of the pag
 **Done when.** On the tablet, a tap on "Two, chapter 4" in `br_nested.fb2` shows that name in
 the footer and the bottom bar, and the contents reopen with it marked; unit tests cover a page
 with no title, one title and several.
+
+## B-72 · Keep the whole page visible while the bars are shown
+
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M8
+- **Origin:** PM feedback on M8 T3, 2026-12-19
+
+**Problem.** A tap in the middle of the page shows the bars over it: the top bar covers the
+first lines, where the chapter's name usually is, and the bottom bar the last ones.
+
+**Proposal.** While the bars are shown, draw the whole page smaller between them, with a short
+animation; the book is not paginated anew and the page keeps its lines.
+
+**Done when.** On the tablet and a phone, the first and last lines of a page are visible with
+the bars shown; closing them brings back the same page; page turns, presses on words and the
+slider work on the smaller page; the PM likes how it feels.
