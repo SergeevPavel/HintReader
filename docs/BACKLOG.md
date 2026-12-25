@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-76.**
+IDs are never reused. **Next free ID: B-77.**
 
 ## Index
 
@@ -35,7 +35,8 @@ IDs are never reused. **Next free ID: B-76.**
 | B-70 | Interface in Russian | feature | open | — |
 | B-73 | Give the library a look of its own | improvement | done | — |
 | B-74 | One book model for all formats | tech debt | done | — |
-| B-75 | Finish a download after the reader leaves the app | improvement | proposed | — |
+| B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
+| B-76 | Give Settings and the sheets the colours of the library | improvement | planned | — |
 
 ---
 
@@ -417,8 +418,9 @@ same result as before; on the tablet, books opened before the change keep their 
 
 ## B-75 · Finish a download after the reader leaves the app
 
-- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, during M9 T5, 2026-12-25
+- **Status:** won't do · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M9 T5, 2026-12-25; the PM, 2026-12-25: a download may end when the system
+  closes the app
 
 **Problem.** A download from the catalog goes on while the reader uses the app, but stops if they
 switch to another app and the system closes HintReader, or if the connection breaks. It then
@@ -432,3 +434,17 @@ permission on Android 13+.
 
 **Done when.** On the tablet, an 80 MB download finishes with the app in the background, and after
 a break in the connection it continues without loading the first part again.
+
+## B-76 · Give Settings and the sheets the colours of the library
+
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Origin:** M9 QA finding F10 (agreed by the PM, 2026-12-25)
+
+**Problem.** The library, the catalog and the reading page have warm colours of their own;
+Settings with its screens, the lookup history and the dictionary and note sheets keep the cold
+colours of the system, which stand out next to them.
+
+**Proposal.** One colour scheme for the whole app, the library's (`LibraryTheme`), light and dark.
+
+**Done when.** On the tablet and a phone, in light and dark themes, every screen, sheet, menu and
+dialog has the library's colours, and all text stays readable.

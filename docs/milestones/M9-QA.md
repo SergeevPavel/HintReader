@@ -38,8 +38,8 @@ By: C = found by Claude, PM = reported by the PM.
 | F6 | On a phone on its side, the lists and the search field ran under the camera | C | Fixed |
 | F7 | A co-author stood before the main author on the page of a book | C | Fixed |
 | F8 | The progress of laying out a book could step back by a few percent (older than M9) | C | Fixed |
-| F9 | A download stops if the system closes the app, and starts again from zero | C | → backlog [B-75](../BACKLOG.md#b-75--finish-a-download-after-the-reader-leaves-the-app) |
-| F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Question for the PM |
+| F9 | A download stops if the system closes the app, and starts again from zero | C | Accepted by the PM (B-75: won't do) |
+| F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Must fix: [B-76](../BACKLOG.md#b-76--give-settings-and-the-sheets-the-colours-of-the-library) (T8) |
 
 ## PM checklist
 
@@ -49,7 +49,7 @@ In HintReader Dev on the tablet (test books):
 2. Find books: pick a book by genre or by search, download it, read it.
 3. Without a VPN, from Russia if possible: do the lists open, does a book download?
 4. "Translate" in the dictionary sheet with your AI service.
-5. F10: should Settings and the dictionary sheet get the library's colours?
+5. F10: should Settings and the dictionary sheet get the library's colours? — **Yes, 2026-12-25.**
 6. The answers for Google Play's data safety form change with this release
    ([store/LISTING.md](../store/LISTING.md)): the words searched for in the catalog are declared.
 7. Approve M9, or name what must be fixed.
