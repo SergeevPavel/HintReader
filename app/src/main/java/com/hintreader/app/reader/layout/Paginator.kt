@@ -7,7 +7,6 @@ import com.hintreader.app.reader.style.Role
 import com.hintreader.app.reader.style.SpacerBlock
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -134,7 +133,8 @@ class Paginator(
     private val totalWeight by lazy { book.blocks.indices.sumOf(::weight).coerceAtLeast(1) }
     private val laidOutWeight = AtomicLong()
     private val brokenWeight = AtomicLong()
-    private val reportedPercent = AtomicInteger(-1)
+    private var reportedPercent = -1
+    private val reportLock = Any()
 
     private fun weight(index: Int): Long = ((book.blocks[index] as? TextBlock)?.text?.length ?: 0) + 1L
 
@@ -153,8 +153,12 @@ class Paginator(
     private fun report() {
         val done = LAYOUT_SHARE * laidOutWeight.get() / textWeight + (1 - LAYOUT_SHARE) * brokenWeight.get() / totalWeight
         val percent = (done * 100 + 0.01f).toInt().coerceIn(0, 100) // 0.9999… is all done
-        val previous = reportedPercent.getAndAccumulate(percent, ::maxOf)
-        if (percent > previous) onProgress?.invoke(percent / 100f)
+        // Told under the lock too: otherwise two threads could tell their numbers in the wrong order.
+        synchronized(reportLock) {
+            if (percent <= reportedPercent) return
+            reportedPercent = percent
+            onProgress?.invoke(percent / 100f)
+        }
     }
 
     /** Index ranges split before every block with a forced page break. */
