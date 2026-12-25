@@ -108,7 +108,7 @@ class ReaderViewModel(
     private val wordLookup: WordLookup = WordLookup { LookupResult(it, emptyList(), emptyList()) },
     /** The lookup history; null = lookups are not saved (tests). */
     private val history: LookupDao? = null,
-    /** "Explain" with AI; null = not offered (tests). */
+    /** "Translate" with AI; null = not offered (tests). */
     private val explainer: Explainer? = null,
     /** Phrasal verbs and idioms around the pressed word; null = single words only (tests). */
     private val phrases: PhraseLookup? = null,
@@ -143,7 +143,7 @@ class ReaderViewModel(
     private val _explain = MutableStateFlow<ExplainState>(ExplainState.Ready)
     private var explainJob: Job? = null
 
-    /** "Explain" for the word shown; null when no AI server is set up. */
+    /** "Translate" for the word shown; null when no AI server is set up. */
     val explain: StateFlow<ExplainState?> =
         (explainer?.available ?: flowOf(false))
             .combine(_explain) { available, state -> if (available) state else null }

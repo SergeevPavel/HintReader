@@ -1,7 +1,7 @@
 package com.hintreader.ai
 
 /**
- * The request behind "Explain" (B-61): translate one word of an English book and the sentence
+ * The request behind "Translate" (B-61): translate one word of an English book and the sentence
  * it is in, and explain it, for a Russian-speaking reader. [ExplainAnswer] reads the answer.
  */
 object ExplainPrompt {

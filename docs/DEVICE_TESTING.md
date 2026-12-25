@@ -131,7 +131,7 @@ the app after the run, wiping the library.
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
 | `ui.reader.ChapterSliderTest` | The progress slider: tap (ignored), relative drag, release, cancelled drag, disabled, accessibility action |
 | `ui.reader.BrightnessDragTest` | Brightness by dragging along the left side, next to swipes, taps and long presses |
-| `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Explain (button, answer, error) |
+| `ui.reader.DictionarySheetTest` | The dictionary sheet: articles, placeholder, debug details, Translate (button, answer, error) |
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
 | `:dict` logic tests (compiled in) | Word boundaries, normalisation, lookup and Mueller formatting on Android (`com.hintreader.dict.*`) |

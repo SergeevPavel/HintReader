@@ -148,12 +148,12 @@ the developer never receives it, so the AI assistant has to be declared.
 
 | Question | Answer | Why |
 |---|---|---|
-| Does the app collect or share user data? | Yes | "Explain" sends text to the AI service |
+| Does the app collect or share user data? | Yes | "Translate" sends text to the AI service |
 | Is all collected data encrypted in transit? | No | `http://` addresses are allowed for servers on the user's own network |
 | Account creation | The app has no accounts | |
 | Can users request deletion of their data? | No | The developer holds no data |
 | Data type | App activity → Other user-generated content | The word, its sentence, the book's title and author |
-| Collected or shared | Collected, not shared | The user taps "Explain" for a service they set up themselves: a user-initiated transfer |
+| Collected or shared | Collected, not shared | The user taps "Translate" for a service they set up themselves: a user-initiated transfer |
 | Processed ephemerally | No | The chosen service decides what it keeps |
 | Required or optional | Optional | The assistant is off by default |
 | Purpose | App functionality | |

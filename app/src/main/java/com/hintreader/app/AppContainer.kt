@@ -34,7 +34,7 @@ class AppContainer(app: Application) {
     val library = LibraryRepository(app, database.books(), paginationCache)
     val settings = Settings(app)
 
-    /** "Explain" in the dictionary sheet: the AI server set up in Settings. */
+    /** "Translate" in the dictionary sheet: the AI server set up in Settings. */
     val explainer = Explainer(settings.ai)
 
     /** English → Russian lookup; the reader sees only the [com.hintreader.dict.WordLookup] interface. */

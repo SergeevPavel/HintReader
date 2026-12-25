@@ -13,7 +13,7 @@
     <string name="cancel">Cancel</string>
     <string name="dictionary_not_found">No translation found</string>
     <string name="dictionary_details">Lookup details</string>
-    <string name="explain">Explain</string>
+    <string name="explain">Translate</string>
     <string name="explain_loading">Asking the AI…</string>
     <string name="explain_source">✨ AI · %1$s</string>
     <string name="explain_retry">Try again</string>
@@ -42,7 +42,7 @@
     <string name="settings_ai_off">Not set up</string>
     <string name="settings_ai_on">%1$s · %2$s</string>
     <string name="ai_title">AI assistant</string>
-    <string name="ai_intro">Explain a word in its sentence with an AI model of your choice. Any service with an OpenAI-compatible API works: enter its address, your key and a model.</string>
+    <string name="ai_intro">Translate and explain a word and its sentence with an AI model of your choice. Any service with an OpenAI-compatible API works: enter its address, your key and a model.</string>
     <string name="ai_base_url">Base URL</string>
     <string name="ai_known_servers">Known services</string>
     <string name="ai_url_invalid">Enter an address starting with https://</string>

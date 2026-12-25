@@ -108,7 +108,7 @@ class HistoryViewModel(
     private val _explain = MutableStateFlow<ExplainState>(ExplainState.Ready)
     private var explainJob: Job? = null
 
-    /** "Explain" for the opened row: its saved answer, else the button; null without an AI server. */
+    /** "Translate" for the opened row: its saved answer, else the button; null without an AI server. */
     val explain: StateFlow<ExplainState?> =
         (explainer?.available ?: flowOf(false))
             .combine(_explain) { available, state -> if (available || state is ExplainState.Answered) state else null }

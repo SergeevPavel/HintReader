@@ -101,7 +101,7 @@ internal fun DictionarySheet(
     onSheetTop: (Float) -> Unit = {},
     /** The reader hides the system bars: the sheet keeps them hidden (B-53). */
     hideSystemBars: Boolean = false,
-    /** "Explain" with AI (B-61); null when no AI server is set up (nothing is shown). */
+    /** "Translate" with AI (B-61); null when no AI server is set up (nothing is shown). */
     explain: ExplainState? = null,
     onExplain: () -> Unit = {},
 ) {
@@ -119,7 +119,7 @@ internal fun DictionarySheet(
     LaunchedEffect(sheetState) {
         snapshotFlow { runCatching { sheetState.requireOffset() }.getOrNull() }.collect { it?.let(sheetTop) }
     }
-    // An answer to "Explain" makes a short article taller than half the window: the sheet, open
+    // An answer to "Translate" makes a short article taller than half the window: the sheet, open
     // at its content's height, would grow up over the pressed word. It settles at half height
     // instead, unless the reader had already pulled it up.
     val windowHalf = LocalWindowInfo.current.containerSize.height / 2f
@@ -154,7 +154,7 @@ internal fun DictionarySheet(
         var tail by remember(result) { mutableStateOf(0.dp) }
         val windowHeight = LocalWindowInfo.current.containerSize.height
         val screenHeight = with(density) { windowHeight.toDp() }
-        // Scrolled to the focused block once, when the article opens: an answer to "Explain"
+        // Scrolled to the focused block once, when the article opens: an answer to "Translate"
         // appearing above it later moves the block, and following it would hide the answer.
         var focusShown by remember(result) { mutableStateOf(false) }
         // A saved answer (a history row) is what the reader came back for: no scroll then.
@@ -228,7 +228,7 @@ internal fun DictionarySheet(
 }
 
 /**
- * "✨ Explain" (B-61): a button until tapped, then the AI's answer (the word's translation in
+ * "✨ Translate" (B-61): a button until tapped, then the AI's answer (the word's translation in
  * context in bold, the translated sentence with the word's counterpart highlighted like the
  * word on the page, notes) or what went wrong with "Try again".
  */
@@ -297,7 +297,7 @@ private fun markedText(text: String, marks: List<IntRange>, highlight: Color): A
 /** Test tag of the translated sentence in the AI's answer (UI tests). */
 internal const val TRANSLATED_SENTENCE_TAG = "dictionary-translated-sentence"
 
-/** Test tag of the "Explain" section (UI tests). */
+/** Test tag of the "Translate" section (UI tests). */
 internal const val EXPLAIN_TAG = "dictionary-explain"
 
 /** The bar left of a focused block's paragraph, running into the gap below it. */

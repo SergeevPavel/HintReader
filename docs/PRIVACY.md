@@ -26,7 +26,7 @@ Clearing the app's data or uninstalling HintReader deletes everything it stored 
 The assistant is off until you enter the address of an AI service in Settings → AI assistant.
 You choose the service; HintReader does not run one.
 
-- When you tap **Explain**, the app sends that service the word, the sentence it is in, and the
+- When you tap **Translate**, the app sends that service the word, the sentence it is in, and the
   book's title and author.
 - When you test the connection, the app sends a short built-in phrase; when you load the list of
   models, it only asks for the list. Neither sends anything from your books.

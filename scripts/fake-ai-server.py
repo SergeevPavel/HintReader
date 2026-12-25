@@ -4,7 +4,7 @@
     python3 scripts/fake-ai-server.py &     # listens on 127.0.0.1:8077
     adb reverse tcp:8077 tcp:8077           # the device's 127.0.0.1:8077 reaches it
 
-Base URL http://127.0.0.1:8077/v1. Key "good-key-123": answers "привет" (to "Explain":
+Base URL http://127.0.0.1:8077/v1. Key "good-key-123": answers "привет" (to "Translate":
 a canned answer in the form of ExplainPrompt, whatever the sentence) and lists 21 models;
 "limit-key-123": HTTP 429 with Retry-After 42; any other key: HTTP 401. Requests are logged
 to stderr. See docs/DEVICE_TESTING.md.

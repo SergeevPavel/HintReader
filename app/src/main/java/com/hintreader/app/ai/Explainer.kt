@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 /** An AI explanation of a word in its sentence, and the model that gave it. */
 data class Explanation(val text: String, val model: String)
 
-/** What the dictionary sheet shows for "Explain" (B-61). */
+/** What the dictionary sheet shows for "Translate" (B-61). */
 sealed interface ExplainState {
     data object Ready : ExplainState
     data object Loading : ExplainState
@@ -38,7 +38,7 @@ class Explainer(
 ) {
     private val cache = LruCache<String, Explanation>(100)
 
-    /** Whether a server is set up: without one "Explain" is not offered. */
+    /** Whether a server is set up: without one "Translate" is not offered. */
     val available: Flow<Boolean> = endpoint.map { it.isSetUp }.distinctUntilChanged()
 
     suspend fun explain(context: SentenceContext, title: String, authors: String): AiResult<Explanation> {

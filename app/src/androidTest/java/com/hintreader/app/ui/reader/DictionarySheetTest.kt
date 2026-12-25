@@ -70,7 +70,7 @@ class DictionarySheetTest {
     @Test
     fun noExplainWithoutAnAiServer() {
         show(went, explain = null)
-        compose.onNodeWithText("Explain").assertDoesNotExist()
+        compose.onNodeWithText("Translate").assertDoesNotExist()
     }
 
     @Test
@@ -78,7 +78,7 @@ class DictionarySheetTest {
         var asked = 0
         show(LookupResult("Wemmick", emptyList(), emptyList()), ExplainState.Ready) { asked++ }
         compose.onNodeWithText("No translation found").assertIsDisplayed()
-        compose.onNodeWithText("Explain").performClick()
+        compose.onNodeWithText("Translate").performClick()
         assertEquals(1, asked)
     }
 
@@ -110,7 +110,7 @@ class DictionarySheetTest {
         assertEquals(1, asked)
     }
 
-    /** An answer to "Explain" stays in view: the sheet does not jump back to the focused entry. */
+    /** An answer to "Translate" stays in view: the sheet does not jump back to the focused entry. */
     @Test
     fun answerIsShownWhenTheArticleWasOpenedAtAnEntry() {
         val body = "go\n\n" + (1..40).joinToString("\n\n") { "  $it) значение номер $it" } + "\n\n  #) go out а) выйти; б) погаснуть\n"
@@ -121,7 +121,7 @@ class DictionarySheetTest {
         compose.setContent { HintReaderTheme { DictionarySheet(result, fontId = null, onClose = {}, explain = explain) } }
         compose.waitForIdle()
         compose.onNodeWithText("go out а) выйти; б) погаснуть", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Explain").assertIsNotDisplayed()
+        compose.onNodeWithText("Translate").assertIsNotDisplayed()
         explain = ExplainState.Answered(Explanation("погасли\nТрубки погасли.", "m"))
         compose.waitForIdle()
         compose.onNodeWithText("погасли").assertIsDisplayed()
