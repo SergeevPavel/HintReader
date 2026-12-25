@@ -105,6 +105,15 @@ class GutenbergCatalogTest {
     }
 
     @Test
+    fun theMainAuthorIsTheFirst() {
+        val feed = """<feed xmlns="http://www.w3.org/2005/Atom"><title>The Count of Monte Cristo by Alexandre Dumas and Auguste Maquet</title>
+            <entry><title>The Count of Monte Cristo</title><content type="xhtml"/>
+            <author><name>Maquet, Auguste</name></author><author><name>Dumas, Alexandre</name></author></entry></feed>"""
+        answer = { it.send(feed.toByteArray()) }
+        assertEquals(listOf("Alexandre Dumas", "Auguste Maquet"), catalog.details(1184).authors.map { it.name })
+    }
+
+    @Test
     fun namesOfAuthors() {
         assertEquals("H. G. Wells", Opds.displayName("Wells, H. G. (Herbert George)"))
         assertEquals("Leo Tolstoy", Opds.displayName("Tolstoy, Leo, graf"))

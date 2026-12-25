@@ -25,7 +25,10 @@ internal object Opds {
 
     /** The feed of one book has an entry for each edition: with and without pictures. */
     fun details(input: InputStream, bookId: Int): CatalogDetails {
-        val editions = parse(input).children("entry").filter { it.child("content") != null }
+        val feed = parse(input)
+        // "The Count of Monte Cristo by Alexandre Dumas and Auguste Maquet": here the main author is the first.
+        val heading = feed.text("title")
+        val editions = feed.children("entry").filter { it.child("content") != null }
         val entry = editions.firstOrNull() ?: throw CatalogException(CatalogError.BadAnswer, "No book $bookId")
         val links = entry.links()
         val authorIds = links.mapNotNull { link ->
@@ -40,10 +43,9 @@ internal object Opds {
         return CatalogDetails(
             id = bookId,
             title = title(entry.child("title")?.textContent.orEmpty()),
-            authors = entry.children("author").map { author ->
-                val name = author.text("name")
-                CatalogAuthor(displayName(name), authorIds[name])
-            },
+            authors = entry.children("author").map { it.text("name") }
+                .sortedBy { name -> heading.lastIndexOf(name.substringBefore(',')).let { if (it < 0) Int.MAX_VALUE else it } }
+                .map { CatalogAuthor(displayName(it), authorIds[it]) },
             summary = facts["Summary"]?.ifEmpty { null },
             readingLevel = facts["Reading Level"]?.let(::readingLevel),
             categories = links.filter { it.getAttribute("rel") == "related" && it.getAttribute("title").startsWith(CATEGORY) }.map { it.linkTitle(CATEGORY) },
