@@ -17,7 +17,7 @@ DL=/sdcard/Download
 DEBUG_IMPORT_DIR="/sdcard/Android/data/$PKG/files/debug-import"
 
 # Calibrated tap points (x y)
-FAB_ADD="${FAB_ADD:-1112 1912}"            # Library "+" button
+ADD_BOOK="${ADD_BOOK:-1047 111}"           # Library "+" button (absent while the library is empty)
 PICKER_SEARCH="${PICKER_SEARCH:-1022 112}" # file picker search icon
 PICKER_FIRST="${PICKER_FIRST:-240 462}"    # first search result
 
@@ -109,7 +109,7 @@ cmd_push() {
 cmd_pick() {
   local q="${1:?query}"
   expect_fg "$PKG"
-  adb shell input tap $FAB_ADD; sleep 3
+  adb shell input tap $ADD_BOOK; sleep 3
   expect_fg "$PICKER_PKG"
   # The picker remembers its last search: tapping the search icon either opens search or
   # focuses the existing query. Either way, wait for focus and clear the field before typing

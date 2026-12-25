@@ -129,6 +129,7 @@ the app after the run, wiping the library.
 | `reader.layout.WordHitTest` | The word under a press; highlight boxes match the drawn ink on justified and hyphenated lines (tablet and phone width) |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
+| `ui.library.BookGridTest` | The library: current book on top, covers, long-press menu, empty library |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
@@ -245,7 +246,7 @@ touch its library.
 - **The picker remembers its last search**; `pick` clears the field before typing.
 - **Coordinates come from screenshots**, which are 1:1 with screen pixels (1200×2000).
   `uiautomator dump` returns stale trees inside the system picker on this device. Calibrated
-  points can be overridden with `FAB_ADD`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
+  points can be overridden with `ADD_BOOK`, `PICKER_SEARCH`, `PICKER_FIRST` env vars. When
   reading a downscaled copy (`sips -Z N`), multiply by 2000/N (portrait).
 - **Reader (portrait):** tap `600 1000` toggles the bars; ☰ (table of contents) is at
   `200 104`, ⚙ at `1096 104`, the slider at y = 1948 from x = 80 to 1120; next page: `swipe 900 1000 300 1000`.

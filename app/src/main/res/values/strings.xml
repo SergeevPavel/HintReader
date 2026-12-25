@@ -1,7 +1,11 @@
 <resources>
     <string name="app_name">HintReader</string>
     <string name="library_title">Library</string>
-    <string name="library_empty">Your library is empty.\nTap + to add an FB2 or EPUB book.</string>
+    <string name="library_empty">Your library is empty</string>
+    <string name="library_empty_hint">Open an FB2 or EPUB file you already have.</string>
+    <string name="open_file">Open a file</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="last_read">Last read</string>
     <string name="add_book">Add book</string>
     <string name="back">Back</string>
     <string name="error_not_a_book">Not a valid FB2 or EPUB book: %1$s</string>
@@ -20,6 +24,7 @@
     <string name="explain_retry">Try again</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="reading_progress">%1$d %%</string>
+    <string name="reading_new">New</string>
     <string name="reading_finished">Finished</string>
     <string name="details">Details</string>
     <string name="settings_version">Version %1$s</string>

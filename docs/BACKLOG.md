@@ -33,7 +33,7 @@ IDs are never reused. **Next free ID: B-75.**
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
-| B-73 | Give the library a look of its own | improvement | planned | — |
+| B-73 | Give the library a look of its own | improvement | done | — |
 | B-74 | One book model for all formats | tech debt | done | — |
 
 ---
@@ -382,7 +382,7 @@ nothing changes. A check fails the build when a string has no Russian translatio
 
 ## B-73 · Give the library a look of its own
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
 - **Origin:** PM request, M9 planning, 2026-12-25
 
 **Problem.** The library is a plain Material list with small covers. It does not match the

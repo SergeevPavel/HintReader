@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -111,34 +112,36 @@ fun BookDetailsScreen(
     // Deleted (here or elsewhere): nothing left to show.
     LaunchedEffect(state) { if (state is DetailsState.Missing) onBack() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.book_details_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        val ready = state as? DetailsState.Ready ?: return@Scaffold
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            DetailsContent(
-                book = ready.book,
-                details = ready.details,
-                onRead = { onRead(ready.book.id) },
-                onDelete = { confirmDelete = true },
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-            )
-        }
-        if (confirmDelete) {
-            DeleteBookDialog(
-                title = ready.book.title,
-                onConfirm = { confirmDelete = false; viewModel.delete() },
-                onDismiss = { confirmDelete = false },
-            )
+    LibraryTheme {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.book_details_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            val ready = state as? DetailsState.Ready ?: return@Scaffold
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                DetailsContent(
+                    book = ready.book,
+                    details = ready.details,
+                    onRead = { onRead(ready.book.id) },
+                    onDelete = { confirmDelete = true },
+                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                )
+            }
+            if (confirmDelete) {
+                DeleteBookDialog(
+                    title = ready.book.title,
+                    onConfirm = { confirmDelete = false; viewModel.delete() },
+                    onDismiss = { confirmDelete = false },
+                )
+            }
         }
     }
 }
@@ -147,10 +150,10 @@ fun BookDetailsScreen(
 private fun DetailsContent(book: BookEntity, details: BookDetails?, onRead: () -> Unit, onDelete: () -> Unit, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row {
-            BookCover(book.coverPath, width = DetailsCoverWidth, height = DetailsCoverWidth * 1.5f)
+            BookCover(book, DetailsCoverWidth)
             Spacer(Modifier.width(20.dp))
             Column(Modifier.weight(1f)) {
-                Text(book.title, style = MaterialTheme.typography.headlineSmall)
+                Text(book.title, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
                 if (book.authors.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(book.authors, style = MaterialTheme.typography.titleMedium)
@@ -165,7 +168,7 @@ private fun DetailsContent(book: BookEntity, details: BookDetails?, onRead: () -
                 }
                 book.readingProgress?.let {
                     Spacer(Modifier.height(6.dp))
-                    ReadingProgress(it)
+                    ReadingProgress(it, Modifier.width(180.dp))
                 }
             }
         }
