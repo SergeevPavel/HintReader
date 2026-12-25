@@ -71,6 +71,15 @@ class DownloadsTest {
     }
 
     @Test
+    fun whatAnInterruptedDownloadLeftIsRemoved() {
+        folder.newFile("book-7-1.epub").writeText("part")
+        downloads.start(book(120))
+        waitFor(emptyMap())
+        assertEquals("book", imported.single().first)
+        assertEquals(emptyList<File>(), folder.root.listFiles()!!.toList())
+    }
+
+    @Test
     fun aSecondTapDoesNotStartItAgain() {
         val finish = CountDownLatch(1)
         site = { target, onProgress -> onProgress(4); finish.await(); target.writeText("book") }

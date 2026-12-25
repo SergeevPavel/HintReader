@@ -45,6 +45,9 @@ class Downloads(
     private val jobs = HashMap<Int, Job>()
     private val _states = MutableStateFlow<Map<Int, DownloadState>>(emptyMap())
 
+    /** Parts of files left when the system closed the app during a download. */
+    private val cleaning = scope.launch { dir.listFiles()?.forEach { it.delete() } }
+
     /** By the number of the book in the catalog. */
     val states: StateFlow<Map<Int, DownloadState>> = _states.asStateFlow()
 
@@ -68,6 +71,7 @@ class Downloads(
 
     private suspend fun run(book: CatalogDetails, file: CatalogFile, job: Job) {
         var target: File? = null
+        cleaning.join()
         val failure = try {
             dir.mkdirs()
             target = File.createTempFile("book-${book.id}-", ".epub", dir)
