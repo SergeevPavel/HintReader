@@ -40,7 +40,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F8 | The progress of laying out a book could step back by a few percent (older than M9) | C | Fixed |
 | F9 | A download stops if the system closes the app, and starts again from zero | C | Accepted by the PM (B-75: won't do) |
 | F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Fixed (T8): one colour scheme for the whole app; checked on the tablet and the phone, light and dark |
-| F11 | The library shows too many books, and too small | PM | Must fix: [B-77](../BACKLOG.md#b-77--make-a-large-library-calm-recent-books-first-plain-lists-of-authors-and-genres) (T9) |
+| F11 | The library shows too many books, and too small | PM | Fixed (T9): nine books on the first tab, the others under "All books"; plain lists of authors and genres |
 | F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | Must fix: [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing) (T10) |
 
 ## PM checklist

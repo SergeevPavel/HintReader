@@ -6,28 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
@@ -39,13 +30,11 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -66,8 +55,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,109 +75,81 @@ import com.hintreader.app.library.Shelf
 /** What can be done with a book of the library: a tap opens it, a long press offers the rest. */
 internal class BookActions(val open: (BookEntity) -> Unit, val details: (BookEntity) -> Unit, val delete: (BookEntity) -> Unit)
 
-/**
- * All books, as covers (as many in a row as fit) or a list. In the order of reading, the last
- * opened book stands on top, apart from the others; in any other order it is one of them.
- */
+/** The first tab: the book being read on top, then the few others opened or added last. */
 @Composable
-internal fun BooksView(
+internal fun RecentView(
     state: LibraryState,
     actions: BookActions,
-    onSort: (LibrarySort) -> Unit,
-    onShowAsList: (Boolean) -> Unit,
+    onAllBooks: () -> Unit,
     contentPadding: PaddingValues,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    val current = state.books.firstOrNull()?.takeIf { state.sort == LibrarySort.Recent && it.lastOpenedAt != null }
-    // The list holds on to the row at its top, which would hide a current book that appears above
-    // it; another order starts from the top too. Saved: the first book is opened on another screen.
-    val arrangement = "${state.sort} ${current != null}"
-    var shown by rememberSaveable { mutableStateOf(arrangement) }
-    LaunchedEffect(arrangement) {
-        if (shown != arrangement) gridState.scrollToItem(0)
-        shown = arrangement
+    val (current, others) = state.recent
+    // The list holds on to the row at its top, which would hide a book that comes above it.
+    // Saved: a book is opened on another screen.
+    val top = (current ?: others.firstOrNull())?.id
+    var shown by rememberSaveable { mutableStateOf(top) }
+    LaunchedEffect(top) {
+        if (shown != top) gridState.scrollToItem(0)
+        shown = top
     }
-    BookGrid(
-        books = if (current == null) state.books else state.books.drop(1),
-        actions = actions,
-        contentPadding = contentPadding,
-        gridState = gridState,
-        asList = state.asList,
-    ) {
-        // One key for whichever book it is: the list stays at the top when another is opened.
-        if (current != null) item(key = "current", span = { GridItemSpan(maxLineSpan) }) { CurrentBook(current, actions) }
-        if (state.recent.size > 1) {
-            item(key = "sort", span = { GridItemSpan(maxLineSpan) }) { SortRow(state.sort, state.asList, onSort, onShowAsList) }
-        }
+    RowsGrid(contentPadding, gridState) { isWide ->
+        if (current != null) wideItem("current") { CurrentBook(current, actions, if (isWide) 96.dp else 84.dp) }
+        if (state.books.size > state.recent.size) wideItem("all") { AllBooksRow(state.books.size, onAllBooks) }
+        items(others, key = { it.id }) { book -> BookRow(book, actions, isWide) }
     }
 }
 
-/** [books] below what [header] adds. */
 @Composable
-internal fun BookGrid(
-    books: List<BookEntity>,
-    actions: BookActions,
-    contentPadding: PaddingValues,
-    gridState: LazyGridState = rememberLazyGridState(),
-    asList: Boolean = false,
-    header: LazyGridScope.() -> Unit = {},
-) {
-    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
-        val width = maxWidth - SideMargin * 2
-        val columns = ((width + CoverGap) / (MinCoverWidth + CoverGap)).toInt().coerceAtLeast(2)
-        val coverWidth = (width - CoverGap * (columns - 1)) / columns
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            state = gridState,
-            contentPadding = PaddingValues(
-                start = SideMargin,
-                end = SideMargin,
-                top = contentPadding.calculateTopPadding() + 8.dp,
-                bottom = contentPadding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(CoverGap),
-            modifier = Modifier.fillMaxSize(),
+private fun AllBooksRow(count: Int, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = SideMargin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.recent_books), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(start = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            header()
-            if (asList) {
-                items(books, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { book -> BookRow(book, actions) }
-            } else {
-                items(books, key = { it.id }) { book -> BookCard(book, coverWidth, actions, Modifier.padding(bottom = 18.dp)) }
-            }
+            Text(stringResource(R.string.all_books), fontSize = 15.sp)
+            Text("$count", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** The order of the books and a switch between covers and a list. */
+/** Every book, in the order the reader chooses. */
 @Composable
-private fun SortRow(sort: LibrarySort, asList: Boolean, onSort: (LibrarySort) -> Unit, onShowAsList: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        var menu by remember { mutableStateOf(false) }
-        Box {
-            Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList) { menu = true }.heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(sortName(sort), fontSize = 15.sp)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                for (option in LibrarySort.entries) {
-                    DropdownMenuItem(
-                        text = { Text(sortName(option)) },
-                        trailingIcon = { if (option == sort) Icon(Icons.Default.Check, contentDescription = null) },
-                        onClick = { menu = false; onSort(option) },
-                        modifier = Modifier.semantics { selected = option == sort },
-                    )
-                }
-            }
+internal fun AllBooks(state: LibraryState, actions: BookActions, onSort: (LibrarySort) -> Unit, contentPadding: PaddingValues) {
+    val gridState = rememberLazyGridState()
+    var shown by rememberSaveable { mutableStateOf(state.sort) }
+    LaunchedEffect(state.sort) {
+        if (shown != state.sort) gridState.scrollToItem(0)
+        shown = state.sort
+    }
+    RowsGrid(contentPadding, gridState) { isWide ->
+        wideItem("sort") { SortButton(state.sort, state.sorts, onSort) }
+        items(state.books, key = { it.id }) { book -> BookRow(book, actions, isWide) }
+    }
+}
+
+@Composable
+private fun SortButton(sort: LibrarySort, sorts: List<LibrarySort>, onSort: (LibrarySort) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box(Modifier.padding(horizontal = SideMargin)) {
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList) { menu = true }.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(sortName(sort), fontSize = 15.sp)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = { onShowAsList(!asList) }, modifier = Modifier.offset(x = 12.dp)) {
-            Icon(
-                if (asList) Icons.Default.GridView else Icons.AutoMirrored.Filled.List,
-                contentDescription = stringResource(if (asList) R.string.show_covers else R.string.show_list),
-            )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            for (option in sorts) {
+                DropdownMenuItem(
+                    text = { Text(sortName(option)) },
+                    trailingIcon = { if (option == sort) Icon(Icons.Default.Check, contentDescription = null) },
+                    onClick = { menu = false; onSort(option) },
+                    modifier = Modifier.semantics { selected = option == sort },
+                )
+            }
         }
     }
 }
@@ -205,103 +164,36 @@ private fun sortName(sort: LibrarySort) = stringResource(
     },
 )
 
-/** A shelf of covers for every author or genre; on a wide screen the shelves stand in two columns. */
+/** Authors or genres that have a book, with the number of their books. */
 @Composable
-internal fun ShelvesView(
-    shelves: List<Shelf>,
-    actions: BookActions,
-    onShelf: (Shelf) -> Unit,
-    contentPadding: PaddingValues,
-    gridState: LazyGridState = rememberLazyGridState(),
-) {
-    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
-        val wide = maxWidth >= 600.dp
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (wide) 2 else 1),
-            state = gridState,
-            contentPadding = PaddingValues(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(shelves, key = { it.key }) { shelf ->
-                Column(Modifier.padding(bottom = 14.dp)) {
-                    ShelfTitle(shelf, onClick = { onShelf(shelf) }, Modifier.padding(horizontal = SideMargin - 8.dp))
-                    LazyRow(contentPadding = PaddingValues(horizontal = SideMargin), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(shelf.books, key = { it.id }) { book -> BookCard(book, if (wide) 106.dp else 92.dp, actions) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The sides of [contentPadding]: room for a camera or the system's buttons when the screen is turned. */
-@Composable
-internal fun Modifier.sidePadding(contentPadding: PaddingValues): Modifier {
-    val direction = LocalLayoutDirection.current
-    return padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction))
-}
-
-/** Name and number of books; opens all of them. */
-@Composable
-internal fun ShelfTitle(shelf: Shelf, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(start = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            shelfName(shelf), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 18.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
-        val spoken = pluralStringResource(R.plurals.books_count, shelf.books.size, shelf.books.size)
-        Text(
-            "${shelf.books.size}",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { contentDescription = spoken },
-        )
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun ShelvesView(shelves: List<Shelf>, onShelf: (Shelf) -> Unit, contentPadding: PaddingValues, gridState: LazyGridState = rememberLazyGridState()) {
+    RowsGrid(contentPadding, gridState) {
+        items(shelves, key = { it.key }) { shelf -> NameRow(shelfName(shelf), onClick = { onShelf(shelf) }, count = shelf.books.size) }
     }
 }
 
 @Composable
 internal fun shelfName(shelf: Shelf) = shelf.title ?: stringResource(R.string.unknown_author)
 
-/** A book in a list. */
 @Composable
-internal fun BookRow(book: BookEntity, actions: BookActions) {
-    BookWithMenu(book, actions, Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BookCover(book, 48.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(book.title, fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val series = book.seriesName?.let { name -> book.seriesNumber?.let { stringResource(R.string.series_format, name, it) } ?: name }
-                val line = listOfNotNull(book.authors.takeIf { it.isNotEmpty() }, series).joinToString(" · ")
-                if (line.isNotEmpty()) {
-                    Text(
-                        line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            ReadingProgress(book.readingProgress, Modifier.width(92.dp), Arrangement.End)
-        }
+internal fun BookRow(book: BookEntity, actions: BookActions, isWide: Boolean) {
+    val series = book.seriesName?.let { name -> book.seriesNumber?.let { stringResource(R.string.series_format, name, it) } ?: name }
+    BookWithMenu(book, actions) {
+        BookRowLayout(
+            book.title,
+            listOfNotNull(book.authors.ifEmpty { null }, series),
+            cover = { BookCover(book, if (isWide) 72.dp else 60.dp) },
+            note = { ReadingProgress(book.readingProgress, Modifier.padding(top = 3.dp).widthIn(max = 220.dp).fillMaxWidth()) },
+        )
     }
 }
 
 @Composable
-private fun CurrentBook(book: BookEntity, actions: BookActions) {
+private fun CurrentBook(book: BookEntity, actions: BookActions, coverWidth: Dp) {
     Column {
         BookWithMenu(book, actions, Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BookCover(book, CurrentCoverWidth)
+            Row(Modifier.padding(horizontal = SideMargin, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BookCover(book, coverWidth)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -325,20 +217,7 @@ private fun CurrentBook(book: BookEntity, actions: BookActions) {
                 }
             }
         }
-        HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 6.dp))
-    }
-}
-
-@Composable
-private fun BookCard(book: BookEntity, width: Dp, actions: BookActions, modifier: Modifier = Modifier) {
-    BookWithMenu(book, actions, modifier) {
-        Column(Modifier.width(width)) {
-            BookCover(book, width)
-            Spacer(Modifier.height(6.dp))
-            // Always two lines high, so that the progress of all books in a row stands level.
-            Text(book.title, fontFamily = FontFamily.Serif, fontSize = 14.sp, lineHeight = 18.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            ReadingProgress(book.readingProgress, Modifier.padding(top = 4.dp).fillMaxWidth())
-        }
+        HorizontalDivider(Modifier.padding(horizontal = SideMargin).padding(top = 10.dp, bottom = 6.dp))
     }
 }
 
@@ -432,9 +311,3 @@ private fun EmptyShelf() {
         }
     }
 }
-
-internal val SideMargin = 20.dp
-private val CoverGap = 16.dp
-/** Three covers in a row on a phone 360 dp wide. */
-private val MinCoverWidth = 96.dp
-private val CurrentCoverWidth = 84.dp

@@ -1,18 +1,10 @@
 package com.hintreader.app.ui.catalog
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,15 +21,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +35,9 @@ import com.hintreader.app.R
 import com.hintreader.app.catalog.FICTION_CATEGORIES
 import com.hintreader.app.catalog.OTHER_CATEGORIES
 import com.hintreader.app.catalog.POPULAR_AUTHORS
+import com.hintreader.app.ui.library.BackBar
 import com.hintreader.app.ui.library.PageTabs
+import com.hintreader.app.ui.library.SearchButton
 import com.hintreader.app.ui.library.SearchField
 
 /** "Find books": the free books of Project Gutenberg, by popularity, author or genre. */
@@ -82,7 +72,7 @@ fun CatalogScreen(
                         IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) }
                     },
                 )
-                SearchButton(onSearch)
+                SearchButton(stringResource(R.string.catalog_search_hint), onSearch)
                 PageTabs(listOf(R.string.tab_popular, R.string.tab_authors, R.string.tab_genres).map { stringResource(it) }, tab, onSelect = { tab = it })
             }
         },
@@ -103,26 +93,6 @@ fun CatalogScreen(
     }
 }
 
-/** Looks like the search field and opens the screen with it. */
-@Composable
-private fun SearchButton(onClick: () -> Unit) {
-    Row(
-        Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 8.dp)
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.catalog_search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 /** The books of an author or of a category. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,14 +107,7 @@ fun CatalogListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                },
-            )
-        },
+        topBar = { BackBar(title, onBack) },
     ) { padding ->
         CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding)
     }

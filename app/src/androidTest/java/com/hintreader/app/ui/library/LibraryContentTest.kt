@@ -5,15 +5,18 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hintreader.app.data.BookEntity
-import com.hintreader.app.library.LibrarySort
 import com.hintreader.app.library.byAuthor
 import com.hintreader.app.library.search
 import com.hintreader.app.ui.theme.HintReaderTheme
@@ -23,9 +26,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The library: the book being read on top, the others as covers. */
+/** The library: the first tab, all books, authors, search. */
 @RunWith(AndroidJUnit4::class)
-class BookGridTest {
+class LibraryContentTest {
 
     @get:Rule val compose = createComposeRule()
 
@@ -41,7 +44,7 @@ class BookGridTest {
 
     private fun show(vararg books: BookEntity) {
         state = mutableStateOf(LibraryState(books.toList()))
-        compose.setContent { HintReaderTheme { BooksView(state.value, actions, { state.value = state.value.copy(sort = it) }, { state.value = state.value.copy(asList = it) }, PaddingValues()) } }
+        compose.setContent { HintReaderTheme { RecentView(state.value, actions, { log += "all" }, PaddingValues()) } }
     }
 
     @Test
@@ -58,7 +61,7 @@ class BookGridTest {
     }
 
     @Test
-    fun withoutAnOpenedBookThereAreOnlyCovers() {
+    fun withoutAnOpenedBookThereIsNoneToContinue() {
         show(book(1, "Emma"), book(2, "Dracula"))
         compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Emma").assertIsDisplayed()
@@ -88,28 +91,45 @@ class BookGridTest {
     }
 
     @Test
-    fun sortedByTitleTheLastOpenedBookIsOneOfTheOthers() {
-        show(book(1, "Emma", 0.5f), book(2, "Dracula"))
-        compose.onNodeWithText("Recently opened").performClick()
-        compose.onNodeWithText("By title").performClick()
-        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
-        val dracula = compose.onNodeWithText("Dracula").getUnclippedBoundsInRoot()
-        val emma = compose.onNodeWithText("Emma").getUnclippedBoundsInRoot()
-        assertEquals(dracula.top, emma.top)
-        assertTrue(dracula.left < emma.left)
-        compose.onNodeWithContentDescription("Show as a list").performClick()
-        assertTrue(compose.onNodeWithText("Dracula").getUnclippedBoundsInRoot().bottom <= compose.onNodeWithText("Emma").getUnclippedBoundsInRoot().top)
-        compose.onNodeWithText("Author 1").assertIsDisplayed()
+    fun onlyAFewBooksAreOnTheFirstTab() {
+        show(*Array(9) { book(it + 1L, "Book ${it + 1}") })
+        compose.onNodeWithText("All books").assertDoesNotExist()
+        state.value = LibraryState(List(12) { book(it + 1L, "Book ${it + 1}", if (it == 0) 0.5f else null) })
+        compose.onNodeWithText("12", useUnmergedTree = true).assertIsDisplayed()
+        // Added last: 12 to 5, after the current one.
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Book 5"))
+        compose.onNodeWithText("Book 4").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithText("All books").performClick()
+        assertEquals(listOf("all"), log)
     }
 
     @Test
-    fun shelfOpensAllBooksOfTheAuthor() {
+    fun allBooksInTheChosenOrder() {
+        state = mutableStateOf(LibraryState(listOf(book(1, "Emma", 0.5f), book(2, "Dracula").copy(authors = "Zed"))))
+        compose.setContent { HintReaderTheme { AllBooks(state.value, actions, { state.value = state.value.copy(chosenSort = it) }, PaddingValues()) } }
+        assertBefore("Dracula", "Emma")
+        compose.onNodeWithText("By title").performClick()
+        compose.onNodeWithText("By series").assertDoesNotExist()
+        compose.onNodeWithText("By author").performClick()
+        assertBefore("Emma", "Dracula")
+        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** Below or, on a wide screen, beside. */
+    private fun assertBefore(first: String, second: String) {
+        val (a, b) = listOf(first, second).map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
+        assertTrue("$first before $second", a.top < b.top || a.left < b.left)
+    }
+
+    @Test
+    fun authorsOpenTheirBooks() {
         val books = listOf(book(1, "Emma").copy(authors = "Jane Austen"), book(2, "Persuasion").copy(authors = "Jane Austen"), book(3, "Dracula").copy(authors = ""))
-        compose.setContent { HintReaderTheme { ShelvesView(byAuthor(books), actions, { log += "shelf ${it.key}" }, PaddingValues()) } }
+        compose.setContent { HintReaderTheme { ShelvesView(byAuthor(books), { log += "shelf ${it.key}" }, PaddingValues()) } }
         compose.onNodeWithText("Unknown author").assertIsDisplayed()
-        compose.onNodeWithText("Persuasion").performClick()
+        compose.onNodeWithContentDescription("2 books").assertIsDisplayed()
         compose.onNodeWithText("Jane Austen").performClick()
-        assertEquals(listOf("open Persuasion", "shelf janeausten"), log)
+        assertEquals(listOf("shelf janeausten"), log)
     }
 
     @Test
@@ -130,16 +150,16 @@ class BookGridTest {
 
     @Test
     fun currentBookIsInSightWhenItAppears() {
-        val books = List(60) { book(it + 1L, "Book $it") }
+        val books = List(20) { book(it + 1L, "Book $it") }
         show(*books.toTypedArray())
         compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
         // The first book is opened.
         state.value = LibraryState(listOf(book(7, "Book 6", 0.1f)) + books.filter { it.id != 7L })
         compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsDisplayed()
-        // Back from another order.
-        state.value = state.value.copy(sort = LibrarySort.Title)
-        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
-        state.value = state.value.copy(sort = LibrarySort.Recent)
+        // Another one, from the end of the list.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(9)
+        state.value = LibraryState(listOf(book(3, "Book 2", 0.1f)) + books.filter { it.id != 3L })
         compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Book 2").assertIsDisplayed()
     }
 }

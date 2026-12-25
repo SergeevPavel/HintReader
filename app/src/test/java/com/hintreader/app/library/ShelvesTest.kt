@@ -40,6 +40,24 @@ class ShelvesTest {
     }
 
     @Test
+    fun bySeriesOnlyWhenTwoBooksShareOne() {
+        val alone = listOf(book("Two", series = "S", number = 2), book("First", series = "A", number = 1), book("Alone"))
+        assertEquals(listOf(LibrarySort.Recent, LibrarySort.Title, LibrarySort.Author), sortsFor(alone))
+        assertEquals(LibrarySort.entries, sortsFor(alone + book("Three", series = "s", number = 3)))
+    }
+
+    @Test
+    fun aBookJustAddedIsAmongTheRecentOnes() {
+        val opened = List(12) { book("Opened $it").copy(addedAt = it.toLong(), lastOpenedAt = 1_000L - it) }
+        val added = book("Added").copy(addedAt = 995)
+        val recent = recentBooks(opened + added + book("Old"))
+        assertEquals("Opened 0", recent.current?.title)
+        assertEquals(listOf("Opened 1", "Opened 2", "Opened 3", "Opened 4", "Opened 5", "Added", "Opened 6", "Opened 7"), recent.others.titles())
+        assertEquals(9, recentBooks(List(12) { book("New $it") }).size)
+        assertEquals(0, recentBooks(emptyList()).size)
+    }
+
+    @Test
     fun booksOfAnAuthorStandTogetherWhateverTheirFormat() {
         val shelves = byAuthor(listOf(book("The Waste Land", "T.S. Eliot"), book("Poems", "T. S. Eliot, Ezra Pound"), book("Both", "Ezra Pound, Ezra Pound")))
         assertEquals(listOf("T.S. Eliot" to 2, "Ezra Pound" to 2), shelves.map { it.title to it.books.size })

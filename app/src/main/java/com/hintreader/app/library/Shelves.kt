@@ -11,7 +11,7 @@ enum class LibrarySort {
     Recent, Title, Author, Series;
 
     companion object {
-        val DEFAULT = Recent
+        val DEFAULT = Title
 
         /** Stored name → sort; unknown or missing values fall back to [DEFAULT]. */
         fun parse(stored: String?): LibrarySort = entries.firstOrNull { it.name == stored } ?: DEFAULT
@@ -21,9 +21,26 @@ enum class LibrarySort {
 /** Books of one author or genre. [title] is null for books without an author. */
 data class Shelf(val key: String, val title: String?, val books: List<BookEntity>)
 
+/** The first page of the library: the book to continue, and the few others opened or added last. */
+data class RecentBooks(val current: BookEntity?, val others: List<BookEntity>) {
+    val size get() = others.size + if (current == null) 0 else 1
+}
+
+fun recentBooks(books: List<BookEntity>): RecentBooks {
+    val current = books.filter { it.lastOpenedAt != null }.maxByOrNull { it.lastOpenedAt!! }
+    val others = books.filter { it != current }.sortedByDescending { maxOf(it.lastOpenedAt ?: 0, it.addedAt) }
+    return RecentBooks(current, others.take(RECENT_BOOKS - if (current == null) 0 else 1))
+}
+
 /** What a search finds: books, and authors to open all their books. */
 data class LibraryMatches(val books: List<BookEntity>, val authors: List<Shelf>) {
     val isEmpty get() = books.isEmpty() && authors.isEmpty()
+}
+
+/** By series only when two books share one: otherwise it would be the order of titles with a few odd books on top. */
+fun sortsFor(books: List<BookEntity>): List<LibrarySort> {
+    val series = books.mapNotNull { book -> book.seriesName?.let(::plain) }
+    return LibrarySort.entries.filter { it != LibrarySort.Series || series.size > series.distinct().size }
 }
 
 /** [books] come last opened first, which is the order inside every shelf too. */
@@ -92,6 +109,9 @@ private fun titleKey(title: String): String {
 
 private fun plain(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase().replace(APOSTROPHES, "'").replace(SPACES, " ")
+
+/** With the current one. */
+private const val RECENT_BOOKS = 9
 
 private val SUFFIXES = setOf("jr", "sr", "ii", "iii", "iv")
 private val ARTICLE = Regex("^(?:the|an|a)\\s+", RegexOption.IGNORE_CASE)

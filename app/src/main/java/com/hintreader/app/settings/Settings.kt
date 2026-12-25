@@ -3,7 +3,6 @@ package com.hintreader.app.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -52,9 +51,8 @@ class Settings(context: Context) {
     /** Brightness level of the reader, 0..1; null: the device's brightness (B-33). */
     val brightness: Flow<Float?> = store.data.map { it[BRIGHTNESS]?.coerceIn(0f, 1f) }.distinctUntilChanged()
 
-    /** Order of the books in the library, and whether they are a list rather than covers. */
+    /** Order of all books of the library. */
     val librarySort: Flow<LibrarySort> = store.data.map { LibrarySort.parse(it[LIBRARY_SORT]) }.distinctUntilChanged()
-    val libraryAsList: Flow<Boolean> = store.data.map { it[LIBRARY_AS_LIST] ?: false }.distinctUntilChanged()
 
     /** The AI server as entered; fields not entered yet are empty. */
     val ai: Flow<AiEndpoint> = store.data
@@ -83,10 +81,6 @@ class Settings(context: Context) {
         store.edit { it[LIBRARY_SORT] = sort.name }
     }
 
-    suspend fun setLibraryAsList(asList: Boolean) {
-        store.edit { it[LIBRARY_AS_LIST] = asList }
-    }
-
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[THEME] = mode.name }
     }
@@ -109,7 +103,6 @@ class Settings(context: Context) {
         val FONT = stringPreferencesKey("font")
         val BRIGHTNESS = floatPreferencesKey("brightness")
         val LIBRARY_SORT = stringPreferencesKey("librarySort")
-        val LIBRARY_AS_LIST = booleanPreferencesKey("libraryAsList")
         val AI_BASE_URL = stringPreferencesKey("aiBaseUrl")
         val AI_KEY = stringPreferencesKey("aiKeyEncrypted")
         val AI_MODEL = stringPreferencesKey("aiModel")

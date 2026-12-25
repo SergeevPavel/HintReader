@@ -4,21 +4,20 @@
     <string name="library_empty">Your library is empty</string>
     <string name="library_empty_hint">Pick a free classic, or open an FB2 or EPUB file you already have.</string>
     <string name="open_file">Open a file</string>
-    <string name="tab_books">Books</string>
+    <string name="tab_recent">Recent</string>
     <string name="tab_authors">Authors</string>
     <string name="tab_genres">Genres</string>
     <string name="sort_recent">Recently opened</string>
     <string name="sort_title">By title</string>
     <string name="sort_author">By author</string>
     <string name="sort_series">By series</string>
-    <string name="show_list">Show as a list</string>
-    <string name="show_covers">Show covers</string>
+    <string name="recent_books">Read or added lately</string>
+    <string name="all_books">All books</string>
     <string name="unknown_author">Unknown author</string>
     <plurals name="books_count">
         <item quantity="one">%1$d book</item>
         <item quantity="other">%1$d books</item>
     </plurals>
-    <string name="search">Search</string>
     <string name="search_hint">Title, author or series</string>
     <string name="search_clear">Clear</string>
     <string name="search_books">In your library</string>

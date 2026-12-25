@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -18,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -72,7 +71,7 @@ fun LibrarySearchScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = remember(state, query) { search(state?.recent.orEmpty(), query) }
+    val matches = remember(state, query) { search(state?.books.orEmpty(), query) }
     Scaffold(topBar = { SearchField(query, onQuery = { query = it }, stringResource(R.string.search_hint), onBack) }) { padding ->
         if (state == null) return@Scaffold // still loading: nothing can be said about matches
         WithBookActions(viewModel, onOpenBook, onDetails) { actions -> SearchResults(query, matches, actions, onAuthor, onFindOnline, padding) }
@@ -127,19 +126,17 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, hint: String,
 @Composable
 internal fun SearchResults(query: String, matches: LibraryMatches, actions: BookActions, onAuthor: (String) -> Unit, onFindOnline: (String) -> Unit, contentPadding: PaddingValues) {
     if (query.isBlank()) return
-    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize().imePadding()) {
-        if (matches.isEmpty) {
-            item { Label(stringResource(R.string.search_nothing, query.trim())) }
+    RowsGrid(contentPadding, modifier = Modifier.imePadding()) { isWide ->
+        if (matches.isEmpty) wideItem("nothing") { Label(stringResource(R.string.search_nothing, query.trim())) }
+        if (matches.authors.isNotEmpty()) {
+            wideItem("authors") { Label(stringResource(R.string.tab_authors)) }
+            items(matches.authors, key = { "author ${it.key}" }) { NameRow(shelfName(it), onClick = { onAuthor(it.key) }, count = it.books.size) }
         }
         if (matches.books.isNotEmpty()) {
-            item { Label(stringResource(R.string.search_books)) }
-            items(matches.books, key = { it.id }) { book -> Row(Modifier.padding(horizontal = 20.dp)) { BookRow(book, actions) } }
+            wideItem("books") { Label(stringResource(R.string.search_books)) }
+            items(matches.books, key = { it.id }) { book -> BookRow(book, actions, isWide) }
         }
-        if (matches.authors.isNotEmpty()) {
-            item { Label(stringResource(R.string.tab_authors)) }
-            items(matches.authors, key = { "author ${it.key}" }) { ShelfTitle(it, onClick = { onAuthor(it.key) }, Modifier.padding(horizontal = 12.dp)) }
-        }
-        item(key = "online") {
+        wideItem("online") {
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = { onFindOnline(query.trim()) }, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().height(52.dp)) {
                     Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(20.dp))

@@ -37,7 +37,7 @@ IDs are never reused. **Next free ID: B-79.**
 | B-74 | One book model for all formats | tech debt | done | — |
 | B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
 | B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
-| B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | planned | — |
+| B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | done | — |
 | B-78 | Find a free book while typing | improvement | planned | — |
 
 ---
@@ -453,7 +453,7 @@ dialog has the library's colours, and all text stays readable.
 
 ## B-77 · Make a large library calm: recent books first, plain lists of authors and genres
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
 - **Origin:** PM verification of M9, 2026-12-25
 
 **Problem.** With 40 books the first page of the library shows a wall of small covers: about 15 at

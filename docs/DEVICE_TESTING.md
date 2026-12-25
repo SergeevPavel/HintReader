@@ -129,7 +129,7 @@ the app after the run, wiping the library.
 | `reader.layout.WordHitTest` | The word under a press; highlight boxes match the drawn ink on justified and hyphenated lines (tablet and phone width) |
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
-| `ui.library.BookGridTest` | The library: current book on top, covers and list, sorting, shelves, search results, long-press menu, empty library |
+| `ui.library.LibraryContentTest` | The library: current book on top, few books on the first tab, all books and their order, authors, search results, long-press menu, empty library |
 | `ui.catalog.CatalogUiTest` | "Find books" with a made-up catalog, offline: the next part only at the end of a list, errors, the page of a book from download to reading |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |

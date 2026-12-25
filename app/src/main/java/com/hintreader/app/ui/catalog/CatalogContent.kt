@@ -1,29 +1,20 @@
 package com.hintreader.app.ui.catalog
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,19 +30,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hintreader.app.HintReaderApplication
 import com.hintreader.app.R
 import com.hintreader.app.catalog.CatalogEntry
+import com.hintreader.app.ui.library.BookRowLayout
 import com.hintreader.app.ui.library.Cover
 import com.hintreader.app.ui.library.Label
-import com.hintreader.app.ui.library.SideMargin
-import com.hintreader.app.ui.library.sidePadding
+import com.hintreader.app.ui.library.NameRow
+import com.hintreader.app.ui.library.RowsGrid
+import com.hintreader.app.ui.library.wideItem
 import com.hintreader.catalog.CatalogBook
 import com.hintreader.catalog.CatalogError
 import kotlinx.coroutines.flow.first
@@ -78,11 +69,11 @@ internal fun CatalogBooks(
             more()
         }
     }
-    CatalogGrid(contentPadding, gridState) {
+    RowsGrid(contentPadding, gridState) {
         items(state.books, key = { it.id }) { book -> CatalogRow(book, book.id in downloaded, onClick = { onBook(book.id) }) }
         // Another key once there are books: the list holds on to the item at its top, and would
         // follow the first progress sign to the end (and so ask for the next part).
-        item(key = if (state.books.isEmpty()) "start" else "end", span = { GridItemSpan(maxLineSpan) }) {
+        wideItem(if (state.books.isEmpty()) "start" else "end") {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 when {
                     state.error != null -> ErrorWithRetry(state.error, onRetry)
@@ -102,57 +93,28 @@ internal fun CatalogEntries(
     contentPadding: PaddingValues,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    CatalogGrid(contentPadding, gridState) {
+    RowsGrid(contentPadding, gridState) {
         for ((heading, entries) in groups) {
-            item(key = heading, span = { GridItemSpan(maxLineSpan) }) { Label(heading) }
-            items(entries, key = { "$heading ${it.id}" }) { entry ->
-                Column(Modifier.clickable(role = Role.Button) { onEntry(entry) }) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = SideMargin, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(entry.name, fontFamily = FontFamily.Serif, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    HorizontalDivider(Modifier.padding(horizontal = SideMargin))
-                }
-            }
+            wideItem(heading) { Label(heading) }
+            items(entries, key = { "$heading ${it.id}" }) { entry -> NameRow(entry.name, onClick = { onEntry(entry) }) }
         }
-    }
-}
-
-@Composable
-private fun CatalogGrid(contentPadding: PaddingValues, gridState: LazyGridState, content: LazyGridScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (maxWidth >= 600.dp) 2 else 1),
-            state = gridState,
-            contentPadding = PaddingValues(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding()),
-            modifier = Modifier.fillMaxSize(),
-            content = content,
-        )
     }
 }
 
 @Composable
 private fun CatalogRow(book: CatalogBook, inLibrary: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = SideMargin, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    BookRowLayout(
+        book.title,
+        listOfNotNull(book.authors.ifEmpty { null }),
+        Modifier.clickable(role = Role.Button, onClick = onClick),
+        cover = { CatalogCover(book.id, book.title, book.authors, 52.dp) },
     ) {
-        CatalogCover(book.id, book.title, book.authors, 52.dp)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(book.title, fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (book.authors.isNotEmpty()) {
-                Text(
-                    book.authors, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
         if (inLibrary) {
-            Spacer(Modifier.width(12.dp))
-            Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.catalog_in_library), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.catalog_in_library), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

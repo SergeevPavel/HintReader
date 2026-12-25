@@ -19,6 +19,7 @@ import com.hintreader.app.ui.catalog.CatalogQuery
 import com.hintreader.app.ui.catalog.CatalogScreen
 import com.hintreader.app.ui.catalog.CatalogSearchScreen
 import com.hintreader.app.ui.history.HistoryScreen
+import com.hintreader.app.ui.library.AllBooksScreen
 import com.hintreader.app.ui.library.BookDetailsScreen
 import com.hintreader.app.ui.library.LibraryScreen
 import com.hintreader.app.ui.library.LibrarySearchScreen
@@ -37,6 +38,7 @@ object Routes {
     const val DETAILS = "details/{bookId}"
     const val SEARCH = "search"
     const val SHELF = "shelf/{kind}?key={key}"
+    const val ALL_BOOKS = "books"
     const val CATALOG_SEARCH = "catalog/search?words={words}"
     const val CATALOG_AUTHOR = "catalog/author/{id}?name={name}"
     const val CATALOG_CATEGORY = "catalog/category/{id}?name={name}"
@@ -87,6 +89,7 @@ fun HintReaderNavHost(
                         onDetails = { id -> nav.navigate(Routes.details(id)) },
                         onSearch = { nav.navigate(Routes.SEARCH) },
                         onShelf = { kind, key -> nav.navigate(Routes.shelf(kind, key)) },
+                        onAllBooks = { nav.navigate(Routes.ALL_BOOKS) },
                         onFindBooks = onFindBooks,
                         bottomBar = bar,
                         openFileRequest = openFileRequest,
@@ -103,6 +106,13 @@ fun HintReaderNavHost(
                         bottomBar = bar,
                     )
                 },
+            )
+        }
+        composable(Routes.ALL_BOOKS) {
+            AllBooksScreen(
+                onBack = { nav.popBackStack() },
+                onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
+                onDetails = { id -> nav.navigate(Routes.details(id)) },
             )
         }
         catalog(nav)

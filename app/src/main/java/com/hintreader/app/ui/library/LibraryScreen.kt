@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +55,7 @@ fun LibraryScreen(
     onDetails: (Long) -> Unit = {},
     onSearch: () -> Unit = {},
     onShelf: (ShelfKind, String) -> Unit = { _, _ -> },
+    onAllBooks: () -> Unit = {},
     onFindBooks: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     openFileRequest: Uri? = null,
@@ -65,8 +65,9 @@ fun LibraryScreen(
     val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
+    val hasBooks = !state?.books.isNullOrEmpty()
     val snackbar = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(LibraryTab.Books) }
+    var tab by rememberSaveable { mutableStateOf(LibraryTab.Recent) }
     val scroll = LibraryTab.entries.associateWith { rememberLazyGridState() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.import(uri)
@@ -108,8 +109,7 @@ fun LibraryScreen(
                         )
                     },
                     actions = {
-                        if (!state?.recent.isNullOrEmpty()) {
-                            IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) }
+                        if (hasBooks) {
                             IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
                         }
                         IconButton(onClick = onSettings) {
@@ -117,30 +117,31 @@ fun LibraryScreen(
                         }
                     },
                 )
-                if (!state?.recent.isNullOrEmpty()) PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })
+                if (hasBooks) {
+                    SearchButton(stringResource(R.string.search_hint), onSearch)
+                    PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })
+                }
                 if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
     ) { padding ->
         val library = state ?: return@Scaffold // still loading
-        if (library.recent.isEmpty()) {
+        if (library.books.isEmpty()) {
             EmptyLibrary(onFindBooks, onOpenFile = pickFile, Modifier.padding(padding))
             return@Scaffold
         }
         WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
             when (tab) {
-                LibraryTab.Books -> BooksView(library, actions, viewModel::sort, viewModel::showAsList, padding, scroll.getValue(tab))
-                LibraryTab.Authors ->
-                    ShelvesView(library.authors, actions, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
-                LibraryTab.Genres ->
-                    ShelvesView(library.genres, actions, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
+                LibraryTab.Recent -> RecentView(library, actions, onAllBooks, padding, scroll.getValue(tab))
+                LibraryTab.Authors -> ShelvesView(library.authors, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
+                LibraryTab.Genres -> ShelvesView(library.genres, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
             }
         }
     }
 }
 
 internal enum class LibraryTab(@param:StringRes val title: Int) {
-    Books(R.string.tab_books), Authors(R.string.tab_authors), Genres(R.string.tab_genres)
+    Recent(R.string.tab_recent), Authors(R.string.tab_authors), Genres(R.string.tab_genres)
 }
 
 /** The three views of the library or of the catalog. */
