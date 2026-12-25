@@ -28,4 +28,6 @@ data class BookEntity(
     val positionContext: String? = null,
     /** How far the book has been read, 0..1; null = never opened. */
     val readingProgress: Float? = null,
+    /** Genres as the file writes them, one per line (see `genresOf`); null = not read from the file yet. */
+    val genres: String? = null,
 )

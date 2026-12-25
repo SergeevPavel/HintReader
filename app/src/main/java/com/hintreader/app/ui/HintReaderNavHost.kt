@@ -14,6 +14,9 @@ import com.hintreader.app.ui.about.LicenceScreen
 import com.hintreader.app.ui.history.HistoryScreen
 import com.hintreader.app.ui.library.BookDetailsScreen
 import com.hintreader.app.ui.library.LibraryScreen
+import com.hintreader.app.ui.library.LibrarySearchScreen
+import com.hintreader.app.ui.library.ShelfKind
+import com.hintreader.app.ui.library.ShelfScreen
 import com.hintreader.app.ui.reader.ReaderScreen
 import com.hintreader.app.ui.settings.AiSettingsScreen
 import com.hintreader.app.ui.settings.SettingsScreen
@@ -25,11 +28,15 @@ object Routes {
     const val AI_SETTINGS = "settings/ai"
     const val HISTORY = "settings/history"
     const val DETAILS = "details/{bookId}"
+    const val SEARCH = "search"
+    const val SHELF = "shelf/{kind}?key={key}"
     const val ABOUT = "about"
     const val LICENCE = "licence/{creditId}"
     fun licence(credit: Credit) = "licence/${credit.id}"
     fun reader(bookId: Long) = "reader/$bookId"
     fun details(bookId: Long) = "details/$bookId"
+    /** [key]: of the [com.hintreader.app.library.Shelf]; empty for books without an author. */
+    fun shelf(kind: ShelfKind, key: String) = "shelf/$kind?key=${Uri.encode(key)}"
 }
 
 /**
@@ -60,8 +67,33 @@ fun HintReaderNavHost(
                 onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
                 onSettings = { nav.navigate(Routes.SETTINGS) },
                 onDetails = { id -> nav.navigate(Routes.details(id)) },
+                onSearch = { nav.navigate(Routes.SEARCH) },
+                onShelf = { kind, key -> nav.navigate(Routes.shelf(kind, key)) },
                 openFileRequest = openFileRequest,
                 onOpenFileHandled = onOpenFileHandled,
+            )
+        }
+        composable(Routes.SEARCH) {
+            LibrarySearchScreen(
+                onBack = { nav.popBackStack() },
+                onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
+                onDetails = { id -> nav.navigate(Routes.details(id)) },
+                onAuthor = { key -> nav.navigate(Routes.shelf(ShelfKind.Author, key)) },
+            )
+        }
+        composable(
+            Routes.SHELF,
+            arguments = listOf(
+                navArgument("kind") { type = NavType.StringType },
+                navArgument("key") { defaultValue = "" },
+            ),
+        ) { entry ->
+            ShelfScreen(
+                kind = ShelfKind.valueOf(entry.arguments!!.getString("kind")!!),
+                shelfKey = entry.arguments!!.getString("key").orEmpty(),
+                onBack = { nav.popBackStack() },
+                onOpenBook = { id -> nav.navigate(Routes.reader(id)) },
+                onDetails = { id -> nav.navigate(Routes.details(id)) },
             )
         }
         composable(

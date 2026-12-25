@@ -74,6 +74,7 @@ class BookLibrary(
                 fileHash = hash,
                 fileSize = file.length(),
                 addedAt = clock(),
+                genres = storedGenres(d.genres),
             )
             return try {
                 ImportResult.Imported(entity.copy(id = store.insert(entity)))
@@ -95,6 +96,13 @@ class BookLibrary(
         BookDetails.of(parser.parse(File(book.filePath), DESCRIPTION_ONLY).description)
     } catch (e: BookParseException) {
         null
+    }
+
+    /** Genres from the stored file, for the database; none if it cannot be read. */
+    fun genres(book: BookEntity): String = try {
+        storedGenres(parser.parse(File(book.filePath), DESCRIPTION_ONLY).description.genres)
+    } catch (e: BookParseException) {
+        ""
     }
 
     /** The whole book, for the reader. @throws BookParseException if it cannot be read. */

@@ -60,6 +60,13 @@ class LibraryRepository(
         result
     }
 
+    /** Books added before the library kept genres get them from their files. */
+    suspend fun readMissingGenres() = withContext(Dispatchers.IO) {
+        val books = dao.withoutGenres()
+        for (book in books) dao.setGenres(book.id, library.genres(book))
+        if (books.isNotEmpty()) Log.i(TAG, "Genres read for ${books.size} books")
+    }
+
     /** Description details of a stored book (details screen); null if unreadable. */
     suspend fun details(book: BookEntity): BookDetails? = withContext(Dispatchers.IO) { library.details(book) }
 

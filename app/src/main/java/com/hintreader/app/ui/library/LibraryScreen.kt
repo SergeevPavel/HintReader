@@ -3,20 +3,27 @@ package com.hintreader.app.ui.library
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -26,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -46,15 +54,18 @@ fun LibraryScreen(
     onOpenBook: (Long) -> Unit,
     onSettings: () -> Unit,
     onDetails: (Long) -> Unit = {},
+    onSearch: () -> Unit = {},
+    onShelf: (ShelfKind, String) -> Unit = { _, _ -> },
     openFileRequest: Uri? = null,
     onOpenFileHandled: () -> Unit = {},
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
     val resources = LocalResources.current
-    val books by viewModel.books.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var toDelete by remember { mutableStateOf<BookEntity?>(null) }
+    var tab by rememberSaveable { mutableStateOf(LibraryTab.Books) }
+    val scroll = LibraryTab.entries.associateWith { rememberLazyGridState() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.import(uri)
     }
@@ -95,7 +106,8 @@ fun LibraryScreen(
                             )
                         },
                         actions = {
-                            if (!books.isNullOrEmpty()) {
+                            if (!state?.recent.isNullOrEmpty()) {
+                                IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) }
                                 IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
                             }
                             IconButton(onClick = onSettings) {
@@ -103,25 +115,70 @@ fun LibraryScreen(
                             }
                         },
                     )
+                    if (!state?.recent.isNullOrEmpty()) LibraryTabs(tab, onSelect = { tab = it })
                     if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             },
         ) { padding ->
-            val list = books ?: return@Scaffold // still loading
-            if (list.isEmpty()) {
+            val library = state ?: return@Scaffold // still loading
+            if (library.recent.isEmpty()) {
                 EmptyLibrary(onOpenFile = pickFile, Modifier.padding(padding))
-            } else {
-                BookGrid(list, BookActions(open = { onOpenBook(it.id) }, details = { onDetails(it.id) }, delete = { toDelete = it }), padding)
+                return@Scaffold
+            }
+            WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
+                when (tab) {
+                    LibraryTab.Books -> BooksView(library, actions, viewModel::sort, viewModel::showAsList, padding, scroll.getValue(tab))
+                    LibraryTab.Authors ->
+                        ShelvesView(library.authors, actions, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
+                    LibraryTab.Genres ->
+                        ShelvesView(library.genres, actions, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
+                }
             }
         }
+    }
+}
 
-        toDelete?.let { book ->
-            DeleteBookDialog(
-                title = book.title,
-                onConfirm = { viewModel.delete(book); toDelete = null },
-                onDismiss = { toDelete = null },
+internal enum class LibraryTab(@param:StringRes val title: Int) {
+    Books(R.string.tab_books), Authors(R.string.tab_authors), Genres(R.string.tab_genres)
+}
+
+@Composable
+private fun LibraryTabs(selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
+    SecondaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        indicator = {
+            TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(selected.ordinal), color = MaterialTheme.colorScheme.secondary)
+        },
+    ) {
+        for (tab in LibraryTab.entries) {
+            Tab(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                text = { Text(stringResource(tab.title), fontSize = 15.sp) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** What [content] can do with a book; deleting asks first. */
+@Composable
+internal fun WithBookActions(
+    viewModel: LibraryViewModel,
+    onOpenBook: (Long) -> Unit,
+    onDetails: (Long) -> Unit,
+    content: @Composable (BookActions) -> Unit,
+) {
+    var toDelete by remember { mutableStateOf<BookEntity?>(null) }
+    content(BookActions(open = { onOpenBook(it.id) }, details = { onDetails(it.id) }, delete = { toDelete = it }))
+    toDelete?.let { book ->
+        DeleteBookDialog(
+            title = book.title,
+            onConfirm = { viewModel.delete(book); toDelete = null },
+            onDismiss = { toDelete = null },
+        )
     }
 }
 

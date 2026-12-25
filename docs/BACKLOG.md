@@ -17,7 +17,7 @@ IDs are never reused. **Next free ID: B-75.**
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
-| B-23 | Search, sort and group the library | feature | planned | — |
+| B-23 | Search, sort and group the library | feature | done | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
@@ -83,7 +83,7 @@ will be needed for translation.
 
 ## B-23 · Search, sort and group the library
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21); grouping: PM request, M9 planning, 2026-12-25
 
 **Problem.** With many books the library is a single list ordered by last opened; there is no
