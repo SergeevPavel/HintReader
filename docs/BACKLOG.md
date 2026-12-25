@@ -27,7 +27,7 @@ IDs are never reused. **Next free ID: B-75.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
-| B-63 | Read EPUB books | feature | planned | — |
+| B-63 | Read EPUB books | feature | done | — |
 | B-64 | Find and download free books from Project Gutenberg | feature | planned | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
@@ -258,7 +258,7 @@ yet stays highlighted until its sheet closes.
 
 ## B-63 · Read EPUB books
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** PM request (Gutenberg integration), 2026-11-30
 
 **Problem.** The app reads only FB2. Most free and bought books outside the Russian-speaking

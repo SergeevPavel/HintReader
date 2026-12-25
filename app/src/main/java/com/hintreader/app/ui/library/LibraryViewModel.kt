@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 
 /** One-off messages shown as a snackbar. */
 sealed interface LibraryMessage {
-    data class NotFb2(val fileName: String) : LibraryMessage
+    data class NotABook(val fileName: String) : LibraryMessage
+    data class Protected(val fileName: String) : LibraryMessage
     data class AlreadyInLibrary(val title: String) : LibraryMessage
     /** A file from another app is in the library: open it in the reader. */
     data class Open(val bookId: Long) : LibraryMessage
@@ -47,7 +48,7 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
         when (result) {
             is ImportResult.Imported -> Unit // the list updates from the database
             is ImportResult.Duplicate -> _messages.send(LibraryMessage.AlreadyInLibrary(result.existing.title))
-            is ImportResult.Invalid -> _messages.send(LibraryMessage.NotFb2(repository.displayName(uri)))
+            is ImportResult.Invalid -> _messages.send(refusal(result, uri))
         }
     }
 
@@ -56,8 +57,13 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
         when (result) {
             is ImportResult.Imported -> _messages.send(LibraryMessage.Open(result.book.id))
             is ImportResult.Duplicate -> _messages.send(LibraryMessage.Open(result.existing.id))
-            is ImportResult.Invalid -> _messages.send(LibraryMessage.NotFb2(repository.displayName(uri)))
+            is ImportResult.Invalid -> _messages.send(refusal(result, uri))
         }
+    }
+
+    private suspend fun refusal(result: ImportResult.Invalid, uri: Uri): LibraryMessage {
+        val name = repository.displayName(uri)
+        return if (result.isProtected) LibraryMessage.Protected(name) else LibraryMessage.NotABook(name)
     }
 
     private fun importThen(uri: Uri, then: suspend (ImportResult) -> Unit) {

@@ -25,7 +25,7 @@ data class Book(
 data class Description(
     val title: String,
     val authors: List<Author> = emptyList(),
-    /** As written in the file: FB2 genre codes. */
+    /** As written in the file: FB2 genre codes, EPUB subjects. */
     val genres: List<String> = emptyList(),
     val language: String? = null,
     val annotation: List<Block> = emptyList(),

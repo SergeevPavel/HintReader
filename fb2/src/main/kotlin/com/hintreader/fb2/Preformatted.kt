@@ -10,6 +10,7 @@ import com.hintreader.book.Poem
 import com.hintreader.book.Stanza
 import com.hintreader.book.Styled
 import com.hintreader.book.Text
+import com.hintreader.book.normalizeWhitespace
 
 /**
  * Recovers structure from "preformatted" paragraphs: plain-text editions (common on lib.ru)

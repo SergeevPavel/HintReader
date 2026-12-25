@@ -91,8 +91,11 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
             val start = blocks.size
             section.title?.let { title ->
                 val index = emitTitle(title, sheet.sectionTitle(depth), Role.SectionTitle)
-                if (index != null) toc += TocEntry(name ?: title.plainText(), depth, index)
+                if (index != null) toc += TocEntry(name ?: section.contentsName ?: title.plainText(), depth, index)
             }
+            // A chapter named only in the file's contents: the entry points at its first block.
+            val contentsName = section.contentsName
+            if (section.title == null && contentsName != null) toc += TocEntry(contentsName, depth, start)
             section.epigraphs.forEach(::emitEpigraph)
             section.image?.let(::emitImage)
             section.annotation.forEach(::emitBlock)

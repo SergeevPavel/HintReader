@@ -7,6 +7,7 @@ import com.hintreader.book.BookParseException
 import com.hintreader.book.BookParser
 import com.hintreader.book.ImagePolicy
 import com.hintreader.book.ParseOptions
+import com.hintreader.book.ProtectedBookException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -23,14 +24,15 @@ interface BookStore {
 sealed interface ImportResult {
     data class Imported(val book: BookEntity) : ImportResult
     data class Duplicate(val existing: BookEntity) : ImportResult
-    data class Invalid(val reason: String) : ImportResult
+    /** [isProtected]: a book, but encrypted (DRM). */
+    data class Invalid(val reason: String, val isProtected: Boolean = false) : ImportResult
 }
 
 /**
  * Library file management, independent of Android (unit-tested on the JVM).
  *
  * Import: copy the source into [booksDir] while hashing it → skip if a book with the same
- * content exists → parse metadata (FB2 or FB2.zip) → save cover into [coversDir] → insert.
+ * content exists → parse metadata → save cover into [coversDir] → insert.
  * Blocking; call from a background thread.
  */
 class BookLibrary(
@@ -54,12 +56,12 @@ class BookLibrary(
             val parsed = try {
                 parser.parse(temp, METADATA_ONLY)
             } catch (e: BookParseException) {
-                return ImportResult.Invalid(e.message ?: "Not a readable book")
+                return ImportResult.Invalid(e.message ?: "Not a readable book", isProtected = e is ProtectedBookException)
             }
 
-            val file = File(booksDir, "$hash.${if (isZip(temp)) "fb2.zip" else "fb2"}")
+            val file = File(booksDir, "$hash.${extensionOf(temp)}")
+            val cover = parsed.coverImage?.let { saveCover(hash, it) } // before the file it is read from moves
             if (!temp.renameTo(file)) temp.copyTo(file, overwrite = true)
-            val cover = parsed.coverImage?.let { saveCover(hash, it) }
 
             val d = parsed.description
             val entity = BookEntity(
@@ -115,12 +117,6 @@ class BookLibrary(
             else -> "img"
         }
         return File(coversDir, "$hash.$ext").apply { writeBytes(data) }
-    }
-
-    private fun isZip(file: File): Boolean = file.inputStream().use { input ->
-        val head = ByteArray(4)
-        input.read(head) == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() &&
-            head[2] == 0x03.toByte() && head[3] == 0x04.toByte()
     }
 
     private companion object {

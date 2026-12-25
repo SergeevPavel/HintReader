@@ -9,7 +9,7 @@ Free, open source, works offline.
 
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL%20v3-blue.svg)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)
-![Format: FB2](https://img.shields.io/badge/format-FB2-orange.svg)
+![Formats: FB2, EPUB](https://img.shields.io/badge/formats-FB2%20%7C%20EPUB-orange.svg)
 
 <img src="docs/images/hero.png" width="640" alt="HintReader on a tablet in the light theme and on a phone in the dark theme, each showing the translation of a pressed word">
 
@@ -28,7 +28,7 @@ book.
   you press.
 - ✈️ **Offline:** the dictionary is built in. No account, no tracking;
   nothing goes online unless you set up the optional AI assistant.
-- 📚 **FB2 books**, plain or zipped.
+- 📚 **FB2 books**, plain or zipped, **and EPUB books** without DRM.
 - 📱 **Phones and tablets** with Android 8.0 or newer.
 
 <table>
@@ -48,7 +48,7 @@ book.
 
 Download the APK from the [Releases](https://github.com/SergeevPavel/HintReader/releases)
 page and open it on your device (allow installing from your browser or file manager when
-Android asks). Then tap **+** in the library to add an FB2 book.
+Android asks). Then tap **+** in the library to add an FB2 or EPUB book.
 
 ## Feedback
 

@@ -85,7 +85,8 @@ fun LibraryScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val text = when (message) {
-                is LibraryMessage.NotFb2 -> resources.getString(R.string.error_not_fb2, message.fileName)
+                is LibraryMessage.NotABook -> resources.getString(R.string.error_not_a_book, message.fileName)
+                is LibraryMessage.Protected -> resources.getString(R.string.error_protected, message.fileName)
                 is LibraryMessage.AlreadyInLibrary -> resources.getString(R.string.already_in_library)
                 is LibraryMessage.Open -> {
                     openBook(message.bookId)

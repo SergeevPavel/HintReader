@@ -10,6 +10,7 @@ import com.hintreader.book.Paragraph
 import com.hintreader.book.Section
 import com.hintreader.book.Styled
 import com.hintreader.book.Text
+import com.hintreader.book.normalizeWhitespace
 
 /**
  * Re-joins paragraphs of books converted line by line (e.g. az.lib.ru's Chekhov): every printed

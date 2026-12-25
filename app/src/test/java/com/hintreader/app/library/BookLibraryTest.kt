@@ -1,6 +1,8 @@
 package com.hintreader.app.library
 
 import com.hintreader.app.data.BookEntity
+import com.hintreader.epub.chapter
+import com.hintreader.epub.epubOf
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -97,6 +99,23 @@ class BookLibraryTest {
         assertTrue(book.filePath.endsWith(".fb2.zip"))
         assertEquals("All Constructs", book.title)
         assertArrayEquals(zip, File(book.filePath).readBytes())
+    }
+
+    @Test
+    fun importsEpubAsEpub() {
+        val book = (library.import(epubOf(chapter("<h1>One</h1><p>Text.</p>"), cover = byteArrayOf(1, 2, 3)).inputStream(), "x.epub") as ImportResult.Imported).book
+        assertEquals("T", book.title)
+        assertEquals("Lewis Carroll", book.authors)
+        assertTrue(book.filePath.endsWith(".epub"))
+        assertArrayEquals(byteArrayOf(1, 2, 3), File(book.coverPath!!).readBytes())
+        assertEquals(1, library.read(book).mainBody!!.sections.size)
+    }
+
+    @Test
+    fun protectedEpubIsRefusedAsProtected() {
+        val result = library.import(epubOf(chapter("<p>x</p>"), encryption = "http://www.w3.org/2001/04/xmlenc#aes128-cbc").inputStream(), "x.epub")
+        assertTrue((result as ImportResult.Invalid).isProtected)
+        assertEquals(emptyList<String>(), filesIn(booksDir))
     }
 
     @Test

@@ -20,4 +20,7 @@ data class ParseOptions(
 
 enum class ImagePolicy { All, CoverOnly, None }
 
-class BookParseException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class BookParseException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** The book is encrypted (DRM): it can be read only by the seller's own app. */
+class ProtectedBookException : BookParseException("The book is protected (DRM)")

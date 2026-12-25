@@ -11,6 +11,8 @@ data class Section(
     val annotation: List<Block>,
     /** Content blocks and nested [Section]s, in reading order. */
     val content: List<Block>,
+    /** Name in the table of contents; null = the title. A section may have a name and no title. */
+    val contentsName: String? = null,
 ) : Block
 
 /** Title lines; an empty line inside a title is a paragraph with no inlines. */

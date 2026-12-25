@@ -38,7 +38,7 @@ COMFORTABLE READING
 • Works on phones and tablets
 
 YOUR BOOKS
-• Opens FB2 books, plain or zipped (.fb2, .fb2.zip)
+• Opens FB2 books, plain or zipped (.fb2, .fb2.zip), and EPUB books without DRM
 • Add books from your device or open them from another app
 • Books are not included: you add your own files
 
@@ -86,7 +86,7 @@ HintReader для тех, кто хочет читать настоящие ан
 • Для телефонов и планшетов
 
 ВАШИ КНИГИ
-• Открывает книги FB2, в том числе в архиве (.fb2, .fb2.zip)
+• Открывает книги FB2, в том числе в архиве (.fb2, .fb2.zip), и EPUB без DRM
 • Добавляйте книги с устройства или открывайте их из другого приложения
 • Книг в комплекте нет: вы добавляете свои файлы
 

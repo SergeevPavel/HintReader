@@ -13,7 +13,7 @@ data class BookEntity(
     val authors: String,
     val seriesName: String?,
     val seriesNumber: Int?,
-    /** The imported copy: `<filesDir>/books/<hash>.fb2` or `.fb2.zip`. */
+    /** The imported copy: `<filesDir>/books/<hash>.fb2`, `.fb2.zip` or `.epub`. */
     val filePath: String,
     /** Saved cover image, if the book has one. */
     val coverPath: String?,

@@ -8,6 +8,7 @@ import com.hintreader.book.Inline
 import com.hintreader.book.InlineImage
 import com.hintreader.book.Link
 import com.hintreader.book.Paragraph
+import com.hintreader.book.mapParagraphs
 import com.hintreader.book.Poem
 import com.hintreader.book.Section
 import com.hintreader.book.Stanza
@@ -58,7 +59,7 @@ internal object PlainFootnotes {
         var expected = numbers.first()
         var linked = 0
         val linkedText = main.sections.subList(0, notesIndex).map { section ->
-            mapParagraphs(section) { p ->
+            section.mapParagraphs { p ->
                 val (inlines, next, count) = linkReferences(p.inlines, expected, numbers)
                 expected = next
                 linked += count
@@ -134,7 +135,7 @@ internal object PlainFootnotes {
         var found = false
         book.bodies.forEach { body ->
             body.sections.forEach { s ->
-                mapParagraphs(s) { p ->
+                s.mapParagraphs { p ->
                     if (!found && containsNoteLink(p.inlines)) found = true
                     p
                 }
@@ -150,30 +151,6 @@ internal object PlainFootnotes {
             else -> false
         }
     }
-
-    /** Applies [f] to every paragraph of [block] in reading order. */
-    private fun mapParagraphs(block: Block, f: (Paragraph) -> Paragraph): Block = when (block) {
-        is Paragraph -> f(block)
-        is Section -> block.copy(
-            title = block.title?.let { mapTitle(it, f) },
-            epigraphs = block.epigraphs.map { mapParagraphs(it, f) as Epigraph },
-            annotation = block.annotation.map { mapParagraphs(it, f) },
-            content = block.content.map { mapParagraphs(it, f) },
-        )
-        is Title -> mapTitle(block, f)
-        is Epigraph -> block.copy(content = block.content.map { mapParagraphs(it, f) }, textAuthors = block.textAuthors.map(f))
-        is Cite -> block.copy(content = block.content.map { mapParagraphs(it, f) }, textAuthors = block.textAuthors.map(f))
-        is Poem -> block.copy(
-            title = block.title?.let { mapTitle(it, f) },
-            epigraphs = block.epigraphs.map { mapParagraphs(it, f) as Epigraph },
-            stanzas = block.stanzas.map { s -> Stanza(s.title?.let { mapTitle(it, f) }, s.subtitle?.let(f), s.verses.map(f)) },
-            textAuthors = block.textAuthors.map(f),
-        )
-        is Table -> block.copy(rows = block.rows.map { row -> row.map(f) })
-        else -> block
-    }
-
-    private fun mapTitle(title: Title, f: (Paragraph) -> Paragraph) = Title(title.paragraphs.map(f))
 
     private fun plain(inlines: List<Inline>): String = buildString {
         fun walk(list: List<Inline>) {

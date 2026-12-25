@@ -38,7 +38,7 @@ installed via ADB* in Developer options.
 ```
 1. change code
 2. ./gradlew checkAll                       # all JVM unit tests + lint (no device)
-   scripts/device.sh instrumented           # same + Android tests on the device (if :fb2 or tested app code touched)
+   scripts/device.sh instrumented           # same + Android tests on the device (if :fb2, :epub or tested app code touched)
 3. scripts/device.sh install                # build + install, keeps app data
 4. scripts/device.sh start                  # fresh launch, clears logs
 5. drive the scenario                       # push / pick / tap / swipe / back
@@ -78,7 +78,10 @@ know `.fb2`: tapping one asks "Open as" → **Other** → **HintReader Dev** →
 "Always": it would change the PM's defaults). It opens `.zip` itself: long-press → More →
 **Open in app**. **Share** offers the apps too. The chooser lists both HintReader and
 HintReader Dev (slate-blue icon): always pick HintReader Dev. Its search does not find
-just-pushed files; browse Downloads/Received files → Download Manager instead. Taps in these apps need
+just-pushed files; browse Downloads/Received files → Download Manager instead (a file that is
+missing there too is not indexed yet: `adb shell am broadcast -a
+android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/<br_file>`). A tap on
+`.epub` offers the apps at once. Taps in these apps need
 `EXPECT=com.huawei.filemanager` (the chooser is `com.huawei.android.internal.app`). The app
 runs in the file manager's task: Back from the library returns there. Delete the books
 imported this way afterwards (long-press → Delete).
@@ -104,8 +107,8 @@ imported this way afterwards (long-press → Delete).
 | `instrumented [class]` | Install app + test APKs and run instrumented tests with `am instrument` (all, or one class / `class#method`); app data is kept; the test APK is uninstalled afterwards (it would show as an "app details" icon on the home screen) |
 
 ## Instrumented tests
-`app/src/androidTest` plus the whole `:fb2` JVM test suite, which is compiled into the
-Android test APK so the parser is also verified against Android's built-in `XmlPullParser`
+`app/src/androidTest` plus the whole `:fb2` and `:epub` JVM test suites, which are compiled into the
+Android test APK so the parsers are also verified against Android's built-in `XmlPullParser`
 (the JVM tests use kxml2), and the `:dict` logic tests (`dict/src/test`; the tests that read
 the dictionary file through JDBC, `dict/src/test-jdbc`, run on the JVM only:
 `./gradlew :dict:test`). Test method names must be plain camelCase identifiers (no backtick
@@ -135,7 +138,7 @@ the app after the run, wiping the library.
 | `ui.library.OpenFileTest` | A file from another app is imported once and opened |
 | `dictionary.BundledWordLookupTest` | The bundled dictionary installs and finds words and forms; timing: `adb logcat -d -s DictionaryPerf` |
 | `:dict` logic tests (compiled in) | Word boundaries, normalisation, lookup and Mueller formatting on Android (`com.hintreader.dict.*`) |
-| `:fb2` test suite (compiled in) | Parser on Android's XML parser and regex engine |
+| `:fb2` and `:epub` test suites (compiled in) | Parsers on Android's XML parser and regex engine |
 
 Visual review of rendering:
 ```
@@ -154,13 +157,15 @@ Several devices connected (e.g. tablet + emulator): select one with the standard
   `constructs.fb2`: title "All Constructs", authors "Alexander S. Pushkin, Anon"),
   `br_cover.fb2` (real PNG cover, long title, series), `br_pronunciation.fb2` (one word per
   line to look up: together every phonetic symbol), `br_nested.fb2` (a foreword, three
-  parts of eight chapters, notes).
+  parts of eight chapters, notes), `br_epub.epub` (two chapters, two kinds of note marks),
+  `br_protected.epub` (encrypted text, refused on import).
 - Large books for performance checks are generated, not committed (they are big).
 - `fb2/src/test/resources/` — fixtures for JVM unit tests.
 - `testdata/corpus/` — real-world QA corpus (git-ignored), downloaded by
   `scripts/fetch-corpus.sh`: Russian classics (`br_ru_*`, az.lib.ru), English classics
   (`br_en_*`, Project Gutenberg HTML converted by `scripts/gutenberg2fb2.py`), pandoc
-  fixtures; checked by `CorpusTest` (JVM, skipped if absent; the English books also by the
+  fixtures, and EPUB books (`br_en_*.epub` from Project Gutenberg, `br_sample_*.epub` from the
+  samples of the EPUB standard); checked by `CorpusTest` and `EpubCorpusTest` (JVM, skipped if absent; the English books also by the
   dictionary's `EnglishCorpusTest`, which prints coverage, samples of each normalisation rule
   and the most frequent misses) and used for manual
   QA: `scripts/device.sh import testdata/corpus/*`. See [milestones/M1-QA.md](milestones/M1-QA.md).
@@ -200,7 +205,7 @@ touch its library.
   before assuming who changed what.
 - Checking something in a PM's book: HintReader's files cannot be read. Ask the PM to open the
   file with HintReader Dev too ("Open with"), then check it there read-only with a **temporary**
-  instrumented test that parses the stored copy (`filesDir/books/<sha256>.fb2`) and logs the
+  instrumented test that parses the stored copy (`filesDir/books/<sha256>.<ext>`) and logs the
   result; never commit it and never copy the book off the device.
 
 ## Rules and known pitfalls
@@ -232,6 +237,9 @@ touch its library.
 - **Input is never sent blindly.** `tap`/`swipe`/`back`/`pick` abort (exit code 2) unless the
   expected app is in the foreground, so a failed launch cannot send taps to the home screen or
   another app. For input into another app set `EXPECT=<package>`.
+- **Taps and swipes that do nothing in the reader** may mean that something presses the screen (a
+  cover, a hand): the reader then sees a second finger. `adb shell getevent -lt` prints a steady
+  stream of `ABS_MT_POSITION` lines in that case.
 - **Type one character at a time.** A fast `adb shell input text` burst loses characters on
   this device's keyboard; `pick` handles this.
 - **The picker remembers its last search**; `pick` clears the field before typing.

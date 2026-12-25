@@ -53,8 +53,8 @@ class OpenFileTest {
     }
 
     @Test
-    fun aFileThatIsNotFb2IsReported() {
+    fun aFileThatIsNotABookIsReported() {
         val viewModel = LibraryViewModel(repository)
-        assertEquals(LibraryMessage.NotFb2("broken.fb2"), openAndWait(viewModel, file("broken.fb2", "not xml at all")))
+        assertEquals(LibraryMessage.NotABook("broken.fb2"), openAndWait(viewModel, file("broken.fb2", "not xml at all")))
     }
 }
