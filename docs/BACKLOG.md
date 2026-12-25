@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-74.**
+IDs are never reused. **Next free ID: B-75.**
 
 ## Index
 
@@ -17,7 +17,7 @@ IDs are never reused. **Next free ID: B-74.**
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
-| B-23 | Search and sort in the library | feature | planned | — |
+| B-23 | Search, sort and group the library | feature | planned | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
@@ -34,6 +34,7 @@ IDs are never reused. **Next free ID: B-74.**
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
 | B-73 | Give the library a look of its own | improvement | planned | — |
+| B-74 | One book model for all formats | tech debt | planned | — |
 
 ---
 
@@ -80,19 +81,21 @@ will be needed for translation.
 
 **Done when.** On the tablet, taps on the edges turn pages and do not conflict with word taps.
 
-## B-23 · Search and sort in the library
+## B-23 · Search, sort and group the library
 
 - **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
-- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
+- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21); grouping: PM request, M9 planning, 2026-12-25
 
 **Problem.** With many books the library is a single list ordered by last opened; there is no
-way to find a book by title or author.
+way to find a book by title or author, or to see the books of one author or genre together.
 
-**Proposal.** A search field (title, author, series) and sort options (recent, title,
-author, series).
+**Proposal.** A search field (title, author, series), sort options (recent, title, author,
+series) and views grouped by author and by genre, the same for files added from the device and
+for downloaded books. The genres of all sources are mapped to one short list.
 
 **Done when.** With 50+ books, searching a part of a title or author finds them; sorting
-changes the order and is remembered.
+changes the order and is remembered; an FB2 file, an EPUB file and a downloaded book of the same
+author and genre stand together in both grouped views.
 
 ## B-24 · Reopen books without parsing the file again
 
@@ -263,11 +266,10 @@ world are EPUB, and Project Gutenberg offers no FB2 at all, so a Gutenberg catal
 ([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)) needs another format.
 
 **Proposal.** An EPUB parser (container, OPF spine, XHTML chapters, NCX/nav table of contents,
-cover, footnotes) that produces the same book model the FB2 parser does, so styling,
+cover, footnotes) that produces the shared book model ([B-74](#b-74--one-book-model-for-all-formats)), so styling,
 pagination and word lookup work unchanged. Import, open-from-other-apps and storage accept
 `.epub`. Preferred over converting Gutenberg's files to FB2 on download, which would cover
-only Gutenberg. Product questions (is general EPUB reading wanted, or only Gutenberg's) are
-asked when the milestone is planned.
+only Gutenberg. Any EPUB without DRM is read, not only Gutenberg's.
 
 **Done when.** On the tablet, EPUB books from Gutenberg and from at least one other source
 import, open with chapters, table of contents, cover and footnotes, and words can be looked
@@ -391,8 +393,24 @@ be downloaded from a catalog ([B-64](#b-64--find-and-download-free-books-from-pr
 **Proposal.** Redesign the library screen: the current book on top, the others by their covers,
 drawn covers for books without one, the reader's colours, and an empty library that shows how to
 add a book. The design leaves room for search and sort
-([B-23](#b-23--search-and-sort-in-the-library)) and for the way into the catalog. Mockups for
+([B-23](#b-23--search-sort-and-group-the-library)) and for the way into the catalog. Mockups for
 the PM come first.
 
 **Done when.** The PM approves the mockups, and on the tablet and a phone the library matches
 them in light and dark themes, with books with and without covers and with an empty library.
+
+## B-74 · One book model for all formats
+
+- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M9
+- **Origin:** PM suggestion, M9 planning, 2026-12-25
+
+**Problem.** The document model lives in the FB2 module and carries its names and habits
+(`Fb2Book`, notes recognised by body name, all images held in memory). A second format would
+either depend on the FB2 module or repeat the model.
+
+**Proposal.** Move the model to its own JVM module without FB2 specifics, with a common parser
+interface; the FB2 parser becomes its first implementation and EPUB
+([B-63](#b-63--read-epub-books)) the second. Images are read from the file when needed.
+
+**Done when.** `:app` uses no FB2 types except where a parser is chosen; `CorpusTest` gives the
+same result as before; on the tablet, books opened before the change keep their positions.
