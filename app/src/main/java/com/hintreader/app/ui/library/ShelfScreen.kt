@@ -37,18 +37,16 @@ fun ShelfScreen(
     // The last book was deleted here: nothing left to show.
     LaunchedEffect(shelves != null && shelf == null) { if (shelves != null && shelf == null) onBack() }
 
-    LibraryTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { if (shelf != null) Text(shelfName(shelf), fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                    },
-                )
-            },
-        ) { padding ->
-            if (shelf != null) WithBookActions(viewModel, onOpenBook, onDetails) { actions -> BookGrid(shelf.books, actions, padding) }
-        }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { if (shelf != null) Text(shelfName(shelf), fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                },
+            )
+        },
+    ) { padding ->
+        if (shelf != null) WithBookActions(viewModel, onOpenBook, onDetails) { actions -> BookGrid(shelf.books, actions, padding) }
     }
 }

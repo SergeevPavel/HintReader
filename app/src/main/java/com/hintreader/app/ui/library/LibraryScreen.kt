@@ -95,47 +95,45 @@ fun LibraryScreen(
         }
     }
 
-    LibraryTheme {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = bottomBar,
-            topBar = {
-                Column {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                stringResource(R.string.library_title), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
-                                modifier = Modifier.padding(start = 4.dp), // level with the covers
-                            )
-                        },
-                        actions = {
-                            if (!state?.recent.isNullOrEmpty()) {
-                                IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) }
-                                IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
-                            }
-                            IconButton(onClick = onSettings) {
-                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
-                            }
-                        },
-                    )
-                    if (!state?.recent.isNullOrEmpty()) PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })
-                    if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-            },
-        ) { padding ->
-            val library = state ?: return@Scaffold // still loading
-            if (library.recent.isEmpty()) {
-                EmptyLibrary(onFindBooks, onOpenFile = pickFile, Modifier.padding(padding))
-                return@Scaffold
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = bottomBar,
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(R.string.library_title), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
+                            modifier = Modifier.padding(start = 4.dp), // level with the covers
+                        )
+                    },
+                    actions = {
+                        if (!state?.recent.isNullOrEmpty()) {
+                            IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) }
+                            IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
+                        }
+                        IconButton(onClick = onSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
+                        }
+                    },
+                )
+                if (!state?.recent.isNullOrEmpty()) PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })
+                if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
-                when (tab) {
-                    LibraryTab.Books -> BooksView(library, actions, viewModel::sort, viewModel::showAsList, padding, scroll.getValue(tab))
-                    LibraryTab.Authors ->
-                        ShelvesView(library.authors, actions, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
-                    LibraryTab.Genres ->
-                        ShelvesView(library.genres, actions, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
-                }
+        },
+    ) { padding ->
+        val library = state ?: return@Scaffold // still loading
+        if (library.recent.isEmpty()) {
+            EmptyLibrary(onFindBooks, onOpenFile = pickFile, Modifier.padding(padding))
+            return@Scaffold
+        }
+        WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
+            when (tab) {
+                LibraryTab.Books -> BooksView(library, actions, viewModel::sort, viewModel::showAsList, padding, scroll.getValue(tab))
+                LibraryTab.Authors ->
+                    ShelvesView(library.authors, actions, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
+                LibraryTab.Genres ->
+                    ShelvesView(library.genres, actions, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
             }
         }
     }

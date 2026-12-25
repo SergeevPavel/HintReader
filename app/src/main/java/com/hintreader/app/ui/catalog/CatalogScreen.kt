@@ -47,7 +47,6 @@ import com.hintreader.app.R
 import com.hintreader.app.catalog.FICTION_CATEGORIES
 import com.hintreader.app.catalog.OTHER_CATEGORIES
 import com.hintreader.app.catalog.POPULAR_AUTHORS
-import com.hintreader.app.ui.library.LibraryTheme
 import com.hintreader.app.ui.library.PageTabs
 import com.hintreader.app.ui.library.SearchField
 
@@ -68,40 +67,38 @@ fun CatalogScreen(
     val covers = (LocalContext.current.applicationContext as HintReaderApplication).container.catalogCovers
     LaunchedEffect(Unit) { covers.trim() }
 
-    LibraryTheme {
-        Scaffold(
-            bottomBar = bottomBar,
-            topBar = {
-                Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                stringResource(R.string.find_books), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
-                                modifier = Modifier.padding(start = 4.dp),
-                            )
-                        },
-                        actions = {
-                            IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) }
-                        },
-                    )
-                    SearchButton(onSearch)
-                    PageTabs(listOf(R.string.tab_popular, R.string.tab_authors, R.string.tab_genres).map { stringResource(it) }, tab, onSelect = { tab = it })
-                }
-            },
-        ) { padding ->
-            when (tab) {
-                0 -> {
-                    LaunchedEffect(Unit) { viewModel.open(CatalogQuery.Popular) }
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
-                    CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding, scroll[0])
-                }
-                1 -> CatalogEntries(listOf(stringResource(R.string.catalog_popular_authors) to POPULAR_AUTHORS), { onAuthor(it.id, it.name) }, padding, scroll[1])
-                else -> CatalogEntries(
-                    listOf(stringResource(R.string.catalog_fiction) to FICTION_CATEGORIES, stringResource(R.string.catalog_other) to OTHER_CATEGORIES),
-                    { onCategory(it.id, it.name) }, padding, scroll[2],
+    Scaffold(
+        bottomBar = bottomBar,
+        topBar = {
+            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(R.string.find_books), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    },
+                    actions = {
+                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) }
+                    },
                 )
+                SearchButton(onSearch)
+                PageTabs(listOf(R.string.tab_popular, R.string.tab_authors, R.string.tab_genres).map { stringResource(it) }, tab, onSelect = { tab = it })
             }
+        },
+    ) { padding ->
+        when (tab) {
+            0 -> {
+                LaunchedEffect(Unit) { viewModel.open(CatalogQuery.Popular) }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
+                CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding, scroll[0])
+            }
+            1 -> CatalogEntries(listOf(stringResource(R.string.catalog_popular_authors) to POPULAR_AUTHORS), { onAuthor(it.id, it.name) }, padding, scroll[1])
+            else -> CatalogEntries(
+                listOf(stringResource(R.string.catalog_fiction) to FICTION_CATEGORIES, stringResource(R.string.catalog_other) to OTHER_CATEGORIES),
+                { onCategory(it.id, it.name) }, padding, scroll[2],
+            )
         }
     }
 }
@@ -139,19 +136,17 @@ fun CatalogListScreen(
     LaunchedEffect(query) { viewModel.open(query) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
-    LibraryTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(title, fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                    },
-                )
-            },
-        ) { padding ->
-            CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding)
-        }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title, fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                },
+            )
+        },
+    ) { padding ->
+        CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding)
     }
 }
 
@@ -169,13 +164,11 @@ fun CatalogSearchScreen(
     LaunchedEffect(words) { if (words.isNotBlank()) viewModel.open(CatalogQuery.Search(words)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
-    LibraryTheme {
-        Scaffold(
-            topBar = { SearchField(text, onQuery = { text = it }, stringResource(R.string.catalog_search_hint), onBack, onSearch = { words = text.trim() }) },
-        ) { padding ->
-            if (words.isNotBlank()) {
-                CatalogBooks(state, downloaded, stringResource(R.string.catalog_nothing, words), onBook, viewModel::loadMore, viewModel::retry, padding)
-            }
+    Scaffold(
+        topBar = { SearchField(text, onQuery = { text = it }, stringResource(R.string.catalog_search_hint), onBack, onSearch = { words = text.trim() }) },
+    ) { padding ->
+        if (words.isNotBlank()) {
+            CatalogBooks(state, downloaded, stringResource(R.string.catalog_nothing, words), onBook, viewModel::loadMore, viewModel::retry, padding)
         }
     }
 }

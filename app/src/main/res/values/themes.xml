@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.HintReader" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.HintReader" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Shown until the first frame: the `surface` of HintReaderTheme. -->
+        <item name="android:windowBackground">@color/window</item>
+    </style>
 </resources>

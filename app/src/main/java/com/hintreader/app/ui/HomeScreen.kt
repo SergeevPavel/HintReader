@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hintreader.app.R
-import com.hintreader.app.ui.library.LibraryTheme
 
 enum class HomePlace(@param:StringRes val title: Int, val icon: ImageVector) {
     Library(R.string.library_title, Icons.AutoMirrored.Filled.LibraryBooks),
@@ -65,7 +64,7 @@ internal fun HomeScreen(
     val isLow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     val bar: @Composable () -> Unit = { if (!isLow) HomeBar(place, onSelect = { chosen = it }) }
     Row {
-        if (isLow) LibraryTheme { HomeRail(place, onSelect = { chosen = it }) }
+        if (isLow) HomeRail(place, onSelect = { chosen = it })
         Box(Modifier.weight(1f).consumeWindowInsets(if (isLow) NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start) else WindowInsets(0))) {
             states.SaveableStateProvider(place) {
                 when (place) {

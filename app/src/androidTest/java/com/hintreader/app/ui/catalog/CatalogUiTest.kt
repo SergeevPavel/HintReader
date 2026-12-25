@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hintreader.app.catalog.DownloadState
-import com.hintreader.app.ui.library.LibraryTheme
 import com.hintreader.app.ui.theme.HintReaderTheme
 import com.hintreader.catalog.Catalog
 import com.hintreader.catalog.CatalogAuthor
@@ -61,10 +60,8 @@ class CatalogUiTest {
         model.open(query)
         compose.setContent {
             HintReaderTheme {
-                LibraryTheme {
-                    val state by model.state.collectAsState()
-                    CatalogBooks(state, setOf(NO_BOOK + 1), "Nothing", {}, model::loadMore, model::retry, PaddingValues())
-                }
+                val state by model.state.collectAsState()
+                CatalogBooks(state, setOf(NO_BOOK + 1), "Nothing", {}, model::loadMore, model::retry, PaddingValues())
             }
         }
     }
@@ -109,7 +106,7 @@ class CatalogUiTest {
         val state = mutableStateOf(CatalogBookState(details))
         compose.setContent {
             HintReaderTheme {
-                LibraryTheme { CatalogBookContent(state.value, { log += "read $it" }, { id, name -> log += "$id $name" }, { log += "download" }, { log += "cancel" }) }
+                CatalogBookContent(state.value, { log += "read $it" }, { id, name -> log += "$id $name" }, { log += "download" }, { log += "cancel" })
             }
         }
         for (text in listOf("Easy", "6th grade level", "47.2 MB", "with pictures", "Adventure", "A map.")) compose.onNodeWithText(text).assertIsDisplayed()

@@ -112,36 +112,34 @@ fun BookDetailsScreen(
     // Deleted (here or elsewhere): nothing left to show.
     LaunchedEffect(state) { if (state is DetailsState.Missing) onBack() }
 
-    LibraryTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.book_details_title)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            val ready = state as? DetailsState.Ready ?: return@Scaffold
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                DetailsContent(
-                    book = ready.book,
-                    details = ready.details,
-                    onRead = { onRead(ready.book.id) },
-                    onDelete = { confirmDelete = true },
-                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                )
-            }
-            if (confirmDelete) {
-                DeleteBookDialog(
-                    title = ready.book.title,
-                    onConfirm = { confirmDelete = false; viewModel.delete() },
-                    onDismiss = { confirmDelete = false },
-                )
-            }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.book_details_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        val ready = state as? DetailsState.Ready ?: return@Scaffold
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            DetailsContent(
+                book = ready.book,
+                details = ready.details,
+                onRead = { onRead(ready.book.id) },
+                onDelete = { confirmDelete = true },
+                modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+            )
+        }
+        if (confirmDelete) {
+            DeleteBookDialog(
+                title = ready.book.title,
+                onConfirm = { confirmDelete = false; viewModel.delete() },
+                onDismiss = { confirmDelete = false },
+            )
         }
     }
 }

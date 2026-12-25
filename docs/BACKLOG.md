@@ -36,7 +36,7 @@ IDs are never reused. **Next free ID: B-77.**
 | B-73 | Give the library a look of its own | improvement | done | — |
 | B-74 | One book model for all formats | tech debt | done | — |
 | B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
-| B-76 | Give Settings and the sheets the colours of the library | improvement | planned | — |
+| B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
 
 ---
 
@@ -437,14 +437,14 @@ a break in the connection it continues without loading the first part again.
 
 ## B-76 · Give Settings and the sheets the colours of the library
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
 - **Origin:** M9 QA finding F10 (agreed by the PM, 2026-12-25)
 
 **Problem.** The library, the catalog and the reading page have warm colours of their own;
 Settings with its screens, the lookup history and the dictionary and note sheets keep the cold
 colours of the system, which stand out next to them.
 
-**Proposal.** One colour scheme for the whole app, the library's (`LibraryTheme`), light and dark.
+**Proposal.** One colour scheme for the whole app, the library's, light and dark.
 
 **Done when.** On the tablet and a phone, in light and dark themes, every screen, sheet, menu and
 dialog has the library's colours, and all text stays readable.

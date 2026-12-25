@@ -52,7 +52,6 @@ import com.hintreader.app.catalog.DownloadState
 import com.hintreader.app.library.Genre
 import com.hintreader.app.library.fileSizeText
 import com.hintreader.app.library.genresOf
-import com.hintreader.app.ui.library.LibraryTheme
 import com.hintreader.app.ui.library.SideMargin
 import com.hintreader.catalog.CatalogAuthor
 import com.hintreader.catalog.CatalogDetails
@@ -69,28 +68,26 @@ fun CatalogBookScreen(
     viewModel: CatalogBookViewModel = viewModel(key = "catalog-$bookId", factory = CatalogBookViewModel.factory(bookId)),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LibraryTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                    },
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            val error = state.error
+            when {
+                state.details != null -> CatalogBookContent(
+                    state, onRead, onAuthor, viewModel::download, viewModel::cancel, Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                 )
-            },
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                val error = state.error
-                when {
-                    state.details != null -> CatalogBookContent(
-                        state, onRead, onAuthor, viewModel::download, viewModel::cancel, Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                    )
-                    error != null -> Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ErrorWithRetry(error, viewModel::load)
-                    }
-                    else -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                error != null -> Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ErrorWithRetry(error, viewModel::load)
                 }
+                else -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
         }
     }

@@ -73,11 +73,9 @@ fun LibrarySearchScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(state, query) { search(state?.recent.orEmpty(), query) }
-    LibraryTheme {
-        Scaffold(topBar = { SearchField(query, onQuery = { query = it }, stringResource(R.string.search_hint), onBack) }) { padding ->
-            if (state == null) return@Scaffold // still loading: nothing can be said about matches
-            WithBookActions(viewModel, onOpenBook, onDetails) { actions -> SearchResults(query, matches, actions, onAuthor, onFindOnline, padding) }
-        }
+    Scaffold(topBar = { SearchField(query, onQuery = { query = it }, stringResource(R.string.search_hint), onBack) }) { padding ->
+        if (state == null) return@Scaffold // still loading: nothing can be said about matches
+        WithBookActions(viewModel, onOpenBook, onDetails) { actions -> SearchResults(query, matches, actions, onAuthor, onFindOnline, padding) }
     }
 }
 

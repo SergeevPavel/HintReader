@@ -1,5 +1,6 @@
 package com.hintreader.app.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -187,6 +188,7 @@ private fun Preview(text: TextSettings) {
         color = colors.background,
         contentColor = colors.text,
         shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, colors.hairline),
         modifier = Modifier.padding(top = 24.dp).widthIn(max = 640.dp).fillMaxWidth(),
     ) {
         Text(

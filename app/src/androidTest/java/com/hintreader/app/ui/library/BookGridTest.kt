@@ -41,7 +41,7 @@ class BookGridTest {
 
     private fun show(vararg books: BookEntity) {
         state = mutableStateOf(LibraryState(books.toList()))
-        compose.setContent { HintReaderTheme { LibraryTheme { BooksView(state.value, actions, { state.value = state.value.copy(sort = it) }, { state.value = state.value.copy(asList = it) }, PaddingValues()) } } }
+        compose.setContent { HintReaderTheme { BooksView(state.value, actions, { state.value = state.value.copy(sort = it) }, { state.value = state.value.copy(asList = it) }, PaddingValues()) } }
     }
 
     @Test
@@ -82,7 +82,7 @@ class BookGridTest {
 
     @Test
     fun emptyLibraryOffersToOpenAFile() {
-        compose.setContent { HintReaderTheme { LibraryTheme { EmptyLibrary(onFindBooks = { log += "find" }, onOpenFile = { log += "file" }) } } }
+        compose.setContent { HintReaderTheme { EmptyLibrary(onFindBooks = { log += "find" }, onOpenFile = { log += "file" }) } }
         compose.onNodeWithText("Open a file").performClick()
         assertEquals(listOf("file"), log)
     }
@@ -105,7 +105,7 @@ class BookGridTest {
     @Test
     fun shelfOpensAllBooksOfTheAuthor() {
         val books = listOf(book(1, "Emma").copy(authors = "Jane Austen"), book(2, "Persuasion").copy(authors = "Jane Austen"), book(3, "Dracula").copy(authors = ""))
-        compose.setContent { HintReaderTheme { LibraryTheme { ShelvesView(byAuthor(books), actions, { log += "shelf ${it.key}" }, PaddingValues()) } } }
+        compose.setContent { HintReaderTheme { ShelvesView(byAuthor(books), actions, { log += "shelf ${it.key}" }, PaddingValues()) } }
         compose.onNodeWithText("Unknown author").assertIsDisplayed()
         compose.onNodeWithText("Persuasion").performClick()
         compose.onNodeWithText("Jane Austen").performClick()
@@ -117,7 +117,7 @@ class BookGridTest {
         val books = listOf(book(1, "Emma").copy(authors = "Jane Austen"), book(2, "Dracula"))
         val query = mutableStateOf("aust")
         compose.setContent {
-            HintReaderTheme { LibraryTheme { SearchResults(query.value, search(books, query.value), actions, { log += it }, { log += "online $it" }, PaddingValues()) } }
+            HintReaderTheme { SearchResults(query.value, search(books, query.value), actions, { log += it }, { log += "online $it" }, PaddingValues()) }
         }
         compose.onNodeWithText("Emma").assertIsDisplayed()
         compose.onNodeWithContentDescription("1 book").performClick()
