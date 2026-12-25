@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-79.**
+IDs are never reused. **Next free ID: B-80.**
 
 ## Index
 
@@ -39,6 +39,7 @@ IDs are never reused. **Next free ID: B-79.**
 | B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
 | B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | done | — |
 | B-78 | Find a free book while typing | improvement | planned | — |
+| B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | proposed | — |
 
 ---
 
@@ -475,9 +476,24 @@ any book is found in two taps or by search; no author or genre without a book is
 **Problem.** The search of "Find books" answers only after the search key is pressed, so the
 reader has to know the whole title or name and sees nothing until then.
 
-**Proposal.** Show matches while typing: well-known authors at once, books from the site after a
-short pause. Design proposal in the milestone doc.
+**Proposal.** Show matches while typing. Design proposal in the milestone doc.
 
-**Done when.** On the tablet, "sherl" shows the Sherlock Holmes books without the search key;
-typing a title at a normal speed asks the site at most three times; without a connection the
-message appears once, not at every letter.
+**Done when.** On the tablet, "sherl" shows the Sherlock Holmes books without the search key, the
+most popular first; the site's terms are kept: one request per search.
+
+## B-79 · Keep "Find books" working after the site's XML feed ends
+
+- **Status:** proposed · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M9 T10, 2026-12-25
+
+**Problem.** The catalog reads Project Gutenberg's XML feed (OPDS). The site expects to shut it down
+in 2027 and offers a JSON feed (OPDS 2) for testing, with access on request
+(<https://www.gutenberg.org/ebooks/offline_catalogs.html>). After that "Find books" shows only errors,
+also in versions already installed.
+
+**Proposal.** Ask the site for access to the new feed and for its schedule; add a reader for it
+behind `Catalog`. If a list of books is built into the app (B-78), popular books, authors and
+search can come from it, and only the page of a book and the download need the site.
+
+**Done when.** Every page of "Find books" works on the tablet without the XML feed, and the
+release with it is out before the feed ends.
