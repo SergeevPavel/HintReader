@@ -82,7 +82,7 @@ class BookGridTest {
 
     @Test
     fun emptyLibraryOffersToOpenAFile() {
-        compose.setContent { HintReaderTheme { LibraryTheme { EmptyLibrary(onOpenFile = { log += "file" }) } } }
+        compose.setContent { HintReaderTheme { LibraryTheme { EmptyLibrary(onFindBooks = { log += "find" }, onOpenFile = { log += "file" }) } } }
         compose.onNodeWithText("Open a file").performClick()
         assertEquals(listOf("file"), log)
     }
@@ -117,13 +117,15 @@ class BookGridTest {
         val books = listOf(book(1, "Emma").copy(authors = "Jane Austen"), book(2, "Dracula"))
         val query = mutableStateOf("aust")
         compose.setContent {
-            HintReaderTheme { LibraryTheme { SearchResults(query.value, search(books, query.value), actions, { log += it }, PaddingValues()) } }
+            HintReaderTheme { LibraryTheme { SearchResults(query.value, search(books, query.value), actions, { log += it }, { log += "online $it" }, PaddingValues()) } }
         }
         compose.onNodeWithText("Emma").assertIsDisplayed()
         compose.onNodeWithContentDescription("1 book").performClick()
         assertEquals(listOf("janeausten"), log)
         query.value = "xyz"
         compose.onNodeWithText("Nothing in your library", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Search Project Gutenberg").performClick()
+        assertEquals("online xyz", log.last())
     }
 
     @Test

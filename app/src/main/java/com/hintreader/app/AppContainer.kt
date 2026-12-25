@@ -4,12 +4,16 @@ import android.app.Application
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import com.hintreader.app.ai.Explainer
+import com.hintreader.app.catalog.CatalogCovers
+import com.hintreader.app.catalog.Downloads
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.dictionary.BundledWordLookup
 import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.ReaderFonts
 import com.hintreader.app.settings.Settings
+import com.hintreader.catalog.Catalog
+import com.hintreader.catalog.GutenbergCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +46,14 @@ class AppContainer(app: Application) {
         // Install and open the dictionary early, so the first lookup in a book is fast.
         CoroutineScope(Dispatchers.IO).launch { lookup.prepare() }
     }
+
+    /** Free books online; nothing is asked of the site until the reader opens "Find books". */
+    val catalog: Catalog = GutenbergCatalog(
+        // The site's terms ask apps to name themselves and give an address.
+        userAgent = "HintReader/${app.packageManager.getPackageInfo(app.packageName, 0).versionName} (+https://github.com/SergeevPavel/HintReader)",
+    )
+    val catalogCovers = CatalogCovers(catalog, File(app.cacheDir, "catalog-covers"))
+    val downloads = Downloads(catalog, File(app.cacheDir, "downloads"), CoroutineScope(SupervisorJob() + Dispatchers.IO), library::import)
 
     /** Outlives screens: for writes that must finish after a screen closes (reading position). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

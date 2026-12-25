@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:relevance="http://a9.com/-/opensearch/extensions/relevance/1.0/">
+<id>http://www.gutenberg.org/ebooks/search.opds/?query=treasure+island+l.en</id>
+<updated>2026-12-25T18:14:05Z</updated>
+<title>Books: treasure island  Language: English </title>
+<subtitle>Free eBooks since 1971.</subtitle>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<icon>https://www.gutenberg.org/gutenberg/favicon.ico</icon>
+<link rel="search" type="application/opensearchdescription+xml" title="Project Gutenberg Catalog Search" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<link rel="self" title="This Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/search.opds/?query=treasure+island+l.en"/>
+<link rel="alternate" type="text/html" title="HTML Page" href="/ebooks/search/?query=treasure+island+l.en"/>
+<link rel="start" title="Start Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks.opds/"/>
+<link rel="next" title="Next Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/search.opds/?query=treasure+island+l.en&amp;start_index=26"/>
+<opensearch:itemsPerPage>25</opensearch:itemsPerPage>
+<opensearch:startIndex>1</opensearch:startIndex>
+<entry>
+<updated>2026-12-25T18:14:05Z</updated>
+<id>https://www.gutenberg.org/ebooks/120.opds</id>
+<title>Treasure Island</title>
+<content type="text">Robert Louis Stevenson</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/120.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AAAA"/>
+</entry>
+<entry>
+<updated>2026-12-25T18:14:05Z</updated>
+<id>https://www.gutenberg.org/ebooks/33318.opds</id>
+<title>The Book of Buried Treasure
+</title>
+<content type="text">Ralph Delahaye Paine</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/33318.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AAAA"/>
+</entry>
+</feed>

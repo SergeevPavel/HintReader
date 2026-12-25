@@ -31,6 +31,7 @@ class LibraryRepository(
             override fun findByHash(hash: String) = dao.findByHash(hash)
             override fun insert(book: BookEntity) = dao.insert(book)
             override fun delete(id: Long) = dao.delete(id)
+            override fun setGutenbergId(id: Long, gutenbergId: Int) = dao.setGutenbergId(id, gutenbergId)
         },
     )
 
@@ -49,10 +50,10 @@ class LibraryRepository(
         import(stream, name)
     }
 
-    suspend fun import(source: InputStream, fileName: String): ImportResult = withContext(Dispatchers.IO) {
+    suspend fun import(source: InputStream, fileName: String, origin: CatalogOrigin? = null): ImportResult = withContext(Dispatchers.IO) {
         val start = System.nanoTime()
         val result = try {
-            library.import(source, fileName)
+            library.import(source, fileName, origin)
         } catch (e: IOException) {
             ImportResult.Invalid("Cannot read $fileName: ${e.message}")
         }

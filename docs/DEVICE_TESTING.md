@@ -130,6 +130,7 @@ the app after the run, wiping the library.
 | `reader.layout.PaginatorPerfTest` | Timing (logged, not asserted): `adb logcat -d -s PaginatorPerf` |
 | `reader.layout.RenderDumpTest` | Renders sample pages to PNG for visual review (below) |
 | `ui.library.BookGridTest` | The library: current book on top, covers and list, sorting, shelves, search results, long-press menu, empty library |
+| `ui.catalog.CatalogUiTest` | "Find books" with a made-up catalog, offline: the next part only at the end of a list, errors, the page of a book from download to reading |
 | `ui.reader.ReadingPositionTest` | Reopen at the saved page, other page size, TOC jump, progress on opening, text settings change |
 | `ui.reader.NoteSheetTest` | The footnote sheet |
 | `ui.reader.TableOfContentsPanelTest` | Contents with levels: the part being read is open, arrows open and close parts |
@@ -217,6 +218,8 @@ touch its library.
   (`adb shell am start -n com.hintreader.app/.MainActivity`: no restart, same page). Settings
   in HintReader Dev are the test setup's; if the PM has changed them there, restore their
   values after a scenario that changes them.
+- **"Find books" asks the real site.** Try it by hand, a few requests at a time; no loops over
+  books or pages (the site blocks robots). `device.sh type` drops spaces: search for one word.
 - **Library order changes when a book is opened** (last opened first). Take tap positions from
   a fresh screenshot before each tap on a book row.
 - **Rotation tests** change system settings; always restore the original values:

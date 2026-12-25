@@ -1,0 +1,78 @@
+package com.hintreader.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.hintreader.app.R
+
+enum class HomePlace(@param:StringRes val title: Int, val icon: ImageVector) {
+    Library(R.string.library_title, Icons.AutoMirrored.Filled.LibraryBooks),
+    FindBooks(R.string.find_books, Icons.Default.Public),
+}
+
+/**
+ * The two places of the app with the bar between them; each keeps its tab and scroll position.
+ * [library] and [findBooks] get the bar for their layout; [library] also a way to the catalog.
+ */
+@Composable
+internal fun HomeScreen(
+    /** A file to add to the library: the library must be shown. */
+    showLibrary: Boolean,
+    library: @Composable (bar: @Composable () -> Unit, onFindBooks: () -> Unit) -> Unit,
+    findBooks: @Composable (bar: @Composable () -> Unit) -> Unit,
+) {
+    var chosen by rememberSaveable { mutableStateOf(HomePlace.Library) }
+    if (showLibrary) chosen = HomePlace.Library
+    val place = chosen
+    BackHandler(enabled = place != HomePlace.Library) { chosen = HomePlace.Library }
+    val bar: @Composable () -> Unit = { HomeBar(place, onSelect = { chosen = it }) }
+    rememberSaveableStateHolder().SaveableStateProvider(place) {
+        when (place) {
+            HomePlace.Library -> library(bar) { chosen = HomePlace.FindBooks }
+            HomePlace.FindBooks -> findBooks(bar)
+        }
+    }
+}
+
+@Composable
+private fun HomeBar(selected: HomePlace, onSelect: (HomePlace) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        HorizontalDivider()
+        NavigationBar(containerColor = colors.surfaceContainerLow) {
+            for (place in HomePlace.entries) {
+                NavigationBarItem(
+                    selected = place == selected,
+                    onClick = { onSelect(place) },
+                    icon = { Icon(place.icon, contentDescription = null) },
+                    label = { Text(stringResource(place.title)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = colors.onSecondaryContainer,
+                        selectedTextColor = colors.onSurface,
+                        indicatorColor = colors.secondaryContainer,
+                        unselectedIconColor = colors.onSurfaceVariant,
+                        unselectedTextColor = colors.onSurfaceVariant,
+                    ),
+                )
+            }
+        }
+    }
+}

@@ -26,8 +26,11 @@ book.
 
 - 📖 **Translation under your finger:** the English–Russian dictionary article for the word
   you press.
-- ✈️ **Offline:** the dictionary is built in. No account, no tracking;
-  nothing goes online unless you set up the optional AI assistant.
+- 🔎 **Free books:** find classics in English on Project Gutenberg by title, author or genre, see
+  how hard they are to read, and download them with one tap. HintReader is not affiliated with it.
+- 🗂️ **Your library** by author, genre or series, with search.
+- ✈️ **Offline:** the dictionary is built in. No account, no tracking; nothing goes online unless
+  you look for free books or set up the optional AI assistant.
 - 📚 **FB2 books**, plain or zipped, **and EPUB books** without DRM.
 - 📱 **Phones and tablets** with Android 8.0 or newer.
 

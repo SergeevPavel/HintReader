@@ -78,6 +78,7 @@ dependencies {
     implementation(project(":epub"))
     implementation(project(":dict"))
     implementation(project(":ai"))
+    implementation(project(":catalog"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

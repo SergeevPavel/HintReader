@@ -40,15 +40,19 @@ COMFORTABLE READING
 YOUR BOOKS
 • Opens FB2 books, plain or zipped (.fb2, .fb2.zip), and EPUB books without DRM
 • Add books from your device or open them from another app
-• Books are not included: you add your own files
+• Find free classics in English on Project Gutenberg and download them with one tap
+• See how hard a book is to read before you start
+• Your library by author, genre or series, with search
 
 OPTIONAL AI ASSISTANT
 Connect an AI service of your choice with your own API key to get an explanation of a word in its sentence. The assistant is off until you set it up. AI answers can be wrong.
 
 PRIVATE AND OPEN
 • No account, no ads, no tracking
-• Nothing goes online unless you set up the AI assistant
+• Nothing goes online unless you look for free books or set up the AI assistant
 • Free and open source under the GNU GPL: github.com/SergeevPavel/HintReader
+
+HintReader is not affiliated with Project Gutenberg.
 ```
 
 ## Store page: Russian (ru-RU)
@@ -88,17 +92,19 @@ HintReader для тех, кто хочет читать настоящие ан
 ВАШИ КНИГИ
 • Открывает книги FB2, в том числе в архиве (.fb2, .fb2.zip), и EPUB без DRM
 • Добавляйте книги с устройства или открывайте их из другого приложения
-• Книг в комплекте нет: вы добавляете свои файлы
+• Находите бесплатную классику на английском в Project Gutenberg и скачивайте одним нажатием
+• Сразу видно, насколько трудно читать книгу
+• Библиотека по авторам, жанрам и сериям, с поиском
 
 ИИ-ПОМОЩНИК ПО ЖЕЛАНИЮ
 Подключите выбранный вами ИИ-сервис со своим ключом API, чтобы получить объяснение слова в его предложении. Пока вы не настроите помощника, он выключен. Ответы ИИ могут быть неточными.
 
 КОНФИДЕНЦИАЛЬНО И ОТКРЫТО
 • Без регистрации, рекламы и слежки
-• Ничего не отправляется в интернет, пока вы не настроите ИИ-помощника
+• Приложение выходит в интернет, только если вы ищете бесплатные книги или настроили ИИ-помощника
 • Бесплатно, с открытым исходным кодом по лицензии GNU GPL: github.com/SergeevPavel/HintReader
 
-Интерфейс приложения на английском языке.
+Интерфейс приложения на английском языке. HintReader не связан с Project Gutenberg.
 ```
 
 ## Store settings
@@ -144,16 +150,18 @@ content: Yes, an optional assistant explains words from the user's books through
 the user connects.
 
 **Data safety.** Google counts anything the app sends off the device as collected, even when
-the developer never receives it, so the AI assistant has to be declared.
+the developer never receives it, so the AI assistant and the search for free books have to be
+declared.
 
 | Question | Answer | Why |
 |---|---|---|
-| Does the app collect or share user data? | Yes | "Translate" sends text to the AI service |
+| Does the app collect or share user data? | Yes | "Translate" sends text to the AI service; a search for free books goes to Project Gutenberg |
 | Is all collected data encrypted in transit? | No | `http://` addresses are allowed for servers on the user's own network |
 | Account creation | The app has no accounts | |
 | Can users request deletion of their data? | No | The developer holds no data |
 | Data type | App activity → Other user-generated content | The word, its sentence, the book's title and author |
-| Collected or shared | Collected, not shared | The user taps "Translate" for a service they set up themselves: a user-initiated transfer |
-| Processed ephemerally | No | The chosen service decides what it keeps |
-| Required or optional | Optional | The assistant is off by default |
+| Data type | App activity → In-app search history | The words searched for in "Find books" |
+| Collected or shared (both) | Collected, not shared | The user taps "Translate" for a service they set up themselves, or searches in "Find books": user-initiated transfers |
+| Processed ephemerally (both) | No | The service or site decides what it keeps |
+| Required or optional (both) | Optional | The assistant is off by default; the app works without "Find books" |
 | Purpose | App functionality | |

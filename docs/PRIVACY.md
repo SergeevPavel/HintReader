@@ -1,16 +1,17 @@
 # HintReader privacy policy
 
-Effective 19 December 2026. This policy covers the Android app HintReader
+Effective 25 December 2026. This policy covers the Android app HintReader
 (`com.hintreader.app`), published by Pavel Sergeev.
 
 **In short: HintReader has no accounts, ads, analytics or tracking, and its developer receives
-no data from it. Nothing goes online unless you set up the optional AI assistant.**
+no data from it. Nothing goes online unless you look for free books in "Find books" or set up the
+optional AI assistant.**
 
 ## What stays on your device
 
 HintReader keeps the following in its own private storage:
 
-- the books you add, with their covers, reading positions and progress;
+- the books you add or download, with their covers, reading positions and progress;
 - the history of words you looked up: the word, its translation, the sentence, the book and
   the time, and any AI explanation you asked for;
 - your settings, including the AI assistant's address, model and API key. The key is encrypted.
@@ -20,6 +21,21 @@ The dictionary is built into the app, so looking up a word does not use the netw
 You can delete a book in the library, and history entries in Settings → Lookup history. Deleting
 a book keeps the words you looked up in it until you delete them from the history.
 Clearing the app's data or uninstalling HintReader deletes everything it stored on the device.
+
+## Finding free books
+
+"Find books" shows the catalog of [Project Gutenberg](https://www.gutenberg.org), a library of free
+books. HintReader is not affiliated with it. The app contacts the site only when you open "Find
+books" or tap "Search Project Gutenberg".
+
+- The app asks the site for the lists you open, the words you search for, the pages and covers of
+  the books shown, and the books you download. The connection is encrypted.
+- The requests name the app and its version. They carry no account, identifier or other data
+  about you. The site sees your IP address, as any server does.
+- What the site does with this is governed by its
+  [privacy policy](https://www.gutenberg.org/policy/privacy_policy.html).
+
+The developer receives none of this.
 
 ## The optional AI assistant
 

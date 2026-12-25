@@ -56,6 +56,8 @@ fun LibraryScreen(
     onDetails: (Long) -> Unit = {},
     onSearch: () -> Unit = {},
     onShelf: (ShelfKind, String) -> Unit = { _, _ -> },
+    onFindBooks: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     openFileRequest: Uri? = null,
     onOpenFileHandled: () -> Unit = {},
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
@@ -96,6 +98,7 @@ fun LibraryScreen(
     LibraryTheme {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = bottomBar,
             topBar = {
                 Column {
                     TopAppBar(
@@ -115,14 +118,14 @@ fun LibraryScreen(
                             }
                         },
                     )
-                    if (!state?.recent.isNullOrEmpty()) LibraryTabs(tab, onSelect = { tab = it })
+                    if (!state?.recent.isNullOrEmpty()) PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })
                     if (importing > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             },
         ) { padding ->
             val library = state ?: return@Scaffold // still loading
             if (library.recent.isEmpty()) {
-                EmptyLibrary(onOpenFile = pickFile, Modifier.padding(padding))
+                EmptyLibrary(onFindBooks, onOpenFile = pickFile, Modifier.padding(padding))
                 return@Scaffold
             }
             WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
@@ -142,21 +145,20 @@ internal enum class LibraryTab(@param:StringRes val title: Int) {
     Books(R.string.tab_books), Authors(R.string.tab_authors), Genres(R.string.tab_genres)
 }
 
+/** The three views of the library or of the catalog. */
 @Composable
-private fun LibraryTabs(selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
+internal fun PageTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     SecondaryTabRow(
-        selectedTabIndex = selected.ordinal,
+        selectedTabIndex = selected,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        indicator = {
-            TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(selected.ordinal), color = MaterialTheme.colorScheme.secondary)
-        },
+        indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(selected), color = MaterialTheme.colorScheme.secondary) },
     ) {
-        for (tab in LibraryTab.entries) {
+        titles.forEachIndexed { index, title ->
             Tab(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                text = { Text(stringResource(tab.title), fontSize = 15.sp) },
+                selected = index == selected,
+                onClick = { onSelect(index) },
+                text = { Text(title, fontSize = 15.sp) },
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

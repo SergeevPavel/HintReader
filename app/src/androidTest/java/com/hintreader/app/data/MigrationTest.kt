@@ -79,4 +79,22 @@ class MigrationTest {
             }
         }
     }
+
+    /** v6 → v7: the number in the catalog, none for the books already there. */
+    @Test
+    fun addsCatalogNumber() {
+        helper.createDatabase(name, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO books (id, title, authors, filePath, fileHash, fileSize, addedAt, genres) " +
+                    "VALUES (3, 'Alice', 'Carroll', '/books/a.fb2', 'a', 1, 2, 'children')",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 7, true).use { db ->
+            db.query("SELECT genres, gutenbergId FROM books WHERE id = 3").use { c ->
+                c.moveToFirst()
+                assertEquals("children", c.getString(0))
+                assertTrue(c.isNull(1))
+            }
+        }
+    }
 }

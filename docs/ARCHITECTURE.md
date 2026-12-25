@@ -9,6 +9,7 @@
 | `:epub` | Pure Kotlin/JVM library | EPUB 2 and 3 parsing (`EpubParser`) into that model. No Android dependencies. |
 | `:dict` | Pure Kotlin/JVM library | Word lookup behind interfaces (`WordLookup`, `WordNormalizer`, `Dictionary`, `DictionaryStore`): English normalisation, Mueller's articles, the dictionary file format. No Android dependencies. |
 | `:ai` | Pure Kotlin/JVM library | Client for AI models behind the OpenAI-style chat-completions API (`ChatClient`: completion, model list, errors as `AiError`); `HttpURLConnection` and the kotlinx.serialization JSON tree. No Android dependencies. |
+| `:catalog` | Pure Kotlin/JVM library | Free books online behind the interface `Catalog`: `GutenbergCatalog` reads the OPDS feed of Project Gutenberg (`Opds`) and downloads files over `HttpURLConnection`; errors as `CatalogError`. No Android dependencies. |
 | `:dictbuilder` | JVM tool, run by hand | Builds the dictionary file from the downloaded sources (`scripts/build-dictionary.sh`). Not part of the app. |
 | `:app` | Android application | Library (storage, import, UI), styling, pagination, reader UI. |
 
@@ -20,6 +21,7 @@ separate app, HintReader Dev (see *Development app* below).
 Android wrapper), `reader/style` (`BlockStyler`, `Stylesheet`, `LayoutBlock` — Android-free,
 JVM-tested), `reader/layout` (`TextLayoutFactory`, `Paginator`, `PageRenderer`, `Pagination`,
 `PaginationCache` — tested on device), `reader/position` (`BookPosition`, `PositionIndex`),
+`catalog` (`Downloads`, `CatalogCovers`, the built-in lists of authors and categories),
 `ui/*` (screens + ViewModels), `settings` (`Settings`: DataStore), `ai` (`KeyCipher`: the AI
 key encrypted with Android Keystore; `Explainer`), `AppContainer` (manual
 dependency injection), `dictionary` (`BundledWordLookup`: the bundled dictionary file on
@@ -67,7 +69,7 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 | Development app | The `debug` build is a separate app, HintReader Dev (`applicationIdSuffix .dev`, own label, icon and data); what differs from HintReader: [RELEASE.md](RELEASE.md#two-apps) | Development and tests never touch the PM's library |
 | Database | Room. The release app migrates every schema change (`MIGRATION_1_2`, `MIGRATION_2_3`, then Room auto-migrations from v3); schemas are exported to `app/schemas/` and tested with `MigrationTestHelper` (`MigrationTest`). A debuggable app adds `fallbackToDestructiveMigration(dropAllTables = true)` (detected at runtime via `FLAG_DEBUGGABLE`), which also covers downgrades | The PM's library must survive updates; the dev app may lose its test library. `fallbackToDestructiveMigrationOnDowngrade` must not be added: it switches "migration required" back on |
 | App icon | Adaptive icon as vector drawables only (`mipmap-anydpi-v26`, minSdk 26: no PNG fallbacks): background, foreground (book lifted 2.5 units for optical centring) and a monochrome layer for themed icons where each page is one even-odd path with its lines as holes (shapes drawn in transparent paint over opaque ones would not cut) | Sharp at every size and density; themed icons keep the text lines visible |
-| Library look | The library and the book details have a colour scheme of their own (`LibraryTheme`) in the colours of the reading page; the other screens keep the Material one. `BooksView`: the last opened book on top under a fixed list key (opening another book does not scroll the list), the others as covers in as many columns as fit (three on a phone 360 dp wide); in any order but "recently opened" the last opened book is one of the others. A book without a cover gets one drawn from its title and author (`BookCover`) | Opening a book does not change the light; a list of titles alone is hard to scan |
+| Library look | The library, the book details and the catalog have a colour scheme of their own (`LibraryTheme`) in the colours of the reading page; the other screens keep the Material one. `BooksView`: the last opened book on top under a fixed list key (opening another book does not scroll the list), the others as covers in as many columns as fit (three on a phone 360 dp wide); in any order but "recently opened" the last opened book is one of the others. A book without a cover gets one drawn from its title and author (`BookCover`) | Opening a book does not change the light; a list of titles alone is hard to scan |
 | Sorting, grouping, search | `LibraryViewModel` takes all books from Room and arranges them in memory with plain functions (`Shelves.kt`): the order, the shelves by author and by genre, the search. Names are compared by a `Collator` that ignores case and accents, titles without a leading article, authors by surname; "T.S. Eliot" and "T. S. Eliot" are one author. The order and covers/list are kept in `Settings` | A library is hundreds of rows, not thousands; SQLite sorts and compares only ASCII without regard to case, which fails for Russian titles |
 | Genres | `books.genres` keeps what the file says (FB2 codes, EPUB subjects; null = not read yet, filled from the stored files by `LibraryRepository.readMissingGenres`). `genresOf` maps it to the short list `Genre` when the library is shown. In a subject, words about a story's topic do not count ("Great Britain -- History -- Fiction" is a novel, not history) | The mapping can be improved without a migration or reading the files again; one list for all sources puts a book under the same name wherever it came from |
 | Cover thumbnails | Decoded off the main thread, scaled to the exact size on the screen, kept in a 32 MB memory cache (`CoverThumbnails`) | Subsampling alone leaves up to four times the pixels: a screen of covers would not fit in the cache |
@@ -111,6 +113,18 @@ normalisation and lookup rules are in [DICTIONARY.md](DICTIONARY.md).
 | Key | Encrypted with an AES-256-GCM key held by Android Keystore (`KeyCipher`), stored as Base64 in the settings DataStore; never logged (logs carry status and timing only; `AiEndpoint.toString` hides it); a key echoed in an error message is replaced by `•••` (keys of 8+ characters) | The key is the reader's money; a restored backup cannot be decrypted on another device, so the reader enters it again |
 | Translate | "✨ Translate" in the dictionary sheet (reader and history) when a server is set up; nothing is sent until it is tapped. `ExplainPrompt` (`:ai`): a system prompt (answer in Russian: first line the word's translation in this sentence, second line the whole sentence translated with the word's counterpart marked `**…**`, then 1–2 sentences on the meaning here) and the book, the sentence with the word marked `**…**`, the word; `clean` strips other Markdown and, when the model forgot the marks, adds them if the first line occurs in the sentence as is. The marks stay in the saved text; `ExplainAnswer.parse` splits it for the sheet, which highlights the counterpart in the page's highlight colour. An answer without a marked sentence is shown as plain text. `Explainer` (`app/ai`) caches answers for the process by model, word and sentence; the answer is saved with the lookup (tapping Translate saves the lookup at once). When the answer makes a short article taller than half the window, the sheet settles at half height so the pressed word stays visible | Only the reader decides what is sent; the history keeps answers across runs, so a word is never paid for twice; one request gives both the word and the sentence, and marks in the text need no database change and cope with word forms and split expressions, which positions or a search for the word would not |
 | Network | `INTERNET` permission, used only by the AI assistant; nothing goes online until a base URL is entered. Cleartext http is allowed (`usesCleartextTraffic`) for servers on the reader's own network, with a warning under the field | A local model has no TLS; the reader decides |
+
+### Catalog of free books
+
+| Area | Decision | Why |
+|---|---|---|
+| Source | Project Gutenberg's own OPDS feed, not a third-party API; screens and downloads know only `Catalog`. The feed is read with the platform's DOM parser | Official and without an account; another catalog can be added behind the same interface |
+| The site's terms | The User-Agent names the app, its version and the address of the repository. One call is one request: search on the keyboard's search key, not while typing; the next part of a list when its end is in sight (by the grid's layout), never ahead; an error is tried again only on a tap. Addresses that lead to another site are refused | The site blocks what looks like a robot |
+| Nothing online unasked | The first request is made when "Find books" is opened, or by "Search Project Gutenberg" under the results of the library's search | The app works offline; the privacy policy says so |
+| English only | Popular books and search use the site's filter (`l.en`). Author and category lists have none; there, books in other languages are recognised by the language in the title ("Madame Bovary (French)") and left out | The dictionary is English–Russian |
+| Lists of authors and genres | Built in (`WellKnown.kt`: names with the site's numbers): the feed has neither. Fiction categories carry the names of the library's genres | |
+| Covers | From the site, a few at a time, kept in the cache folder (`CatalogCovers`; an empty file: has none); shown through the same `Cover` as in the library | A list in the feed has only an icon |
+| Downloads | `Downloads` runs in a scope of the app, not of a screen: a download goes on while the reader does something else in the app, and ends if the system stops the app. EPUB with pictures if there is one. The file goes through the usual import, with the number of the book (`books.gutenbergId`) and the catalog's genres. Not a system service: that would need a notification and one more permission | The files on the site change, so the same book cannot be recognised by its hash; the number stays |
 
 ### Layout and pagination
 
@@ -291,6 +305,11 @@ read (tried on the tablet and a phone).
   `SheetSystemBars` hides them in the sheet's window (found through `DialogWindowProvider`).
 - **Ordering of background writes:** writes launched per event may finish out of order on a
   parallel dispatcher; save the *latest* value under a lock (reading position).
+- **Lazy lists keep the item at the top by its key.** A progress row shown before the first items
+  must not have the key of the row at the end of the list, or the list jumps to its end when the
+  items arrive. An effect inside the last row runs once more with the new items before the row
+  goes out of sight: load more by `layoutInfo`, not by such an effect.
+- **`File.createTempFile`** refuses prefixes shorter than three characters.
 - **Room:** DAO parameter names end up in generated Java — no Java keywords (`char`).
   `fallbackToDestructiveMigrationOnDowngrade` cancels an earlier `fallbackToDestructiveMigration`.
 - **AGP built-in Kotlin:** Kotlin source dirs added to a source set must go to

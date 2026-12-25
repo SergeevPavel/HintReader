@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -382,7 +383,7 @@ internal fun ReadingProgress(progress: Float?, modifier: Modifier = Modifier, ar
 
 /** A library without books: what to do first. */
 @Composable
-internal fun EmptyLibrary(onOpenFile: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EmptyLibrary(onFindBooks: () -> Unit, onOpenFile: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(32.dp).widthIn(max = 360.dp),
@@ -401,7 +402,9 @@ internal fun EmptyLibrary(onOpenFile: () -> Unit, modifier: Modifier = Modifier)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.library_empty_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onOpenFile, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.open_file), fontSize = 16.sp) }
+            Button(onClick = onFindBooks, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.find_free_book), fontSize = 16.sp) }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onOpenFile, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.open_file), fontSize = 16.sp) }
         }
     }
 }
@@ -420,7 +423,7 @@ private fun EmptyShelf() {
     }
 }
 
-private val SideMargin = 20.dp
+internal val SideMargin = 20.dp
 private val CoverGap = 16.dp
 /** Three covers in a row on a phone 360 dp wide. */
 private val MinCoverWidth = 96.dp

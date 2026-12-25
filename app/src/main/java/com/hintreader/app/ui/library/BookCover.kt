@@ -46,21 +46,26 @@ private sealed interface CoverState {
  * if the book has none (or it cannot be decoded). Decorative: the title stands next to it.
  */
 @Composable
-internal fun BookCover(book: BookEntity, width: Dp, modifier: Modifier = Modifier) {
+internal fun BookCover(book: BookEntity, width: Dp, modifier: Modifier = Modifier) = Cover(book.title, book.authors, book.coverPath, width, modifier)
+
+/** [path]: of the picture; null draws a cover. */
+@Composable
+internal fun Cover(title: String, authors: String, path: String?, width: Dp, modifier: Modifier = Modifier, loading: Boolean = false) {
     val height = width * 1.5f
     val density = LocalDensity.current
     val widthPx = with(density) { width.roundToPx() }
     val heightPx = with(density) { height.roundToPx() }
-    val path = book.coverPath
-    val state by produceState(if (path == null) CoverState.None else CoverState.Loading, path, widthPx, heightPx) {
-        if (path != null) {
+    val state by produceState(if (path == null && !loading) CoverState.None else CoverState.Loading, path, loading, widthPx, heightPx) {
+        if (path == null) {
+            value = if (loading) CoverState.Loading else CoverState.None
+        } else {
             value = withContext(Dispatchers.IO) { CoverThumbnails.load(path, widthPx, heightPx) }?.let(CoverState::Loaded) ?: CoverState.None
         }
     }
     Box(modifier.size(width, height).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         when (val s = state) {
             CoverState.Loading -> Unit
-            CoverState.None -> DrawnCover(book.title, book.authors, width)
+            CoverState.None -> DrawnCover(title, authors, width)
             is CoverState.Loaded -> Image(
                 s.bitmap.asImageBitmap(),
                 contentDescription = null,

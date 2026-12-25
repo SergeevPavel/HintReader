@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-75.**
+IDs are never reused. **Next free ID: B-76.**
 
 ## Index
 
@@ -28,13 +28,14 @@ IDs are never reused. **Next free ID: B-75.**
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
 | B-63 | Read EPUB books | feature | done | — |
-| B-64 | Find and download free books from Project Gutenberg | feature | planned | — |
+| B-64 | Find and download free books from Project Gutenberg | feature | done | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
 | B-73 | Give the library a look of its own | improvement | done | — |
 | B-74 | One book model for all formats | tech debt | done | — |
+| B-75 | Finish a download after the reader leaves the app | improvement | proposed | — |
 
 ---
 
@@ -277,7 +278,7 @@ up; parser unit tests cover the EPUB structures, and a corpus of EPUBs loses no 
 
 ## B-64 · Find and download free books from Project Gutenberg
 
-- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** PM request, 2026-11-30
 
 **Problem.** A reader learning English has to find, download and import books by hand;
@@ -413,3 +414,21 @@ interface; the FB2 parser becomes its first implementation and EPUB
 
 **Done when.** `:app` uses no FB2 types except where a parser is chosen; `CorpusTest` gives the
 same result as before; on the tablet, books opened before the change keep their positions.
+
+## B-75 · Finish a download after the reader leaves the app
+
+- **Status:** proposed · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M9 T5, 2026-12-25
+
+**Problem.** A download from the catalog goes on while the reader uses the app, but stops if they
+switch to another app and the system closes HintReader, or if the connection breaks. It then
+starts again from zero, which hurts with large books (*The Count of Monte Cristo*: 81 MB with
+pictures) on a slow connection.
+
+**Proposal.** Continue an interrupted file from where it stopped (the site supports it), and hand
+the download to the system so that it survives leaving the app, with a notification. This
+revisits the M9 decision to keep downloads inside the app; a notification needs one more
+permission on Android 13+.
+
+**Done when.** On the tablet, an 80 MB download finishes with the app in the background, and after
+a break in the connection it continues without loading the first part again.

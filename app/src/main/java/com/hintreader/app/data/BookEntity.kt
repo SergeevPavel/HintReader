@@ -30,4 +30,6 @@ data class BookEntity(
     val readingProgress: Float? = null,
     /** Genres as the file writes them, one per line (see `genresOf`); null = not read from the file yet. */
     val genres: String? = null,
+    /** Number in Project Gutenberg of a book downloaded from there: the files change, the number does not. */
+    val gutenbergId: Int? = null,
 )

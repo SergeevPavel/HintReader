@@ -32,6 +32,9 @@ interface BookDao {
     @Query("UPDATE books SET genres = :genres WHERE id = :id")
     fun setGenres(id: Long, genres: String)
 
+    @Query("UPDATE books SET gutenbergId = :gutenbergId WHERE id = :id")
+    fun setGutenbergId(id: Long, gutenbergId: Int)
+
     // Note: parameter names end up in generated Java, so no Java keywords (e.g. "char").
     @Query("UPDATE books SET positionOffset = :offset, positionContext = :context, readingProgress = :progress WHERE id = :id")
     fun savePosition(id: Long, offset: Int, context: String, progress: Float)

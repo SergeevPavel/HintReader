@@ -19,7 +19,11 @@ interface BookStore {
     fun findByHash(hash: String): BookEntity?
     fun insert(book: BookEntity): Long
     fun delete(id: Long)
+    fun setGutenbergId(id: Long, gutenbergId: Int)
 }
+
+/** What the catalog says about a downloaded book. [genres]: see [genresOf]. */
+data class CatalogOrigin(val gutenbergId: Int, val genres: List<String>)
 
 sealed interface ImportResult {
     data class Imported(val book: BookEntity) : ImportResult
@@ -42,8 +46,11 @@ class BookLibrary(
     private val parser: BookParser = bookParser(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** @param fileName user-visible name of the source, used as a fallback title. */
-    fun import(source: InputStream, fileName: String): ImportResult {
+    /**
+     * @param fileName user-visible name of the source, used as a fallback title.
+     * @param origin of a book from the catalog; its genres are clearer than those in the file.
+     */
+    fun import(source: InputStream, fileName: String, origin: CatalogOrigin? = null): ImportResult {
         booksDir.mkdirs()
         val temp = File.createTempFile("import-", ".tmp", booksDir)
         try {
@@ -51,7 +58,11 @@ class BookLibrary(
             DigestInputStream(source, digest).use { input -> temp.outputStream().use { input.copyTo(it) } }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
 
-            store.findByHash(hash)?.let { return ImportResult.Duplicate(it) }
+            store.findByHash(hash)?.let { existing ->
+                if (origin == null) return ImportResult.Duplicate(existing)
+                store.setGutenbergId(existing.id, origin.gutenbergId)
+                return ImportResult.Duplicate(existing.copy(gutenbergId = origin.gutenbergId))
+            }
 
             val parsed = try {
                 parser.parse(temp, METADATA_ONLY)
@@ -74,7 +85,8 @@ class BookLibrary(
                 fileHash = hash,
                 fileSize = file.length(),
                 addedAt = clock(),
-                genres = storedGenres(d.genres),
+                genres = storedGenres(origin?.genres?.takeIf { genresOf(it) != setOf(Genre.Other) } ?: d.genres),
+                gutenbergId = origin?.gutenbergId,
             )
             return try {
                 ImportResult.Imported(entity.copy(id = store.insert(entity)))

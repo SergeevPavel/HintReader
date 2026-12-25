@@ -27,6 +27,7 @@ class BookLibraryTest {
             return id
         }
         override fun delete(id: Long) { rows.removeAll { it.id == id } }
+        override fun setGutenbergId(id: Long, gutenbergId: Int) { rows.replaceAll { if (it.id == id) it.copy(gutenbergId = gutenbergId) else it } }
     }
 
     private val root: File = Files.createTempDirectory("library-test").toFile()
@@ -109,6 +110,23 @@ class BookLibraryTest {
         assertTrue(book.filePath.endsWith(".epub"))
         assertArrayEquals(byteArrayOf(1, 2, 3), File(book.coverPath!!).readBytes())
         assertEquals(1, library.read(book).mainBody!!.sections.size)
+    }
+
+    @Test
+    fun catalogBookKeepsItsNumberAndTheGenresOfTheCatalog() {
+        val file = epubOf(chapter("<p>Text.</p>"))
+        val book = (library.import(file.inputStream(), "x", CatalogOrigin(120, listOf("Adventure", "British Literature"))) as ImportResult.Imported).book
+        assertEquals(120, book.gutenbergId)
+        assertEquals("Adventure\nBritish Literature", book.genres)
+    }
+
+    @Test
+    fun aBookAddedByHandIsRecognisedWhenDownloaded() {
+        val file = epubOf(chapter("<p>Text.</p>"))
+        library.import(file.inputStream(), "x")
+        val result = library.import(file.inputStream(), "x", CatalogOrigin(120, emptyList()))
+        assertEquals(120, (result as ImportResult.Duplicate).existing.gutenbergId)
+        assertEquals(120, store.rows.single().gutenbergId)
     }
 
     @Test
