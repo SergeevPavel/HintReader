@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,6 +66,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -132,7 +135,7 @@ internal fun BookGrid(
     asList: Boolean = false,
     header: LazyGridScope.() -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
         val width = maxWidth - SideMargin * 2
         val columns = ((width + CoverGap) / (MinCoverWidth + CoverGap)).toInt().coerceAtLeast(2)
         val coverWidth = (width - CoverGap * (columns - 1)) / columns
@@ -211,7 +214,7 @@ internal fun ShelvesView(
     contentPadding: PaddingValues,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
         val wide = maxWidth >= 600.dp
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (wide) 2 else 1),
@@ -229,6 +232,13 @@ internal fun ShelvesView(
             }
         }
     }
+}
+
+/** The sides of [contentPadding]: room for a camera or the system's buttons when the screen is turned. */
+@Composable
+internal fun Modifier.sidePadding(contentPadding: PaddingValues): Modifier {
+    val direction = LocalLayoutDirection.current
+    return padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction))
 }
 
 /** Name and number of books; opens all of them. */

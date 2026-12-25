@@ -51,6 +51,7 @@ import com.hintreader.app.catalog.CatalogEntry
 import com.hintreader.app.ui.library.Cover
 import com.hintreader.app.ui.library.Label
 import com.hintreader.app.ui.library.SideMargin
+import com.hintreader.app.ui.library.sidePadding
 import com.hintreader.catalog.CatalogBook
 import com.hintreader.catalog.CatalogError
 import kotlinx.coroutines.flow.first
@@ -119,7 +120,7 @@ internal fun CatalogEntries(
 
 @Composable
 private fun CatalogGrid(contentPadding: PaddingValues, gridState: LazyGridState, content: LazyGridScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding)) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (maxWidth >= 600.dp) 2 else 1),
             state = gridState,
