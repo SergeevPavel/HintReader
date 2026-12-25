@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-73.**
+IDs are never reused. **Next free ID: B-74.**
 
 ## Index
 
@@ -17,7 +17,7 @@ IDs are never reused. **Next free ID: B-73.**
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
-| B-23 | Search and sort in the library | feature | open | — |
+| B-23 | Search and sort in the library | feature | planned | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
@@ -27,12 +27,13 @@ IDs are never reused. **Next free ID: B-73.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
-| B-63 | Read EPUB books | feature | open | — |
-| B-64 | Find and download free books from Project Gutenberg | feature | open | — |
+| B-63 | Read EPUB books | feature | planned | — |
+| B-64 | Find and download free books from Project Gutenberg | feature | planned | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
+| B-73 | Give the library a look of its own | improvement | planned | — |
 
 ---
 
@@ -81,7 +82,7 @@ will be needed for translation.
 
 ## B-23 · Search and sort in the library
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
 
 **Problem.** With many books the library is a single list ordered by last opened; there is no
@@ -254,7 +255,7 @@ yet stays highlighted until its sheet closes.
 
 ## B-63 · Read EPUB books
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** PM request (Gutenberg integration), 2026-11-30
 
 **Problem.** The app reads only FB2. Most free and bought books outside the Russian-speaking
@@ -274,7 +275,7 @@ up; parser unit tests cover the EPUB structures, and a corpus of EPUBs loses no 
 
 ## B-64 · Find and download free books from Project Gutenberg
 
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
+- **Status:** planned · **Type:** feature · **Priority:** — · **Milestone:** M9
 - **Origin:** PM request, 2026-11-30
 
 **Problem.** A reader learning English has to find, download and import books by hand;
@@ -377,3 +378,21 @@ planning. Names of the app, fonts and licences stay as they are.
 **Done when.** On the tablet set to Russian, every screen, dialog and error message is in
 Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
 nothing changes. A check fails the build when a string has no Russian translation.
+
+## B-73 · Give the library a look of its own
+
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Origin:** PM request, M9 planning, 2026-12-25
+
+**Problem.** The library is a plain Material list with small covers. It does not match the
+reader's look, the book being read does not stand out, and the list will get long once books can
+be downloaded from a catalog ([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)).
+
+**Proposal.** Redesign the library screen: the current book on top, the others by their covers,
+drawn covers for books without one, the reader's colours, and an empty library that shows how to
+add a book. The design leaves room for search and sort
+([B-23](#b-23--search-and-sort-in-the-library)) and for the way into the catalog. Mockups for
+the PM come first.
+
+**Done when.** The PM approves the mockups, and on the tablet and a phone the library matches
+them in light and dark themes, with books with and without covers and with an empty library.
