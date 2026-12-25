@@ -64,6 +64,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
+import com.hintreader.ai.ExplainAnswer
 import com.hintreader.app.ai.ExplainState
 import com.hintreader.app.ui.settings.aiErrorText
 import com.hintreader.dict.LookupResult
@@ -227,8 +228,9 @@ internal fun DictionarySheet(
 }
 
 /**
- * "✨ Explain" (B-61): a button until tapped, then the AI's answer (its first line, the
- * translation in context, in bold) or what went wrong with "Try again".
+ * "✨ Explain" (B-61): a button until tapped, then the AI's answer (the word's translation in
+ * context in bold, the translated sentence with the word's counterpart highlighted like the
+ * word on the page, notes) or what went wrong with "Try again".
  */
 @Composable
 private fun ExplainSection(state: ExplainState, onExplain: () -> Unit, family: FontFamily, secondary: Color) {
@@ -255,10 +257,26 @@ private fun ExplainSection(state: ExplainState, onExplain: () -> Unit, family: F
                         style = MaterialTheme.typography.labelSmall,
                         color = secondary,
                     )
-                    val lines = state.explanation.text.lines()
-                    Text(lines.first(), fontFamily = family, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-                    if (lines.size > 1) {
-                        Text(lines.drop(1).joinToString("\n"), fontFamily = family, fontSize = 17.sp, lineHeight = 1.4.em, modifier = Modifier.padding(top = 4.dp))
+                    val answer = remember(state.explanation) { ExplainAnswer.parse(state.explanation.text) }
+                    Text(answer.translation, fontFamily = family, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    answer.sentence?.let {
+                        Text(
+                            markedText(it, answer.marks, readerColors().highlight),
+                            fontFamily = family,
+                            fontSize = 18.sp,
+                            lineHeight = 1.4.em,
+                            modifier = Modifier.padding(top = 4.dp).testTag(TRANSLATED_SENTENCE_TAG),
+                        )
+                    }
+                    if (answer.notes.isNotEmpty()) {
+                        Text(
+                            answer.notes,
+                            color = if (answer.sentence != null) secondary else Color.Unspecified,
+                            fontFamily = family,
+                            fontSize = if (answer.sentence != null) 16.sp else 17.sp,
+                            lineHeight = 1.4.em,
+                            modifier = Modifier.padding(top = if (answer.sentence != null) 8.dp else 4.dp),
+                        )
                     }
                 }
             }
@@ -269,6 +287,15 @@ private fun ExplainSection(state: ExplainState, onExplain: () -> Unit, family: F
         }
     }
 }
+
+/** [text] with the [marks] bold on [highlight]. */
+private fun markedText(text: String, marks: List<IntRange>, highlight: Color): AnnotatedString = buildAnnotatedString {
+    append(text)
+    for (mark in marks) addStyle(SpanStyle(fontWeight = FontWeight.Bold, background = highlight), mark.first, mark.last + 1)
+}
+
+/** Test tag of the translated sentence in the AI's answer (UI tests). */
+internal const val TRANSLATED_SENTENCE_TAG = "dictionary-translated-sentence"
 
 /** Test tag of the "Explain" section (UI tests). */
 internal const val EXPLAIN_TAG = "dictionary-explain"

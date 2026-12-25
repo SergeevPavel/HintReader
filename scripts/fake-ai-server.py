@@ -4,12 +4,16 @@
     python3 scripts/fake-ai-server.py &     # listens on 127.0.0.1:8077
     adb reverse tcp:8077 tcp:8077           # the device's 127.0.0.1:8077 reaches it
 
-Base URL http://127.0.0.1:8077/v1. Key "good-key-123": answers "привет" and lists 21 models;
+Base URL http://127.0.0.1:8077/v1. Key "good-key-123": answers "привет" (to "Explain":
+a canned answer in the form of ExplainPrompt, whatever the sentence) and lists 21 models;
 "limit-key-123": HTTP 429 with Retry-After 42; any other key: HTTP 401. Requests are logged
 to stderr. See docs/DEVICE_TESTING.md.
 """
 import json, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
+EXPLAINED="""погасли
+Они долго сидели у камина и молчали, пока трубки не **погасли**, а за окном не начало светать.
+Go out здесь — фразовый глагол: об огне или свете — «погаснуть, перестать гореть»."""
 class H(BaseHTTPRequestHandler):
     def reply(self, code, obj, headers={}):
         b=json.dumps(obj, ensure_ascii=False).encode()
@@ -30,5 +34,7 @@ class H(BaseHTTPRequestHandler):
         body=self.rfile.read(int(self.headers['Content-Length']))
         sys.stderr.write("POST %s %s\n"%(self.path, body.decode()))
         if not self.auth(): return
-        self.reply(200,{"choices":[{"message":{"role":"assistant","content":"привет"}}]})
+        asked=json.loads(body)["messages"][-1]["content"]
+        answer=EXPLAINED if "Sentence: " in asked else "привет"
+        self.reply(200,{"choices":[{"message":{"role":"assistant","content":answer}}]})
 HTTPServer(('127.0.0.1',8077),H).serve_forever()

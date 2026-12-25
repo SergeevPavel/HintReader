@@ -3,9 +3,11 @@ package com.hintreader.app.ui.reader
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,6 +88,17 @@ class DictionarySheetTest {
         compose.onNodeWithText("✨ AI · test-model").assertIsDisplayed()
         compose.onNodeWithText("пошёл").assertIsDisplayed()
         compose.onNodeWithText("Прошедшее время от go.").assertIsDisplayed()
+    }
+
+    @Test
+    fun translatedSentenceHasTheWordHighlighted() {
+        show(went, ExplainState.Answered(Explanation("пошёл\nОн **пошёл** домой.\nПрошедшее время от go.", "test-model")))
+        compose.onNodeWithText("пошёл").assertIsDisplayed()
+        compose.onNodeWithText("Прошедшее время от go.").assertIsDisplayed()
+        val text = compose.onNodeWithTag(TRANSLATED_SENTENCE_TAG).assertIsDisplayed()
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        assertEquals("Он пошёл домой.", text.text)
+        assertEquals(listOf("пошёл"), text.spanStyles.map { text.text.substring(it.start, it.end) })
     }
 
     @Test
