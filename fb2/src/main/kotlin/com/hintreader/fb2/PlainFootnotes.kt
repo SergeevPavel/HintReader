@@ -1,27 +1,27 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.Epigraph
-import com.hintreader.fb2.model.Fb2Book
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Stanza
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Table
-import com.hintreader.fb2.model.Text
-import com.hintreader.fb2.model.Title
+import com.hintreader.book.Block
+import com.hintreader.book.Book
+import com.hintreader.book.Cite
+import com.hintreader.book.Epigraph
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
+import com.hintreader.book.Section
+import com.hintreader.book.Stanza
+import com.hintreader.book.Styled
+import com.hintreader.book.Table
+import com.hintreader.book.Text
+import com.hintreader.book.Title
 
 /**
  * Recovers footnotes from books that keep them as plain text (e.g. az.lib.ru's War and Peace):
  * references are digits glued to the preceding word or punctuation (`Charmant,61`) and the notes
  * are the last section, titled "Примечания"/"Notes", with paragraphs like `61 Прелестно,`.
  *
- * References become note links (`Link(type = "note")`, rendered as superscript marks) and note
+ * References become note links (`Link(isNote = true)`, rendered as superscript marks) and note
  * paragraphs get ids (`note-N`) for future note popups. Matching follows reading order and only
  * accepts the next expected note number (allowing a few missing ones), so years, ranges
  * (`1805-1812`) or formulas are not mistaken for references.
@@ -43,7 +43,7 @@ internal object PlainFootnotes {
     /** How many note numbers may be skipped (references missing from the text). */
     private const val MAX_SKIP = 3
 
-    fun link(book: Fb2Book): Fb2Book {
+    fun link(book: Book): Book {
         val main = book.mainBody ?: return book
         if (hasNoteLinks(book)) return book
         val notesIndex = main.sections.indexOfLast { isNotesSection(it) }
@@ -113,7 +113,7 @@ internal object PlainFootnotes {
                         if (n !in numbers || n < expected || numbers.subSet(expected, n).size > MAX_SKIP) continue
                         val start = m.range.first - shift
                         if (start > last) out += Text(node.text.substring(last, start))
-                        out += Link("#note-$n", "note", listOf(Text(m.value)))
+                        out += Link("#note-$n", isNote = true, listOf(Text(m.value)))
                         last = m.range.last + 1 - shift
                         expected = n + 1
                         count++
@@ -130,7 +130,7 @@ internal object PlainFootnotes {
         return Triple(result, expected, count)
     }
 
-    private fun hasNoteLinks(book: Fb2Book): Boolean {
+    private fun hasNoteLinks(book: Book): Boolean {
         var found = false
         book.bodies.forEach { body ->
             body.sections.forEach { s ->
@@ -145,7 +145,7 @@ internal object PlainFootnotes {
 
     private fun containsNoteLink(inlines: List<Inline>): Boolean = inlines.any {
         when (it) {
-            is Link -> it.type == "note"
+            is Link -> it.isNote
             is Styled -> containsNoteLink(it.children)
             else -> false
         }

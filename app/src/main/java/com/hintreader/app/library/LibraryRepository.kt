@@ -8,12 +8,13 @@ import com.hintreader.app.data.BookDao
 import com.hintreader.app.data.BookEntity
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.position.BookPosition
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
+import com.hintreader.book.Book
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 /** Android-facing entry point to the library: Room + app-private files. */
 class LibraryRepository(
@@ -61,6 +62,9 @@ class LibraryRepository(
 
     /** Description details of a stored book (details screen); null if unreadable. */
     suspend fun details(book: BookEntity): BookDetails? = withContext(Dispatchers.IO) { library.details(book) }
+
+    /** The parsed book, for the reader. @throws com.hintreader.book.BookParseException if it cannot be read. */
+    suspend fun read(book: BookEntity): Book = withContext(Dispatchers.IO) { library.read(book) }
 
     suspend fun savePosition(id: Long, position: BookPosition) =
         withContext(Dispatchers.IO) { dao.savePosition(id, position.offset, position.context, position.progress) }

@@ -7,13 +7,13 @@ import com.hintreader.app.reader.style.Role
 import com.hintreader.app.reader.style.SpacerBlock
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Splits a [StyledBook] into pages of [PageGeometry] size.
@@ -280,9 +280,9 @@ class Paginator(
 
         private fun imageSize(block: ImageBlock): ImageMetrics.Size? =
             if (block.role == Role.Cover) {
-                images.fit(block.binaryId, geometry.widthPx, pageHeight, geometry.density, fill = true)
+                images.fit(block.imageId, geometry.widthPx, pageHeight, geometry.density, fill = true)
             } else {
-                images.fit(block.binaryId, factory.contentWidth(block.style), pageHeight, geometry.density, fill = false)
+                images.fit(block.imageId, factory.contentWidth(block.style), pageHeight, geometry.density, fill = false)
             }
 
         // ---- keep-with-next -------------------------------------------------------------

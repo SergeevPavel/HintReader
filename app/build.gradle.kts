@@ -71,6 +71,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":book"))
     implementation(project(":fb2"))
     implementation(project(":dict"))
     implementation(project(":ai"))

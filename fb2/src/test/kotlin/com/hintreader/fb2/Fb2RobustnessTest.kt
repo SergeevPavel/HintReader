@@ -1,14 +1,15 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import com.hintreader.book.BookParseException
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class Fb2RobustnessTest {
 
@@ -67,7 +68,7 @@ class Fb2RobustnessTest {
         assertEquals("Zipped", (book.mainBody!!.sections.single().content.single() as Paragraph).plain())
     }
 
-    @Test(expected = Fb2ParseException::class)
+    @Test(expected = BookParseException::class)
     fun zipWithoutFb2Fails() {
         parser.parse(zip("readme.txt" to "hello").inputStream())
     }
@@ -123,22 +124,22 @@ class Fb2RobustnessTest {
     @Test
     fun corruptBinaryIsSkipped() {
         val xml = fb2("").replace("</FictionBook>", """<binary id="x" content-type="image/png">!!!not base64!!!</binary></FictionBook>""")
-        assertTrue(parse(xml).binaries.isEmpty())
+        assertTrue(parse(xml).images.isEmpty())
     }
 
     // ---- invalid input ---------------------------------------------------------------
 
-    @Test(expected = Fb2ParseException::class)
+    @Test(expected = BookParseException::class)
     fun truncatedDocumentFails() {
         parse(fb2("<p>never closed").substringBefore("</section>"))
     }
 
-    @Test(expected = Fb2ParseException::class)
+    @Test(expected = BookParseException::class)
     fun notXmlFails() {
         parse("not xml at all")
     }
 
-    @Test(expected = Fb2ParseException::class)
+    @Test(expected = BookParseException::class)
     fun emptyInputFails() {
         parse("")
     }

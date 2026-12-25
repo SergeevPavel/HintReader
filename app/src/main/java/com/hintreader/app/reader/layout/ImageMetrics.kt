@@ -1,13 +1,13 @@
 package com.hintreader.app.reader.layout
 
 import android.graphics.BitmapFactory
-import com.hintreader.fb2.model.Binary
+import com.hintreader.book.BookImage
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Intrinsic image sizes (decoded bounds only) and their on-page size. Thread-safe. */
-class ImageMetrics(private val images: Map<String, Binary>) {
+class ImageMetrics(private val images: Map<String, BookImage>) {
 
     data class Size(val width: Int, val height: Int)
 
@@ -16,7 +16,7 @@ class ImageMetrics(private val images: Map<String, Binary>) {
     /** Intrinsic pixel size, or null if missing / not decodable. */
     fun intrinsic(id: String): Size? {
         bounds[id]?.let { return it.takeIf { s -> s.width > 0 } }
-        val data = images[id]?.data
+        val data = images[id]?.read()
         val size = if (data == null) {
             Size(0, 0)
         } else {

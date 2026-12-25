@@ -4,7 +4,8 @@
 
 | Module | Type | Responsibility |
 |---|---|---|
-| `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into an immutable document model (`Fb2Book`). No Android dependencies → fast JVM unit tests. |
+| `:book` | Pure Kotlin/JVM library | The immutable document model shared by all file formats (`Book`) and the interface of their parsers (`BookParser`). No Android dependencies. |
+| `:fb2` | Pure Kotlin/JVM library | FB2 parsing (`PullFb2Parser`) into that model. No Android dependencies → fast JVM unit tests. |
 | `:dict` | Pure Kotlin/JVM library | Word lookup behind interfaces (`WordLookup`, `WordNormalizer`, `Dictionary`, `DictionaryStore`): English normalisation, Mueller's articles, the dictionary file format. No Android dependencies. |
 | `:ai` | Pure Kotlin/JVM library | Client for AI models behind the OpenAI-style chat-completions API (`ChatClient`: completion, model list, errors as `AiError`); `HttpURLConnection` and the kotlinx.serialization JSON tree. No Android dependencies. |
 | `:dictbuilder` | JVM tool, run by hand | Builds the dictionary file from the downloaded sources (`scripts/build-dictionary.sh`). Not part of the app. |
@@ -32,17 +33,17 @@ Android's SQLite), `debug` (debug-build-only tooling in `app/src/debug`).
 │                    │  draws Page                  ▼                     │
 │  reader/layout  Paginator (StaticLayout) ◄── LibraryRepository ── Room  │
 │                    ▲                              │  (books, positions) │
-│  reader/style   BlockStyler (FB2 → styled text)   │  app-private files  │
+│  reader/style   BlockStyler (Book → styled text)  │  app-private files  │
 │  dictionary     BundledWordLookup (SQLite): the reader's WordLookup     │
 └────────────────────┼──────────────────────────────┼──────────┼──────────┘
                      │                              │          │
      ┌───────────────┴──── :fb2 (pure Kotlin/JVM) ──┐  ┌───────┴── :dict (pure Kotlin/JVM) ──┐
-     │  PullFb2Parser → Fb2Book (document model)    │  │  DictionaryLookup: EnglishNormalizer │
+     │  PullFb2Parser → Book (model in :book)       │  │  DictionaryLookup: EnglishNormalizer │
      └──────────────────────────────────────────────┘  │  + MuellerDictionary over a store    │
                                                        └──────────────────────────────────────┘
 ```
 
-Data flow when reading: file → `PullFb2Parser` → `Fb2Book` → `BlockStyler` → styled
+Data flow when reading: file → `BookParser` (`PullFb2Parser`) → `Book` → `BlockStyler` → styled
 `LayoutBlock`s → `Paginator` (page size, text paint) → `Page`s → drawn by `ReaderScreen`.
 
 Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) →
@@ -73,13 +74,14 @@ Looking up a word: long press → `PageRenderer.wordAt` (word under the finger) 
 |---|---|---|
 | FB2 parsing | Own streaming parser on `XmlPullParser` in pure-JVM `:fb2` | No well-maintained FB2 library; JVM module allows fast unit tests. `XmlPullParser` is built into Android (kxml2 in tests) and detects encoding from the XML declaration |
 | Parser testing | The same test suite runs on the JVM (kxml2) and on the device (Android's parser) | The two XmlPullParser implementations can differ |
-| Document model | Immutable sealed-class tree (`Block` / `Inline`) | Decouples parsing from layout; easy to test |
-| Parse modes | `Fb2ParseOptions`: full parse, metadata only (skip bodies, decode only the cover), description only (book details) | Import and details must be fast for large books |
+| Document model | Immutable sealed-class tree (`Block` / `Inline`) in `:book`, one for all formats: it says what the text is (section, title, quote, verse), never how it looks. A format is one `BookParser`; `bookParser()` in `library` is the only place in `:app` that names one | Decouples parsing from layout; easy to test. Keeping a format's own markup would need a browser view, while pagination, positions and word lookup work on our own layout |
+| Images | `BookImage.read()` gives the encoded bytes on demand. The FB2 parser holds them in memory (base64 has no random access); a parser of a format with random access can read them from the book file | Illustrated books can be tens of MB |
+| Parse modes | `ParseOptions`: full parse, metadata only (skip bodies, decode only the cover), description only (book details) | Import and details must be fast for large books |
 | Zipped books | `Fb2Input.unwrap` detects ZIP by signature and streams the first `*.fb2` entry; the parser applies it automatically | Callers handle `.fb2` and `.fb2.zip` the same way |
 | Unknown markup | Unknown blocks skipped, unknown inline tags keep their content; stray text, loose verses and content outside sections accepted; HTML entities resolved | Real-world FB2 files are often non-conforming; never fail on them |
 | Repairing real-world files | In the parser/styler, never by editing the stored file: preformatted plain-text paragraphs rebuilt (`Preformatted`), plain-text footnotes linked (`PlainFootnotes`), line-by-line conversions re-joined into paragraphs (`LineSplitParagraphs`), typography (below) | Common in lib.ru-style sources |
 | Typography | At display time (styler): stand-alone `--`/`---` → em dash bound to the previous word with NBSP (no line starts with a dash; dialogue dashes are *not* bound to the next word — justification stretched that unit); lost-`&` entities repaired. Plain loops and trigger-character checks, not regexes on every paragraph | Reversible, files untouched; regexes took ~80 % of styling time |
-| Styling | `BlockStyler` flattens the FB2 tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em`. `StyledBook.notesStart` marks where the notes bodies begin | Pure Kotlin, testable without a device; the paginator gets a flat list |
+| Styling | `BlockStyler` flattens the document tree into `LayoutBlock`s (text + spans, image, spacer) with resolved styles; container indents/italics accumulate; lengths in `em`. `StyledBook.notesStart` marks where the notes bodies begin | Pure Kotlin, testable without a device; the paginator gets a flat list |
 | Reading order | Cover (own page) → main body → notes bodies (new page); each top-level section starts a page; tables as plain cells | Conventional e-reader order; no text is lost |
 | Placeholder section titles | When 3+ sibling sections share a title and a section starts with a short all-bold paragraph, that paragraph names the chapter in the TOC and footer; the page is unchanged | Some converters title every section alike (az.lib.ru Chekhov: "Примечания"); the real title is the bold first paragraph |
 | Levels from titles | When the file puts volumes, parts and chapters side by side, `inferLevels` gives the contents entries depths from their titles: volume (том, книга, volume, book), part (часть, part), chapter (глава, chapter, a bare number). Only numbered titles count; needed are two kinds, the first one being the highest, otherwise the list stays flat. An epilogue holds the parts or chapters that follow it. The page and its styles are unchanged | Files converted from HTML have no nesting; a wrong hierarchy is worse than none (`CorpusTest` fixes the levels of every corpus book) |

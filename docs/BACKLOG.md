@@ -34,7 +34,7 @@ IDs are never reused. **Next free ID: B-75.**
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
 | B-73 | Give the library a look of its own | improvement | planned | — |
-| B-74 | One book model for all formats | tech debt | planned | — |
+| B-74 | One book model for all formats | tech debt | done | — |
 
 ---
 
@@ -400,7 +400,7 @@ them in light and dark themes, with books with and without covers and with an em
 
 ## B-74 · One book model for all formats
 
-- **Status:** planned · **Type:** tech debt · **Priority:** — · **Milestone:** M9
+- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M9
 - **Origin:** PM suggestion, M9 planning, 2026-12-25
 
 **Problem.** The document model lives in the FB2 module and carries its names and habits

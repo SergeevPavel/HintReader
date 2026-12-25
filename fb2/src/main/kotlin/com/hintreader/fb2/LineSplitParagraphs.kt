@@ -1,15 +1,15 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Fb2Book
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.Block
+import com.hintreader.book.Book
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Section
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
 
 /**
  * Re-joins paragraphs of books converted line by line (e.g. az.lib.ru's Chekhov): every printed
@@ -29,7 +29,7 @@ internal object LineSplitParagraphs {
     const val MIN_SPLIT_PAIRS = 20
     private const val SENTENCE_END = ".!?…:;»\"')*"
 
-    fun join(book: Fb2Book): Fb2Book {
+    fun join(book: Book): Book {
         val main = book.mainBody ?: return book
         var pairs = 0
         var splits = 0

@@ -1,9 +1,9 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

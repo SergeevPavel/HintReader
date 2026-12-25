@@ -1,25 +1,25 @@
 package com.hintreader.app.reader.style
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.Body
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Epigraph
-import com.hintreader.fb2.model.Fb2Book
-import com.hintreader.fb2.model.Image
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Table
-import com.hintreader.fb2.model.Text
-import com.hintreader.fb2.model.Title
+import com.hintreader.book.Block
+import com.hintreader.book.Body
+import com.hintreader.book.Book
+import com.hintreader.book.Cite
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Epigraph
+import com.hintreader.book.Image
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
+import com.hintreader.book.Section
+import com.hintreader.book.Styled
+import com.hintreader.book.Table
+import com.hintreader.book.Text
+import com.hintreader.book.Title
 
 /**
- * Turns the FB2 document tree into a flat list of styled [LayoutBlock]s (see [StyledBook]).
+ * Turns the document tree of a book into a flat list of styled [LayoutBlock]s (see [StyledBook]).
  *
  * Reading order: cover (own page) → main body (image, title, epigraphs, sections; each
  * top-level section starts a new page) → notes bodies (new page). Containers (epigraph, poem,
@@ -27,7 +27,7 @@ import com.hintreader.fb2.model.Title
  */
 class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
 
-    fun style(book: Fb2Book): StyledBook = Run(book).apply { emitBook() }.result()
+    fun style(book: Book): StyledBook = Run(book).apply { emitBook() }.result()
 
     /** Inherited container context (margins and italics accumulate when containers nest). */
     private data class Context(
@@ -36,7 +36,7 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
         val italic: Boolean = false,
     )
 
-    private inner class Run(private val book: Fb2Book) {
+    private inner class Run(private val book: Book) {
         private val blocks = mutableListOf<LayoutBlock>()
         private val toc = mutableListOf<TocEntry>()
         private val anchors = mutableMapOf<String, Int>()
@@ -49,13 +49,13 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
             val end = if (notesStart < 0) blocks.size else notesStart
             val (main, notes) = toc.partition { it.blockIndex < end }
             return StyledBook(
-                blocks.toList(), inferLevels(main) + notes, anchors.toMap(), book.binaries, book.description.language,
+                blocks.toList(), inferLevels(main) + notes, anchors.toMap(), book.images, book.description.language,
                 notesStart = end,
             )
         }
 
         fun emitBook() {
-            book.description.coverImageId?.takeIf { it in book.binaries }?.let { id ->
+            book.description.coverImageId?.takeIf { it in book.images }?.let { id ->
                 emit(ImageBlock(id, null, Role.Cover, sheet.cover))
                 pageBreakPending = true
             }
@@ -147,7 +147,7 @@ class BlockStyler(private val sheet: Stylesheet = Stylesheet) {
         }
 
         private fun emitImage(image: Image) {
-            val id = image.binaryId ?: return // external images are not supported
+            val id = image.imageId ?: return // external images are not supported
             emit(ImageBlock(id, image.alt, Role.Image, sheet.image))
         }
 
@@ -279,7 +279,7 @@ internal fun flatten(inlines: List<Inline>): Pair<String, List<Span>> {
             is Link -> {
                 val start = text.length
                 walk(node.children)
-                if (text.length > start) spans += Span(start, text.length, SpanStyle.Link(node.href, node.type == "note"))
+                if (text.length > start) spans += Span(start, text.length, SpanStyle.Link(node.href, node.isNote))
             }
             is InlineImage -> Unit
         }

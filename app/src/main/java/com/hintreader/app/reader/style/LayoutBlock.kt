@@ -1,6 +1,6 @@
 package com.hintreader.app.reader.style
 
-import com.hintreader.fb2.model.Binary
+import com.hintreader.book.BookImage
 
 /**
  * Output of [BlockStyler]: the book as a flat list of blocks ready for pagination.
@@ -13,10 +13,10 @@ data class StyledBook(
     val blocks: List<LayoutBlock>,
     /** Section titles, in reading order. */
     val toc: List<TocEntry>,
-    /** FB2 `id` (sections, paragraphs, cites) → block index, for links/notes. */
+    /** `id` (sections, paragraphs, cites) → block index, for links/notes. */
     val anchors: Map<String, Int>,
-    /** Images referenced by [ImageBlock]s, keyed by binary id. */
-    val images: Map<String, Binary>,
+    /** Images referenced by [ImageBlock]s, keyed by image id. */
+    val images: Map<String, BookImage>,
     /** Book language (`<lang>`, e.g. "ru"), used for hyphenation; null if unknown. */
     val language: String? = null,
     /** First block of the notes bodies (end of the main text); `blocks.size` without notes. */
@@ -69,7 +69,7 @@ data class TextBlock(
 }
 
 data class ImageBlock(
-    val binaryId: String,
+    val imageId: String,
     val alt: String?,
     override val role: Role,
     override val style: BlockStyle,

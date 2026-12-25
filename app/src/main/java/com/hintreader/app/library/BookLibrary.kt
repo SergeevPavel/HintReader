@@ -1,12 +1,12 @@
 package com.hintreader.app.library
 
 import com.hintreader.app.data.BookEntity
-import com.hintreader.fb2.BinaryPolicy
-import com.hintreader.fb2.Fb2ParseException
-import com.hintreader.fb2.Fb2ParseOptions
-import com.hintreader.fb2.Fb2Parser
-import com.hintreader.fb2.PullFb2Parser
-import com.hintreader.fb2.model.Binary
+import com.hintreader.book.Book
+import com.hintreader.book.BookImage
+import com.hintreader.book.BookParseException
+import com.hintreader.book.BookParser
+import com.hintreader.book.ImagePolicy
+import com.hintreader.book.ParseOptions
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -37,7 +37,7 @@ class BookLibrary(
     private val booksDir: File,
     private val coversDir: File,
     private val store: BookStore,
-    private val parser: Fb2Parser = PullFb2Parser(),
+    private val parser: BookParser = bookParser(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** @param fileName user-visible name of the source, used as a fallback title. */
@@ -51,17 +51,17 @@ class BookLibrary(
 
             store.findByHash(hash)?.let { return ImportResult.Duplicate(it) }
 
-            val fb2 = try {
-                temp.inputStream().use { parser.parse(it, METADATA_ONLY) }
-            } catch (e: Fb2ParseException) {
-                return ImportResult.Invalid(e.message ?: "Not an FB2 book")
+            val parsed = try {
+                parser.parse(temp, METADATA_ONLY)
+            } catch (e: BookParseException) {
+                return ImportResult.Invalid(e.message ?: "Not a readable book")
             }
 
             val file = File(booksDir, "$hash.${if (isZip(temp)) "fb2.zip" else "fb2"}")
             if (!temp.renameTo(file)) temp.copyTo(file, overwrite = true)
-            val cover = fb2.coverImage?.let { saveCover(hash, it) }
+            val cover = parsed.coverImage?.let { saveCover(hash, it) }
 
-            val d = fb2.description
+            val d = parsed.description
             val entity = BookEntity(
                 title = d.title.ifBlank { fileName.substringBefore('.').ifBlank { fileName } },
                 authors = d.authors.map { it.displayName }.filter { it.isNotBlank() }.joinToString(", "),
@@ -90,12 +90,13 @@ class BookLibrary(
      * no longer readable. Bodies and images are skipped: fast even for large books.
      */
     fun details(book: BookEntity): BookDetails? = try {
-        File(book.filePath).inputStream().buffered().use { BookDetails.of(parser.parse(it, DESCRIPTION_ONLY).description) }
-    } catch (e: IOException) {
-        null
-    } catch (e: Fb2ParseException) {
+        BookDetails.of(parser.parse(File(book.filePath), DESCRIPTION_ONLY).description)
+    } catch (e: BookParseException) {
         null
     }
+
+    /** The whole book, for the reader. @throws BookParseException if it cannot be read. */
+    fun read(book: BookEntity): Book = parser.parse(File(book.filePath))
 
     /** Removes the book's row and its files. */
     fun delete(book: BookEntity) {
@@ -104,8 +105,8 @@ class BookLibrary(
         book.coverPath?.let { File(it).delete() }
     }
 
-    private fun saveCover(hash: String, image: Binary): File? {
-        if (image.data.isEmpty()) return null
+    private fun saveCover(hash: String, image: BookImage): File? {
+        val data = image.read()?.takeIf { it.isNotEmpty() } ?: return null
         coversDir.mkdirs()
         val ext = when (image.contentType.lowercase()) {
             "image/jpeg", "image/jpg" -> "jpg"
@@ -113,7 +114,7 @@ class BookLibrary(
             "image/gif" -> "gif"
             else -> "img"
         }
-        return File(coversDir, "$hash.$ext").apply { writeBytes(image.data) }
+        return File(coversDir, "$hash.$ext").apply { writeBytes(data) }
     }
 
     private fun isZip(file: File): Boolean = file.inputStream().use { input ->
@@ -123,7 +124,7 @@ class BookLibrary(
     }
 
     private companion object {
-        val METADATA_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.CoverOnly)
-        val DESCRIPTION_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.None)
+        val METADATA_ONLY = ParseOptions(readText = false, images = ImagePolicy.CoverOnly)
+        val DESCRIPTION_ONLY = ParseOptions(readText = false, images = ImagePolicy.None)
     }
 }
