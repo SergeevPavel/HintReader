@@ -288,9 +288,8 @@ filter, popular books), not a third-party API. One download per tap, never bulk 
 (Gutenberg blocks automated crawling); no suggestion of affiliation with Project Gutenberg.
 Downloads take the EPUB edition, so this depends on [B-63](#b-63--read-epub-books). A general
 OPDS client would let other free catalogs be added later. The network is then used beyond the
-AI assistant: ARCHITECTURE and the README's privacy wording are updated. Product questions
-for the PM at planning: search only or browsing too; English only or all languages; whether a
-downloaded book opens at once or just joins the library.
+AI assistant: ARCHITECTURE and the README's privacy wording are updated. The PM's decisions and
+the design are in [M9](milestones/M9.md).
 
 **Done when.** On the tablet, the reader searches the catalog, downloads a book with one tap,
 and it appears in the library and opens; nothing goes online until the catalog is opened.
