@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-77.**
+IDs are never reused. **Next free ID: B-79.**
 
 ## Index
 
@@ -37,6 +37,8 @@ IDs are never reused. **Next free ID: B-77.**
 | B-74 | One book model for all formats | tech debt | done | — |
 | B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
 | B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
+| B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | planned | — |
+| B-78 | Find a free book while typing | improvement | planned | — |
 
 ---
 
@@ -448,3 +450,34 @@ colours of the system, which stand out next to them.
 
 **Done when.** On the tablet and a phone, in light and dark themes, every screen, sheet, menu and
 dialog has the library's colours, and all text stays readable.
+
+## B-77 · Make a large library calm: recent books first, plain lists of authors and genres
+
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Origin:** PM verification of M9, 2026-12-25
+
+**Problem.** With 40 books the first page of the library shows a wall of small covers: about 15 at
+once on the tablet, five in a row. The PM likes the pages of "Find books" better.
+
+**Proposal.** The library built like "Find books": a search field, three tabs, books as rows with
+a cover, authors and genres as plain lists with only those that have a book. The first tab holds
+the book being read and the last few others; all books are one tap away. Design proposal in the
+milestone doc. Revisits the cover grid and the shelves of covers.
+
+**Done when.** On the tablet and a phone with 30 or more books, the first page shows at most nine;
+any book is found in two taps or by search; no author or genre without a book is listed.
+
+## B-78 · Find a free book while typing
+
+- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Origin:** PM verification of M9, 2026-12-25
+
+**Problem.** The search of "Find books" answers only after the search key is pressed, so the
+reader has to know the whole title or name and sees nothing until then.
+
+**Proposal.** Show matches while typing: well-known authors at once, books from the site after a
+short pause. Design proposal in the milestone doc.
+
+**Done when.** On the tablet, "sherl" shows the Sherlock Holmes books without the search key;
+typing a title at a normal speed asks the site at most three times; without a connection the
+message appears once, not at every letter.
