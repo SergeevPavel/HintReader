@@ -36,14 +36,14 @@ book.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/phone-library.png" height="420" alt="The library with book covers and reading progress"></td>
+    <td align="center"><img src="docs/images/phone-library.png" height="420" alt="The library: the book being read on top, then other books with their reading progress"></td>
+    <td align="center"><img src="docs/images/phone-find.png" height="420" alt="Find books: popular free classics from Project Gutenberg"></td>
     <td align="center"><img src="docs/images/tablet-cover.png" height="420" alt="A book's cover page on a tablet with the reader's controls"></td>
-    <td align="center"><img src="docs/images/phone-page.png" height="420" alt="A page of Alice's Adventures in Wonderland on a phone"></td>
   </tr>
   <tr>
     <td align="center">Your library</td>
+    <td align="center">Free classics</td>
     <td align="center">Cover and controls</td>
-    <td align="center">Just the page</td>
   </tr>
 </table>
 
@@ -51,7 +51,8 @@ book.
 
 Download the APK from the [Releases](https://github.com/SergeevPavel/HintReader/releases)
 page and open it on your device (allow installing from your browser or file manager when
-Android asks). Then tap **+** in the library to add an FB2 or EPUB book.
+Android asks). Then tap **+** in the library to add an FB2 or EPUB book, or open
+**Find books** to download a free one.
 
 ## Feedback
 

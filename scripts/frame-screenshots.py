@@ -75,7 +75,7 @@ def main() -> None:
     save(scaled(hero, 1600), out / "hero.png")
 
     # Single devices for the gallery, all the same height.
-    for name in ("phone-library", "tablet-cover", "phone-page"):
+    for name in ("phone-library", "tablet-cover", "phone-find"):
         save(scaled(shadow(scaled(framed[name], 1300), 16, 8), 1100), out / f"{name}.png")
 
 

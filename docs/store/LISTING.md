@@ -123,12 +123,12 @@ HintReader для тех, кто хочет читать настоящие ан
 |---|---|---|
 | App icon | `images/icon-512.png` | 512×512 |
 | Feature graphic | `images/feature-graphic.png`; Russian page: `images/feature-graphic-ru.png` | 1024×500 |
-| Phone screenshots | `images/phone-1…7.png`, in this order | 1080×1920 |
-| 7-inch and 10-inch tablet screenshots | `images/tablet-1…5.png`, in this order | 1440×2560 |
+| Phone screenshots | `images/phone-1…8.png`, in this order | 1080×1920 |
+| 7-inch and 10-inch tablet screenshots | `images/tablet-1…6.png`, in this order | 1440×2560 |
 
 The icon is drawn from the app's launcher icon. Screenshots are taken on the emulators with
 public-domain books ([EMULATOR.md](../EMULATOR.md#readme-screenshots)); for the phone,
-`wm size 1080x1920` and `wm density 420`; for the tablet, `wm size 1440x2560`: Play takes
+`wm size 1080x1920` and `wm density 400`; for the tablet, `wm size 1440x2560`: Play takes
 only 9:16 or 16:9. Upload images one at a time: a batch is attached in the order the uploads finish.
 
 ## App content forms
