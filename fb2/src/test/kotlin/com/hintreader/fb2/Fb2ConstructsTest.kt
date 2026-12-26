@@ -1,20 +1,22 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Image
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Sequence
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Styled.Style
-import com.hintreader.fb2.model.Table
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.Cite
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Image
+import com.hintreader.book.ImagePolicy
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.ParseOptions
+import com.hintreader.book.Poem
+import com.hintreader.book.Section
+import com.hintreader.book.Sequence
+import com.hintreader.book.Styled
+import com.hintreader.book.Styled.Style
+import com.hintreader.book.Table
+import com.hintreader.book.Text
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,7 +41,7 @@ class Fb2ConstructsTest {
 
     @Test
     fun bodyHeader() {
-        assertEquals("body.png", main.image!!.binaryId)
+        assertEquals("body.png", main.image!!.imageId)
         assertEquals(listOf("Book Title", "", "Second line"), main.title!!.paragraphs.map { it.plain() })
         val epigraph = main.epigraphs.single()
         assertEquals("Body epigraph", (epigraph.content.single() as Paragraph).plain())
@@ -75,7 +77,7 @@ class Fb2ConstructsTest {
         assertEquals(Styled(Style.Strong, listOf(Text("nested"))), nested.children.single())
         val link = p.inlines.filterIsInstance<Link>().single()
         assertEquals("#n1", link.href)
-        assertEquals("note", link.type)
+        assertTrue(link.isNote)
     }
 
     @Test
@@ -106,7 +108,7 @@ class Fb2ConstructsTest {
         assertEquals("Quoted author", cite.textAuthors.single().plain())
 
         val image = chapter.content[5] as Image
-        assertEquals("pic.png", image.binaryId)
+        assertEquals("pic.png", image.imageId)
         assertEquals("A picture", image.alt)
 
         val table = chapter.content[6] as Table
@@ -121,26 +123,26 @@ class Fb2ConstructsTest {
     @Test
     fun notesBodyIsSeparateFromMainText() {
         assertEquals(2, book.bodies.size)
-        assertNull(main.name)
+        assertFalse(main.isNotes)
         val notes = book.noteBodies.single()
         assertEquals("n1", notes.sections.single().id)
     }
 
     @Test
-    fun binaries() {
-        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), book.coverImage!!.data)
+    fun images() {
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), book.coverImage!!.read())
         assertEquals("image/jpeg", book.coverImage!!.contentType)
-        assertEquals(setOf("cover.jpg", "pic.png"), book.binaries.keys)
+        assertEquals(setOf("cover.jpg", "pic.png"), book.images.keys)
     }
 
     @Test
-    fun metadataOnlyParseSkipsBodiesAndNonCoverBinaries() {
+    fun metadataOnlyParseSkipsBodiesAndNonCoverImages() {
         val meta = PullFb2Parser().parse(
             resource("constructs.fb2"),
-            Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.CoverOnly),
+            ParseOptions(readText = false, images = ImagePolicy.CoverOnly),
         )
         assertEquals("All Constructs", meta.description.title)
         assertTrue(meta.bodies.isEmpty())
-        assertEquals(setOf("cover.jpg"), meta.binaries.keys)
+        assertEquals(setOf("cover.jpg"), meta.images.keys)
     }
 }

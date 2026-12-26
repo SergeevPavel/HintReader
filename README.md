@@ -9,7 +9,7 @@ Free, open source, works offline.
 
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL%20v3-blue.svg)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)
-![Format: FB2](https://img.shields.io/badge/format-FB2-orange.svg)
+![Formats: FB2, EPUB](https://img.shields.io/badge/formats-FB2%20%7C%20EPUB-orange.svg)
 
 <img src="docs/images/hero.png" width="640" alt="HintReader on a tablet in the light theme and on a phone in the dark theme, each showing the translation of a pressed word">
 
@@ -26,21 +26,24 @@ book.
 
 - 📖 **Translation under your finger:** the English–Russian dictionary article for the word
   you press.
-- ✈️ **Offline:** the dictionary is built in. No account, no tracking;
-  nothing goes online unless you set up the optional AI assistant.
-- 📚 **FB2 books**, plain or zipped.
+- 🔎 **Free books:** find classics in English on Project Gutenberg by title, author or genre, see
+  how hard they are to read, and download them with one tap. HintReader is not affiliated with it.
+- 🗂️ **Your library** by author, genre or series, with search.
+- ✈️ **Offline:** the dictionary is built in. No account, no tracking; nothing goes online unless
+  you look for free books or set up the optional AI assistant.
+- 📚 **FB2 books**, plain or zipped, **and EPUB books** without DRM.
 - 📱 **Phones and tablets** with Android 8.0 or newer.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/phone-library.png" height="420" alt="The library with book covers and reading progress"></td>
+    <td align="center"><img src="docs/images/phone-library.png" height="420" alt="The library: the book being read on top, then other books with their reading progress"></td>
+    <td align="center"><img src="docs/images/phone-find.png" height="420" alt="Find books: popular free classics from Project Gutenberg"></td>
     <td align="center"><img src="docs/images/tablet-cover.png" height="420" alt="A book's cover page on a tablet with the reader's controls"></td>
-    <td align="center"><img src="docs/images/phone-page.png" height="420" alt="A page of Alice's Adventures in Wonderland on a phone"></td>
   </tr>
   <tr>
     <td align="center">Your library</td>
+    <td align="center">Free classics</td>
     <td align="center">Cover and controls</td>
-    <td align="center">Just the page</td>
   </tr>
 </table>
 
@@ -48,7 +51,8 @@ book.
 
 Download the APK from the [Releases](https://github.com/SergeevPavel/HintReader/releases)
 page and open it on your device (allow installing from your browser or file manager when
-Android asks). Then tap **+** in the library to add an FB2 book.
+Android asks). Then tap **+** in the library to add an FB2 or EPUB book, or open
+**Find books** to download a free one.
 
 ## Feedback
 

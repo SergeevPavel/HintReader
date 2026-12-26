@@ -7,30 +7,23 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.hintreader.ai.AiResult
 import com.hintreader.app.HintReaderApplication
+import com.hintreader.app.ai.ExplainState
+import com.hintreader.app.ai.Explainer
+import com.hintreader.app.data.LookupDao
+import com.hintreader.app.data.LookupEntity
 import com.hintreader.app.library.LibraryRepository
 import com.hintreader.app.reader.layout.Anchor
 import com.hintreader.app.reader.layout.Page
 import com.hintreader.app.reader.layout.PageGeometry
-import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Pagination
+import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.layout.Paginator
-import com.hintreader.ai.AiResult
-import com.hintreader.app.ai.ExplainState
-import com.hintreader.app.ai.Explainer
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import com.hintreader.app.data.LookupDao
-import com.hintreader.app.data.LookupEntity
-import kotlinx.coroutines.NonCancellable
+import com.hintreader.app.reader.layout.WordHit
 import com.hintreader.app.reader.position.BookPosition
 import com.hintreader.app.reader.position.PositionIndex
 import com.hintreader.app.reader.style.BlockStyler
-import com.hintreader.app.reader.layout.WordHit
 import com.hintreader.app.reader.style.StyledBook
 import com.hintreader.app.reader.style.TextBlock
 import com.hintreader.dict.LookupResult
@@ -38,23 +31,28 @@ import com.hintreader.dict.PhraseLookup
 import com.hintreader.dict.SentenceContext
 import com.hintreader.dict.Sentences
 import com.hintreader.dict.WordLookup
-import com.hintreader.fb2.PullFb2Parser
+import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface ReaderState {
     data class Loading(val title: String) : ReaderState
@@ -282,12 +280,10 @@ class ReaderViewModel(
         repository.markOpened(bookId) // library order: last opened first
         return try {
             var t = System.nanoTime()
-            val fb2 = withContext(Dispatchers.IO) {
-                File(entity.filePath).inputStream().buffered().use { PullFb2Parser().parse(it) }
-            }
+            val parsed = repository.read(entity)
             val parseMs = (System.nanoTime() - t) / 1_000_000
             t = System.nanoTime()
-            val book = BlockStyler().style(fb2)
+            val book = BlockStyler().style(parsed)
             Log.i(TAG, "Loaded #$bookId \"$title\": parse $parseMs ms, style ${(System.nanoTime() - t) / 1_000_000} ms, ${book.blocks.size} blocks")
             val index = PositionIndex(book)
             positions = index

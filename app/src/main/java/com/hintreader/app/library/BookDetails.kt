@@ -1,17 +1,17 @@
 package com.hintreader.app.library
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.Description
-import com.hintreader.fb2.model.Epigraph
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
-import com.hintreader.fb2.model.Title
+import com.hintreader.book.Block
+import com.hintreader.book.Cite
+import com.hintreader.book.Description
+import com.hintreader.book.Epigraph
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
+import com.hintreader.book.Title
 import java.util.Locale
 
 /**

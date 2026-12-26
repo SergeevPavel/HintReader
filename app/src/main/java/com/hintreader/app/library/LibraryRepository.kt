@@ -8,12 +8,13 @@ import com.hintreader.app.data.BookDao
 import com.hintreader.app.data.BookEntity
 import com.hintreader.app.reader.layout.PaginationCache
 import com.hintreader.app.reader.position.BookPosition
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
+import com.hintreader.book.Book
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 /** Android-facing entry point to the library: Room + app-private files. */
 class LibraryRepository(
@@ -30,6 +31,7 @@ class LibraryRepository(
             override fun findByHash(hash: String) = dao.findByHash(hash)
             override fun insert(book: BookEntity) = dao.insert(book)
             override fun delete(id: Long) = dao.delete(id)
+            override fun setGutenbergId(id: Long, gutenbergId: Int) = dao.setGutenbergId(id, gutenbergId)
         },
     )
 
@@ -48,10 +50,10 @@ class LibraryRepository(
         import(stream, name)
     }
 
-    suspend fun import(source: InputStream, fileName: String): ImportResult = withContext(Dispatchers.IO) {
+    suspend fun import(source: InputStream, fileName: String, origin: CatalogOrigin? = null): ImportResult = withContext(Dispatchers.IO) {
         val start = System.nanoTime()
         val result = try {
-            library.import(source, fileName)
+            library.import(source, fileName, origin)
         } catch (e: IOException) {
             ImportResult.Invalid("Cannot read $fileName: ${e.message}")
         }
@@ -59,8 +61,18 @@ class LibraryRepository(
         result
     }
 
+    /** Books added before the library kept genres get them from their files. */
+    suspend fun readMissingGenres() = withContext(Dispatchers.IO) {
+        val books = dao.withoutGenres()
+        for (book in books) dao.setGenres(book.id, library.genres(book))
+        if (books.isNotEmpty()) Log.i(TAG, "Genres read for ${books.size} books")
+    }
+
     /** Description details of a stored book (details screen); null if unreadable. */
     suspend fun details(book: BookEntity): BookDetails? = withContext(Dispatchers.IO) { library.details(book) }
+
+    /** The parsed book, for the reader. @throws com.hintreader.book.BookParseException if it cannot be read. */
+    suspend fun read(book: BookEntity): Book = withContext(Dispatchers.IO) { library.read(book) }
 
     suspend fun savePosition(id: Long, position: BookPosition) =
         withContext(Dispatchers.IO) { dao.savePosition(id, position.offset, position.context, position.progress) }

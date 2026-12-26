@@ -3,11 +3,13 @@ package com.hintreader.app.ui.library
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.core.graphics.scale
+import kotlin.math.roundToInt
 
 /** Decodes cover images downsampled to thumbnail size, with an in-memory LRU cache. */
 object CoverThumbnails {
 
-    private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
@@ -21,7 +23,11 @@ object CoverThumbnails {
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, targetWidth, targetHeight)
         }
-        val bitmap = BitmapFactory.decodeFile(path, options) ?: return null
+        val decoded = BitmapFactory.decodeFile(path, options) ?: return null
+        // To the exact size: subsampling alone leaves up to four times the pixels, and a grid of
+        // such covers would not fit into the cache.
+        val scale = maxOf(targetWidth.toFloat() / decoded.width, targetHeight.toFloat() / decoded.height)
+        val bitmap = if (scale >= 1f) decoded else decoded.scale((decoded.width * scale).roundToInt(), (decoded.height * scale).roundToInt())
         cache.put(key, bitmap)
         return bitmap
     }

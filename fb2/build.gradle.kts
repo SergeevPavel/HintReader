@@ -12,6 +12,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":book"))
     // XmlPullParser API is provided by the Android runtime; on the JVM (tests) kxml2 implements it.
     compileOnly(libs.xmlpull)
     testImplementation(libs.kxml2)

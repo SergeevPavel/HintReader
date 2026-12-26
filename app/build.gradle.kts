@@ -14,8 +14,8 @@ android {
         applicationId = "com.hintreader.app"
         minSdk = 26 // API 26+: justified text (StaticLayout) and modern SAF behaviour
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.8.0"
+        versionCode = 13
+        versionName = "0.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,15 +54,17 @@ android {
         compose = true
     }
     sourceSets {
-        // Run the :fb2 JVM test suite on the device too, against Android's built-in XmlPullParser.
-        // App JVM unit tests reuse the parser fixtures.
+        // Run the :fb2 and :epub JVM test suites on the device too, against Android's built-in XmlPullParser.
+        // App JVM unit tests reuse the parser fixtures and the EPUB builder.
         getByName("test") {
             resources.directories.add("../fb2/src/test/resources")
+            kotlin.directories.add("../epub/src/test/kotlin")
         }
         getByName("androidTest") {
             // Exported Room schemas, for migration tests (MigrationTestHelper).
             assets.directories.add("$projectDir/schemas")
             kotlin.directories.add("../fb2/src/test/kotlin")
+            kotlin.directories.add("../epub/src/test/kotlin")
             // :dict logic tests on Android's regex engine (its JDBC tests stay on the JVM).
             kotlin.directories.add("../dict/src/test/kotlin")
             resources.directories.add("../fb2/src/test/resources")
@@ -71,9 +73,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":book"))
     implementation(project(":fb2"))
+    implementation(project(":epub"))
     implementation(project(":dict"))
     implementation(project(":ai"))
+    implementation(project(":catalog"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

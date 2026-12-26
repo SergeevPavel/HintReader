@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:relevance="http://a9.com/-/opensearch/extensions/relevance/1.0/">
+<id>http://www.gutenberg.org/ebooks/120.opds</id>
+<updated>2026-12-25T18:14:06Z</updated>
+<title>Treasure Island by Robert Louis Stevenson</title>
+<subtitle>Free eBooks since 1971.</subtitle>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<icon>https://www.gutenberg.org/gutenberg/favicon.ico</icon>
+<link rel="search" type="application/opensearchdescription+xml" title="Project Gutenberg Catalog Search" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<link rel="self" title="This Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/120.opds"/>
+<link rel="alternate" type="text/html" title="HTML Page" href="/ebooks/120"/>
+<link rel="start" title="Start Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks.opds/"/>
+<opensearch:itemsPerPage>25</opensearch:itemsPerPage>
+<opensearch:startIndex>1</opensearch:startIndex>
+<entry>
+<updated>2026-12-25T18:14:06Z</updated>
+<title>Treasure Island</title>
+<content type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml">
+<p>This edition had all images removed.</p>
+<p>
+Title:
+Treasure Island
+</p>
+<p>
+Note:
+Wikipedia page about this book: https:<a href="//en.wikipedia.org/wiki/Treasure_Island">//en.wikipedia.org/wiki/Treasure_Island</a>
+</p>
+<p>
+Summary:
+"Treasure Island" by Robert Louis Stevenson is an adventure novel published in 1883. When young Jim Hawkins discovers a mysterious treasure map in a dead pirate's sea chest, he sets sail with a crew to find Captain Flint's legendary buried gold. But aboard the ship Hispaniola lurks danger: the charming one-legged cook Long John Silver leads a band of mutinous pirates with their own deadly plans. On a remote island filled with treachery and violence, Jim must navigate shifting alliances and mortal threats to survive this perilous quest for fortune. (This is an automatically generated summary.)
+</p>
+<p>
+Reading Level:
+Reading ease score: 86.2 (6th grade). Easy to read.
+</p>
+<p>Author: Stevenson, Robert Louis, 1850-1894</p><p>Illustrator: Rhead, Louis, 1857-1926</p>
+<p>EBook No.: 120</p>
+<p>Published: Feb 26, 2006</p>
+<p>Downloads: 34354</p>
+<p>Language: English</p>
+<p>Subject: Sea stories</p><p>Subject: Pirates -- Fiction</p><p>Subject: Treasure troves -- Fiction</p><p>Subject: Treasure Island (Imaginary place) -- Fiction</p>
+<p>LoCC: Language and Literatures: English literature</p><p>LoCC: Language and Literatures: Juvenile belles lettres</p>
+<p>Category: Text</p>
+<p>Rights: Public domain in the USA.</p>
+</div>
+</content>
+<id>urn:gutenberg:120:2</id>
+<published>2006-02-26T00:00:00+00:00</published>
+<rights>Public domain in the USA.</rights>
+<contributor>
+<name>Rhead, Louis</name>
+</contributor>
+<author>
+<name>Stevenson, Robert Louis</name>
+</author>
+<category scheme="http://purl.org/dc/terms/LCSH" term="Sea stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="Pirates -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Treasure troves -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Treasure Island (Imaginary place) -- Fiction"/>
+<category scheme="http://purl.org/dc/terms/LCC" term="PR" label="Language and Literatures: English literature"/><category scheme="http://purl.org/dc/terms/LCC" term="PZ" label="Language and Literatures: Juvenile belles lettres"/>
+<category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+<dcterms:language>en</dcterms:language>
+<relevance:score>1</relevance:score>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers, no images)" length="274139" href="https://www.gutenberg.org/ebooks/120.epub.noimages"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindle (no images)" length="346974" href="https://www.gutenberg.org/ebooks/120.kindle.noimages"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image" href="https://www.gutenberg.org/cache/epub/120/pg120.cover.medium.jpg"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image/thumbnail" href="https://www.gutenberg.org/cache/epub/120/pg120.cover.small.jpg"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/35.opds" title="By Stevenson, Robert Louis…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/44215.opds" title="By Rhead, Louis…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/115.opds" title="On Sea stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3243.opds" title="On Pirates -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3248.opds" title="On Treasure troves -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3249.opds" title="On Treasure Island (Imaginary place) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/20.opds" title="In Children's Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/41.opds" title="In Historical Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/13.opds" title="In Best Books Ever Listings…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/58.opds" title="In Pirates, Buccaneers, Corsairs, etc.…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/644.opds" title="In Category: Adventure…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/645.opds" title="In Category: Novels…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/649.opds" title="In Category: Classics of Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/653.opds" title="In Category: British Literature…"/>
+</entry>
+<entry>
+<updated>2026-12-25T18:14:06Z</updated>
+<title>Treasure Island</title>
+<content type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml">
+<p>This edition has images.</p>
+<p>
+Title:
+Treasure Island
+</p>
+<p>
+Note:
+Wikipedia page about this book: https:<a href="//en.wikipedia.org/wiki/Treasure_Island">//en.wikipedia.org/wiki/Treasure_Island</a>
+</p>
+<p>
+Summary:
+"Treasure Island" by Robert Louis Stevenson is an adventure novel published in 1883. When young Jim Hawkins discovers a mysterious treasure map in a dead pirate's sea chest, he sets sail with a crew to find Captain Flint's legendary buried gold. But aboard the ship Hispaniola lurks danger: the charming one-legged cook Long John Silver leads a band of mutinous pirates with their own deadly plans. On a remote island filled with treachery and violence, Jim must navigate shifting alliances and mortal threats to survive this perilous quest for fortune. (This is an automatically generated summary.)
+</p>
+<p>
+Reading Level:
+Reading ease score: 86.2 (6th grade). Easy to read.
+</p>
+<p>Author: Stevenson, Robert Louis, 1850-1894</p><p>Illustrator: Rhead, Louis, 1857-1926</p>
+<p>EBook No.: 120</p>
+<p>Published: Feb 26, 2006</p>
+<p>Downloads: 34354</p>
+<p>Language: English</p>
+<p>Subject: Sea stories</p><p>Subject: Pirates -- Fiction</p><p>Subject: Treasure troves -- Fiction</p><p>Subject: Treasure Island (Imaginary place) -- Fiction</p>
+<p>LoCC: Language and Literatures: English literature</p><p>LoCC: Language and Literatures: Juvenile belles lettres</p>
+<p>Category: Text</p>
+<p>Rights: Public domain in the USA.</p>
+</div>
+</content>
+<id>urn:gutenberg:120:3</id>
+<published>2006-02-26T00:00:00+00:00</published>
+<rights>Public domain in the USA.</rights>
+<contributor>
+<name>Rhead, Louis</name>
+</contributor>
+<author>
+<name>Stevenson, Robert Louis</name>
+</author>
+<category scheme="http://purl.org/dc/terms/LCSH" term="Sea stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="Pirates -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Treasure troves -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Treasure Island (Imaginary place) -- Fiction"/>
+<category scheme="http://purl.org/dc/terms/LCC" term="PR" label="Language and Literatures: English literature"/><category scheme="http://purl.org/dc/terms/LCC" term="PZ" label="Language and Literatures: Juvenile belles lettres"/>
+<category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+<dcterms:language>en</dcterms:language>
+<relevance:score>1</relevance:score>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB3 (E-readers incl. Send-to-Kindle)" length="49452703" href="https://www.gutenberg.org/ebooks/120.epub3.images"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers)" length="49430956" href="https://www.gutenberg.org/ebooks/120.epub.images"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindles (kf8)" length="49510158" href="https://www.gutenberg.org/ebooks/120.kf8.images"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Older Kindles" length="49457477" href="https://www.gutenberg.org/ebooks/120.kindle.images"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image" href="https://www.gutenberg.org/cache/epub/120/pg120.cover.medium.jpg"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image/thumbnail" href="https://www.gutenberg.org/cache/epub/120/pg120.cover.small.jpg"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/35.opds" title="By Stevenson, Robert Louis…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/44215.opds" title="By Rhead, Louis…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/115.opds" title="On Sea stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3243.opds" title="On Pirates -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3248.opds" title="On Treasure troves -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3249.opds" title="On Treasure Island (Imaginary place) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/20.opds" title="In Children's Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/41.opds" title="In Historical Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/13.opds" title="In Best Books Ever Listings…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/58.opds" title="In Pirates, Buccaneers, Corsairs, etc.…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/644.opds" title="In Category: Adventure…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/645.opds" title="In Category: Novels…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/649.opds" title="In Category: Classics of Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/653.opds" title="In Category: British Literature…"/>
+</entry>
+</feed>

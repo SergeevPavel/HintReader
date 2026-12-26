@@ -13,7 +13,7 @@ data class BookEntity(
     val authors: String,
     val seriesName: String?,
     val seriesNumber: Int?,
-    /** The imported copy: `<filesDir>/books/<hash>.fb2` or `.fb2.zip`. */
+    /** The imported copy: `<filesDir>/books/<hash>.fb2`, `.fb2.zip` or `.epub`. */
     val filePath: String,
     /** Saved cover image, if the book has one. */
     val coverPath: String?,
@@ -28,4 +28,8 @@ data class BookEntity(
     val positionContext: String? = null,
     /** How far the book has been read, 0..1; null = never opened. */
     val readingProgress: Float? = null,
+    /** Genres as the file writes them, one per line (see `genresOf`); null = not read from the file yet. */
+    val genres: String? = null,
+    /** Number in Project Gutenberg of a book downloaded from there: the files change, the number does not. */
+    val gutenbergId: Int? = null,
 )

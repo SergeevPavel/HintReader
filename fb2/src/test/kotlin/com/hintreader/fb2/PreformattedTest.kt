@@ -1,10 +1,10 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

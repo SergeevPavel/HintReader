@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the QA corpus of real-world FB2 books into testdata/corpus/ (git-ignored:
+# Downloads the QA corpus of real-world books into testdata/corpus/ (git-ignored:
 # the files are large and third-party). Re-run any time; existing files are kept.
 #
 # - Russian public-domain classics from az.lib.ru (Lib.ru/Классика), zipped FB2 as distributed
@@ -9,6 +9,9 @@
 # - English public-domain classics from Project Gutenberg (its official mirror
 #   gutenberg.pglaf.org), HTML editions converted to FB2 by scripts/gutenberg2fb2.py: no
 #   unrestricted source of real-world English FB2 files was found
+#
+# - EPUB 3 editions of some of them from the same mirror, and the sample books of the EPUB
+#   standard (github.com/IDPF/epub3-samples): unusual but valid structures
 #
 # File names start with br_ so they can be pushed to the test device (scripts/device.sh).
 set -euo pipefail
@@ -37,6 +40,13 @@ GUTENBERG=( # id|file stem|title|author first name|last name
   "64317|great_gatsby|The Great Gatsby|F. Scott|Fitzgerald"
   "174|dorian_gray|The Picture of Dorian Gray|Oscar|Wilde"
 )
+GUTENBERG_EPUB=( # id|file stem: the EPUB 3 editions with pictures
+  "11|alice" "35|time_machine" "120|treasure_island" "174|dorian_gray"
+  "1342|pride_and_prejudice" "1661|sherlock_holmes" "2701|moby_dick"
+)
+EPUB_SAMPLES=(accessible_epub_3 childrens-literature epub30-spec georgia-cfi GhV-oeb-page hefty-water
+  indexing-for-eds-and-auths-3f internallinks israelsailing linear-algebra moby-dick regime-anticancer-arabic
+  sous-le-vent svg-in-spine trees wasteland wasteland-otf-obf)
 PANDOC=(emphasis epigraph meta notes poem titles)
 
 fetch() { # <file> <url>
@@ -56,6 +66,13 @@ for entry in "${AZLIB[@]}"; do
 done
 for name in "${PANDOC[@]}"; do
   fetch "br_pandoc_$name.fb2" "https://raw.githubusercontent.com/jgm/pandoc/main/test/fb2/reader/$name.fb2"
+done
+for name in "${EPUB_SAMPLES[@]}"; do
+  fetch "br_sample_$name.epub" "https://github.com/IDPF/epub3-samples/releases/download/20230704/$name.epub"
+done
+for entry in "${GUTENBERG_EPUB[@]}"; do
+  IFS='|' read -r id stem <<<"$entry"
+  fetch "br_en_$stem.epub" "https://gutenberg.pglaf.org/cache/epub/$id/pg$id-images-3.epub"
 done
 for entry in "${GUTENBERG[@]}"; do
   IFS='|' read -r id stem title first last <<<"$entry"

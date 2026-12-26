@@ -1,7 +1,7 @@
 package com.hintreader.app.reader.style
 
+import com.hintreader.book.Book
 import com.hintreader.fb2.PullFb2Parser
-import com.hintreader.fb2.model.Fb2Book
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,8 +9,8 @@ import org.junit.Test
 
 class BlockStylerTest {
 
-    private fun parse(xml: String): Fb2Book = PullFb2Parser().parse(xml.byteInputStream())
-    private fun parseResource(name: String): Fb2Book =
+    private fun parse(xml: String): Book = PullFb2Parser().parse(xml.byteInputStream())
+    private fun parseResource(name: String): Book =
         PullFb2Parser().parse(javaClass.classLoader!!.getResourceAsStream(name)!!)
 
     private fun doc(body: String, extra: String = "") =
@@ -28,7 +28,7 @@ class BlockStylerTest {
         val summary = constructs.blocks.map { b ->
             when (b) {
                 is TextBlock -> "${b.role}:${b.text.take(20)}"
-                is ImageBlock -> "${b.role}:#${b.binaryId}"
+                is ImageBlock -> "${b.role}:#${b.imageId}"
                 is SpacerBlock -> "${b.role}"
             }
         }

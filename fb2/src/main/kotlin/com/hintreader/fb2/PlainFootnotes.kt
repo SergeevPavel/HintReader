@@ -1,27 +1,28 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.Epigraph
-import com.hintreader.fb2.model.Fb2Book
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Stanza
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Table
-import com.hintreader.fb2.model.Text
-import com.hintreader.fb2.model.Title
+import com.hintreader.book.Block
+import com.hintreader.book.Book
+import com.hintreader.book.Cite
+import com.hintreader.book.Epigraph
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.mapParagraphs
+import com.hintreader.book.Poem
+import com.hintreader.book.Section
+import com.hintreader.book.Stanza
+import com.hintreader.book.Styled
+import com.hintreader.book.Table
+import com.hintreader.book.Text
+import com.hintreader.book.Title
 
 /**
  * Recovers footnotes from books that keep them as plain text (e.g. az.lib.ru's War and Peace):
  * references are digits glued to the preceding word or punctuation (`Charmant,61`) and the notes
  * are the last section, titled "Примечания"/"Notes", with paragraphs like `61 Прелестно,`.
  *
- * References become note links (`Link(type = "note")`, rendered as superscript marks) and note
+ * References become note links (`Link(isNote = true)`, rendered as superscript marks) and note
  * paragraphs get ids (`note-N`) for future note popups. Matching follows reading order and only
  * accepts the next expected note number (allowing a few missing ones), so years, ranges
  * (`1805-1812`) or formulas are not mistaken for references.
@@ -43,7 +44,7 @@ internal object PlainFootnotes {
     /** How many note numbers may be skipped (references missing from the text). */
     private const val MAX_SKIP = 3
 
-    fun link(book: Fb2Book): Fb2Book {
+    fun link(book: Book): Book {
         val main = book.mainBody ?: return book
         if (hasNoteLinks(book)) return book
         val notesIndex = main.sections.indexOfLast { isNotesSection(it) }
@@ -58,7 +59,7 @@ internal object PlainFootnotes {
         var expected = numbers.first()
         var linked = 0
         val linkedText = main.sections.subList(0, notesIndex).map { section ->
-            mapParagraphs(section) { p ->
+            section.mapParagraphs { p ->
                 val (inlines, next, count) = linkReferences(p.inlines, expected, numbers)
                 expected = next
                 linked += count
@@ -113,7 +114,7 @@ internal object PlainFootnotes {
                         if (n !in numbers || n < expected || numbers.subSet(expected, n).size > MAX_SKIP) continue
                         val start = m.range.first - shift
                         if (start > last) out += Text(node.text.substring(last, start))
-                        out += Link("#note-$n", "note", listOf(Text(m.value)))
+                        out += Link("#note-$n", isNote = true, listOf(Text(m.value)))
                         last = m.range.last + 1 - shift
                         expected = n + 1
                         count++
@@ -130,11 +131,11 @@ internal object PlainFootnotes {
         return Triple(result, expected, count)
     }
 
-    private fun hasNoteLinks(book: Fb2Book): Boolean {
+    private fun hasNoteLinks(book: Book): Boolean {
         var found = false
         book.bodies.forEach { body ->
             body.sections.forEach { s ->
-                mapParagraphs(s) { p ->
+                s.mapParagraphs { p ->
                     if (!found && containsNoteLink(p.inlines)) found = true
                     p
                 }
@@ -145,35 +146,11 @@ internal object PlainFootnotes {
 
     private fun containsNoteLink(inlines: List<Inline>): Boolean = inlines.any {
         when (it) {
-            is Link -> it.type == "note"
+            is Link -> it.isNote
             is Styled -> containsNoteLink(it.children)
             else -> false
         }
     }
-
-    /** Applies [f] to every paragraph of [block] in reading order. */
-    private fun mapParagraphs(block: Block, f: (Paragraph) -> Paragraph): Block = when (block) {
-        is Paragraph -> f(block)
-        is Section -> block.copy(
-            title = block.title?.let { mapTitle(it, f) },
-            epigraphs = block.epigraphs.map { mapParagraphs(it, f) as Epigraph },
-            annotation = block.annotation.map { mapParagraphs(it, f) },
-            content = block.content.map { mapParagraphs(it, f) },
-        )
-        is Title -> mapTitle(block, f)
-        is Epigraph -> block.copy(content = block.content.map { mapParagraphs(it, f) }, textAuthors = block.textAuthors.map(f))
-        is Cite -> block.copy(content = block.content.map { mapParagraphs(it, f) }, textAuthors = block.textAuthors.map(f))
-        is Poem -> block.copy(
-            title = block.title?.let { mapTitle(it, f) },
-            epigraphs = block.epigraphs.map { mapParagraphs(it, f) as Epigraph },
-            stanzas = block.stanzas.map { s -> Stanza(s.title?.let { mapTitle(it, f) }, s.subtitle?.let(f), s.verses.map(f)) },
-            textAuthors = block.textAuthors.map(f),
-        )
-        is Table -> block.copy(rows = block.rows.map { row -> row.map(f) })
-        else -> block
-    }
-
-    private fun mapTitle(title: Title, f: (Paragraph) -> Paragraph) = Title(title.paragraphs.map(f))
 
     private fun plain(inlines: List<Inline>): String = buildString {
         fun walk(list: List<Inline>) {

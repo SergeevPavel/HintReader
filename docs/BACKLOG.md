@@ -8,7 +8,7 @@ Statuses: `proposed` (suggested, not yet agreed by the PM) · `open` (agreed) ·
 a milestone is planned. When a milestone is completed, its `done` items are removed (the
 milestone doc keeps what was done).
 
-IDs are never reused. **Next free ID: B-73.**
+IDs are never reused. **Next free ID: B-80.**
 
 ## Index
 
@@ -17,7 +17,6 @@ IDs are never reused. **Next free ID: B-73.**
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
-| B-23 | Search and sort in the library | feature | open | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
@@ -27,12 +26,12 @@ IDs are never reused. **Next free ID: B-73.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
-| B-63 | Read EPUB books | feature | open | — |
-| B-64 | Find and download free books from Project Gutenberg | feature | open | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
+| B-78 | Find a free book while typing | improvement | open | — |
+| B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | open | — |
 
 ---
 
@@ -78,20 +77,6 @@ optionally, volume keys. Must be designed together with tap-to-translate (M3): t
 will be needed for translation.
 
 **Done when.** On the tablet, taps on the edges turn pages and do not conflict with word taps.
-
-## B-23 · Search and sort in the library
-
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21)
-
-**Problem.** With many books the library is a single list ordered by last opened; there is no
-way to find a book by title or author.
-
-**Proposal.** A search field (title, author, series) and sort options (recent, title,
-author, series).
-
-**Done when.** With 50+ books, searching a part of a title or author finds them; sorting
-changes the order and is remembered.
 
 ## B-24 · Reopen books without parsing the file again
 
@@ -252,46 +237,6 @@ rather than a page index, and find its page in the current pagination.
 **Done when.** On the tablet, a word pressed right after opening a book that is not paginated
 yet stays highlighted until its sheet closes.
 
-## B-63 · Read EPUB books
-
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** PM request (Gutenberg integration), 2026-11-30
-
-**Problem.** The app reads only FB2. Most free and bought books outside the Russian-speaking
-world are EPUB, and Project Gutenberg offers no FB2 at all, so a Gutenberg catalog
-([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)) needs another format.
-
-**Proposal.** An EPUB parser (container, OPF spine, XHTML chapters, NCX/nav table of contents,
-cover, footnotes) that produces the same book model the FB2 parser does, so styling,
-pagination and word lookup work unchanged. Import, open-from-other-apps and storage accept
-`.epub`. Preferred over converting Gutenberg's files to FB2 on download, which would cover
-only Gutenberg. Product questions (is general EPUB reading wanted, or only Gutenberg's) are
-asked when the milestone is planned.
-
-**Done when.** On the tablet, EPUB books from Gutenberg and from at least one other source
-import, open with chapters, table of contents, cover and footnotes, and words can be looked
-up; parser unit tests cover the EPUB structures, and a corpus of EPUBs loses no text.
-
-## B-64 · Find and download free books from Project Gutenberg
-
-- **Status:** open · **Type:** feature · **Priority:** — · **Milestone:** —
-- **Origin:** PM request, 2026-11-30
-
-**Problem.** A reader learning English has to find, download and import books by hand;
-Project Gutenberg's ~75,000 public-domain books (mostly English) would fit the app well.
-
-**Proposal.** A catalog screen backed by Gutenberg's official OPDS feed (search, language
-filter, popular books), not a third-party API. One download per tap, never bulk or pre-fetch
-(Gutenberg blocks automated crawling); no suggestion of affiliation with Project Gutenberg.
-Downloads take the EPUB edition, so this depends on [B-63](#b-63--read-epub-books). A general
-OPDS client would let other free catalogs be added later. The network is then used beyond the
-AI assistant: ARCHITECTURE and the README's privacy wording are updated. Product questions
-for the PM at planning: search only or browsing too; English only or all languages; whether a
-downloaded book opens at once or just joins the library.
-
-**Done when.** On the tablet, the reader searches the catalog, downloads a book with one tap,
-and it appears in the library and opens; nothing goes online until the catalog is opened.
-
 ## B-65 · Always open a dictionary article at its marked entry
 
 - **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
@@ -377,3 +322,35 @@ planning. Names of the app, fonts and licences stay as they are.
 **Done when.** On the tablet set to Russian, every screen, dialog and error message is in
 Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
 nothing changes. A check fails the build when a string has no Russian translation.
+
+## B-78 · Find a free book while typing
+
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
+- **Origin:** PM verification of M9, 2026-12-25
+
+**Problem.** The search of "Find books" answers only after the search key is pressed, so the
+reader has to know the whole title or name and sees nothing until then.
+
+**Proposal.** Show matches while typing, from a list built into the app (1.8 MB): the site's terms do
+not allow a request for every few letters. Design proposal in [M9.md](milestones/M9.md), T10; the PM
+postponed it on 2026-12-26.
+
+**Done when.** On the tablet, "sherl" shows the Sherlock Holmes books without the search key, the
+most popular first; the site's terms are kept: one request per search.
+
+## B-79 · Keep "Find books" working after the site's XML feed ends
+
+- **Status:** open · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M9 T10, 2026-12-25 (agreed by the PM, 2026-12-26)
+
+**Problem.** The catalog reads Project Gutenberg's XML feed (OPDS). The site expects to shut it down
+in 2027 and offers a JSON feed (OPDS 2) for testing, with access on request
+(<https://www.gutenberg.org/ebooks/offline_catalogs.html>). After that "Find books" shows only errors,
+also in versions already installed.
+
+**Proposal.** Ask the site for access to the new feed and for its schedule; add a reader for it
+behind `Catalog`. If a list of books is built into the app (B-78), popular books, authors and
+search can come from it, and only the page of a book and the download need the site.
+
+**Done when.** Every page of "Find books" works on the tablet without the XML feed, and the
+release with it is out before the feed ends.

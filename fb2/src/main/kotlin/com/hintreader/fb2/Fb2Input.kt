@@ -1,5 +1,6 @@
 package com.hintreader.fb2
 
+import com.hintreader.book.BookParseException
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -33,6 +34,6 @@ object Fb2Input {
             if (!entry.isDirectory && entry.name.endsWith(".fb2", ignoreCase = true)) return zip
         }
         zip.close()
-        throw Fb2ParseException("The archive contains no .fb2 file")
+        throw BookParseException("The archive contains no .fb2 file")
     }
 }

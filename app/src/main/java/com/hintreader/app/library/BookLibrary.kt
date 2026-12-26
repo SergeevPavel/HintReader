@@ -1,12 +1,13 @@
 package com.hintreader.app.library
 
 import com.hintreader.app.data.BookEntity
-import com.hintreader.fb2.BinaryPolicy
-import com.hintreader.fb2.Fb2ParseException
-import com.hintreader.fb2.Fb2ParseOptions
-import com.hintreader.fb2.Fb2Parser
-import com.hintreader.fb2.PullFb2Parser
-import com.hintreader.fb2.model.Binary
+import com.hintreader.book.Book
+import com.hintreader.book.BookImage
+import com.hintreader.book.BookParseException
+import com.hintreader.book.BookParser
+import com.hintreader.book.ImagePolicy
+import com.hintreader.book.ParseOptions
+import com.hintreader.book.ProtectedBookException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -18,30 +19,38 @@ interface BookStore {
     fun findByHash(hash: String): BookEntity?
     fun insert(book: BookEntity): Long
     fun delete(id: Long)
+    fun setGutenbergId(id: Long, gutenbergId: Int)
 }
+
+/** What the catalog says about a downloaded book. [genres]: see [genresOf]. */
+data class CatalogOrigin(val gutenbergId: Int, val genres: List<String>)
 
 sealed interface ImportResult {
     data class Imported(val book: BookEntity) : ImportResult
     data class Duplicate(val existing: BookEntity) : ImportResult
-    data class Invalid(val reason: String) : ImportResult
+    /** [isProtected]: a book, but encrypted (DRM). */
+    data class Invalid(val reason: String, val isProtected: Boolean = false) : ImportResult
 }
 
 /**
  * Library file management, independent of Android (unit-tested on the JVM).
  *
  * Import: copy the source into [booksDir] while hashing it → skip if a book with the same
- * content exists → parse metadata (FB2 or FB2.zip) → save cover into [coversDir] → insert.
+ * content exists → parse metadata → save cover into [coversDir] → insert.
  * Blocking; call from a background thread.
  */
 class BookLibrary(
     private val booksDir: File,
     private val coversDir: File,
     private val store: BookStore,
-    private val parser: Fb2Parser = PullFb2Parser(),
+    private val parser: BookParser = bookParser(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** @param fileName user-visible name of the source, used as a fallback title. */
-    fun import(source: InputStream, fileName: String): ImportResult {
+    /**
+     * @param fileName user-visible name of the source, used as a fallback title.
+     * @param origin of a book from the catalog; its genres are clearer than those in the file.
+     */
+    fun import(source: InputStream, fileName: String, origin: CatalogOrigin? = null): ImportResult {
         booksDir.mkdirs()
         val temp = File.createTempFile("import-", ".tmp", booksDir)
         try {
@@ -49,19 +58,23 @@ class BookLibrary(
             DigestInputStream(source, digest).use { input -> temp.outputStream().use { input.copyTo(it) } }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
 
-            store.findByHash(hash)?.let { return ImportResult.Duplicate(it) }
-
-            val fb2 = try {
-                temp.inputStream().use { parser.parse(it, METADATA_ONLY) }
-            } catch (e: Fb2ParseException) {
-                return ImportResult.Invalid(e.message ?: "Not an FB2 book")
+            store.findByHash(hash)?.let { existing ->
+                if (origin == null) return ImportResult.Duplicate(existing)
+                store.setGutenbergId(existing.id, origin.gutenbergId)
+                return ImportResult.Duplicate(existing.copy(gutenbergId = origin.gutenbergId))
             }
 
-            val file = File(booksDir, "$hash.${if (isZip(temp)) "fb2.zip" else "fb2"}")
-            if (!temp.renameTo(file)) temp.copyTo(file, overwrite = true)
-            val cover = fb2.coverImage?.let { saveCover(hash, it) }
+            val parsed = try {
+                parser.parse(temp, METADATA_ONLY)
+            } catch (e: BookParseException) {
+                return ImportResult.Invalid(e.message ?: "Not a readable book", isProtected = e is ProtectedBookException)
+            }
 
-            val d = fb2.description
+            val file = File(booksDir, "$hash.${extensionOf(temp)}")
+            val cover = parsed.coverImage?.let { saveCover(hash, it) } // before the file it is read from moves
+            if (!temp.renameTo(file)) temp.copyTo(file, overwrite = true)
+
+            val d = parsed.description
             val entity = BookEntity(
                 title = d.title.ifBlank { fileName.substringBefore('.').ifBlank { fileName } },
                 authors = d.authors.map { it.displayName }.filter { it.isNotBlank() }.joinToString(", "),
@@ -72,6 +85,8 @@ class BookLibrary(
                 fileHash = hash,
                 fileSize = file.length(),
                 addedAt = clock(),
+                genres = storedGenres(origin?.genres?.takeIf { genresOf(it) != setOf(Genre.Other) } ?: d.genres),
+                gutenbergId = origin?.gutenbergId,
             )
             return try {
                 ImportResult.Imported(entity.copy(id = store.insert(entity)))
@@ -90,12 +105,20 @@ class BookLibrary(
      * no longer readable. Bodies and images are skipped: fast even for large books.
      */
     fun details(book: BookEntity): BookDetails? = try {
-        File(book.filePath).inputStream().buffered().use { BookDetails.of(parser.parse(it, DESCRIPTION_ONLY).description) }
-    } catch (e: IOException) {
-        null
-    } catch (e: Fb2ParseException) {
+        BookDetails.of(parser.parse(File(book.filePath), DESCRIPTION_ONLY).description)
+    } catch (e: BookParseException) {
         null
     }
+
+    /** Genres from the stored file, for the database; none if it cannot be read. */
+    fun genres(book: BookEntity): String = try {
+        storedGenres(parser.parse(File(book.filePath), DESCRIPTION_ONLY).description.genres)
+    } catch (e: BookParseException) {
+        ""
+    }
+
+    /** The whole book, for the reader. @throws BookParseException if it cannot be read. */
+    fun read(book: BookEntity): Book = parser.parse(File(book.filePath))
 
     /** Removes the book's row and its files. */
     fun delete(book: BookEntity) {
@@ -104,8 +127,8 @@ class BookLibrary(
         book.coverPath?.let { File(it).delete() }
     }
 
-    private fun saveCover(hash: String, image: Binary): File? {
-        if (image.data.isEmpty()) return null
+    private fun saveCover(hash: String, image: BookImage): File? {
+        val data = image.read()?.takeIf { it.isNotEmpty() } ?: return null
         coversDir.mkdirs()
         val ext = when (image.contentType.lowercase()) {
             "image/jpeg", "image/jpg" -> "jpg"
@@ -113,17 +136,11 @@ class BookLibrary(
             "image/gif" -> "gif"
             else -> "img"
         }
-        return File(coversDir, "$hash.$ext").apply { writeBytes(image.data) }
-    }
-
-    private fun isZip(file: File): Boolean = file.inputStream().use { input ->
-        val head = ByteArray(4)
-        input.read(head) == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() &&
-            head[2] == 0x03.toByte() && head[3] == 0x04.toByte()
+        return File(coversDir, "$hash.$ext").apply { writeBytes(data) }
     }
 
     private companion object {
-        val METADATA_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.CoverOnly)
-        val DESCRIPTION_ONLY = Fb2ParseOptions(readBodies = false, binaries = BinaryPolicy.None)
+        val METADATA_ONLY = ParseOptions(readText = false, images = ImagePolicy.CoverOnly)
+        val DESCRIPTION_ONLY = ParseOptions(readText = false, images = ImagePolicy.None)
     }
 }

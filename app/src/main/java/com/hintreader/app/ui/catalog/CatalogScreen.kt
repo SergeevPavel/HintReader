@@ -1,0 +1,117 @@
+package com.hintreader.app.ui.catalog
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.hintreader.app.HintReaderApplication
+import com.hintreader.app.R
+import com.hintreader.app.catalog.FICTION_CATEGORIES
+import com.hintreader.app.catalog.OTHER_CATEGORIES
+import com.hintreader.app.catalog.POPULAR_AUTHORS
+import com.hintreader.app.ui.library.BackBar
+import com.hintreader.app.ui.library.PageHeader
+import com.hintreader.app.ui.library.PageTabs
+import com.hintreader.app.ui.library.SearchButton
+import com.hintreader.app.ui.library.SearchField
+
+/** "Find books": the free books of Project Gutenberg, by popularity, author or genre. */
+@Composable
+fun CatalogScreen(
+    onBook: (Int) -> Unit,
+    onAuthor: (Int, String) -> Unit,
+    onCategory: (Int, String) -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    viewModel: CatalogListViewModel = viewModel(key = "popular", factory = CatalogListViewModel.Factory),
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val scroll = List(3) { rememberLazyGridState() }
+    val covers = (LocalContext.current.applicationContext as HintReaderApplication).container.catalogCovers
+    LaunchedEffect(Unit) { covers.trim() }
+
+    Scaffold(
+        bottomBar = bottomBar,
+        topBar = {
+            PageHeader(
+                stringResource(R.string.find_books),
+                actions = { IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) } },
+            ) {
+                SearchButton(stringResource(R.string.catalog_search_hint), onSearch)
+                PageTabs(listOf(R.string.tab_popular, R.string.tab_authors, R.string.tab_genres).map { stringResource(it) }, tab, onSelect = { tab = it })
+            }
+        },
+    ) { padding ->
+        when (tab) {
+            0 -> {
+                LaunchedEffect(Unit) { viewModel.open(CatalogQuery.Popular) }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
+                CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding, scroll[0])
+            }
+            1 -> CatalogEntries(listOf(stringResource(R.string.catalog_popular_authors) to POPULAR_AUTHORS), { onAuthor(it.id, it.name) }, padding, scroll[1])
+            else -> CatalogEntries(
+                listOf(stringResource(R.string.catalog_fiction) to FICTION_CATEGORIES, stringResource(R.string.catalog_other) to OTHER_CATEGORIES),
+                { onCategory(it.id, it.name) }, padding, scroll[2],
+            )
+        }
+    }
+}
+
+/** The books of an author or of a category. */
+@Composable
+fun CatalogListScreen(
+    query: CatalogQuery,
+    title: String,
+    onBack: () -> Unit,
+    onBook: (Int) -> Unit,
+    viewModel: CatalogListViewModel = viewModel(factory = CatalogListViewModel.Factory),
+) {
+    LaunchedEffect(query) { viewModel.open(query) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = { BackBar(title, onBack) },
+    ) { padding ->
+        CatalogBooks(state, downloaded, stringResource(R.string.catalog_empty), onBook, viewModel::loadMore, viewModel::retry, padding)
+    }
+}
+
+/** Search in the catalog. Asks the site when the reader is done typing, not for every letter. */
+@Composable
+fun CatalogSearchScreen(
+    /** From the search in the library; may be empty. */
+    initialQuery: String,
+    onBack: () -> Unit,
+    onBook: (Int) -> Unit,
+    viewModel: CatalogListViewModel = viewModel(factory = CatalogListViewModel.Factory),
+) {
+    var text by rememberSaveable { mutableStateOf(initialQuery) }
+    var words by rememberSaveable { mutableStateOf(initialQuery) }
+    LaunchedEffect(words) { if (words.isNotBlank()) viewModel.open(CatalogQuery.Search(words)) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = { SearchField(text, onQuery = { text = it }, stringResource(R.string.catalog_search_hint), onBack, onSearch = { words = text.trim() }) },
+    ) { padding ->
+        if (words.isNotBlank()) {
+            CatalogBooks(state, downloaded, stringResource(R.string.catalog_nothing, words), onBook, viewModel::loadMore, viewModel::retry, padding)
+        }
+    }
+}

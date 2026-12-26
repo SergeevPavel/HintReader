@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hintreader.app.data.AppDatabase
 import com.hintreader.app.library.LibraryRepository
+import com.hintreader.app.settings.Settings
 import com.hintreader.app.reader.layout.TestBooks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -44,7 +45,7 @@ class OpenFileTest {
 
     @Test
     fun aNewFileIsImportedAndOpenedAndTheSameFileOpensTheSameBook() {
-        val viewModel = LibraryViewModel(repository)
+        val viewModel = LibraryViewModel(repository, Settings(context))
         val uri = file("open-test.fb2", TestBooks.generateXml(seed = 7, chapters = 1, paragraphsPerChapter = 5, withImages = false))
         val first = openAndWait(viewModel, uri)
         assertTrue("opened: $first", first is LibraryMessage.Open)
@@ -53,8 +54,8 @@ class OpenFileTest {
     }
 
     @Test
-    fun aFileThatIsNotFb2IsReported() {
-        val viewModel = LibraryViewModel(repository)
-        assertEquals(LibraryMessage.NotFb2("broken.fb2"), openAndWait(viewModel, file("broken.fb2", "not xml at all")))
+    fun aFileThatIsNotABookIsReported() {
+        val viewModel = LibraryViewModel(repository, Settings(context))
+        assertEquals(LibraryMessage.NotABook("broken.fb2"), openAndWait(viewModel, file("broken.fb2", "not xml at all")))
     }
 }

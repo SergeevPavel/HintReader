@@ -1,12 +1,12 @@
 package com.hintreader.app.library
 
-import com.hintreader.fb2.model.Author
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.Description
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.Author
+import com.hintreader.book.Cite
+import com.hintreader.book.Description
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

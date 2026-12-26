@@ -262,7 +262,7 @@ class PageRenderer(
     }
 
     private fun drawImage(canvas: Canvas, slice: ImageSlice) {
-        val id = (book.blocks[slice.blockIndex] as? com.hintreader.app.reader.style.ImageBlock)?.binaryId ?: return
+        val id = (book.blocks[slice.blockIndex] as? com.hintreader.app.reader.style.ImageBlock)?.imageId ?: return
         val bitmap = bitmap(id, slice.width, slice.height) ?: return
         canvas.drawBitmap(bitmap, null, Rect(slice.left, slice.top, slice.left + slice.width, slice.top + slice.height), bitmapPaint)
     }
@@ -270,7 +270,7 @@ class PageRenderer(
     private fun bitmap(id: String, width: Int, height: Int): Bitmap? {
         val key = "$id@${width}x$height"
         bitmaps.get(key)?.let { return it }
-        val data = book.images[id]?.data ?: return null
+        val data = book.images[id]?.read() ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
         var sample = 1

@@ -1,8 +1,8 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Paragraph
+import com.hintreader.book.Block
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Paragraph
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

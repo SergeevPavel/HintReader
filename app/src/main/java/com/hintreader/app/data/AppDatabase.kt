@@ -13,12 +13,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [BookEntity::class, LookupEntity::class],
-    version = 5,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.DropBlockPositions::class),
         // v5: the lookup history.
         AutoMigration(from = 4, to = 5),
+        // v6: genres; null in the books already there, read from their files later.
+        AutoMigration(from = 5, to = 6),
+        // v7: gutenbergId; null in the books already there.
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {

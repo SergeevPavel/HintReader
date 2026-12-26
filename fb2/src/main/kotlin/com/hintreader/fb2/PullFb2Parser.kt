@@ -1,33 +1,39 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Author
-import com.hintreader.fb2.model.Binary
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.Body
-import com.hintreader.fb2.model.Cite
-import com.hintreader.fb2.model.Description
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Epigraph
-import com.hintreader.fb2.model.Fb2Book
-import com.hintreader.fb2.model.Image
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Section
-import com.hintreader.fb2.model.Sequence
-import com.hintreader.fb2.model.Stanza
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Table
-import com.hintreader.fb2.model.Text
-import com.hintreader.fb2.model.Title
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserException
-import org.xmlpull.v1.XmlPullParserFactory
+import com.hintreader.book.Author
+import com.hintreader.book.Block
+import com.hintreader.book.Body
+import com.hintreader.book.Book
+import com.hintreader.book.BookImage
+import com.hintreader.book.BookParseException
+import com.hintreader.book.BookParser
+import com.hintreader.book.Cite
+import com.hintreader.book.Description
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Epigraph
+import com.hintreader.book.Image
+import com.hintreader.book.ImagePolicy
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.ParseOptions
+import com.hintreader.book.Poem
+import com.hintreader.book.Section
+import com.hintreader.book.Sequence
+import com.hintreader.book.Stanza
+import com.hintreader.book.Styled
+import com.hintreader.book.Table
+import com.hintreader.book.Text
+import com.hintreader.book.Title
+import com.hintreader.book.normalizeWhitespace
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.Base64
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
+import org.xmlpull.v1.XmlPullParserFactory
 
 /**
  * Streaming recursive-descent FB2 parser built on [XmlPullParser]
@@ -47,9 +53,17 @@ class PullFb2Parser(
     private val factory: XmlPullParserFactory = XmlPullParserFactory.newInstance().apply {
         isNamespaceAware = true
     },
-) : Fb2Parser {
+) : BookParser {
 
-    override fun parse(input: InputStream, options: Fb2ParseOptions): Fb2Book {
+    override fun parse(file: File, options: ParseOptions): Book =
+        try {
+            file.inputStream().buffered().use { parse(it, options) }
+        } catch (e: IOException) {
+            throw BookParseException("Cannot read FB2: ${e.message}", e)
+        }
+
+    /** Plain or zipped (`.fb2.zip`) FB2. Images are kept in memory: base64 text has no random access. */
+    fun parse(input: InputStream, options: ParseOptions = ParseOptions()): Book {
         val xml = factory.newPullParser()
         try {
             // null encoding => detect from BOM / XML declaration (FB2 is often windows-1251).
@@ -57,13 +71,13 @@ class PullFb2Parser(
             defineHtmlEntities(xml)
             xml.nextTag()
             if (xml.name != "FictionBook") {
-                throw Fb2ParseException("Root element is <${xml.name}>, expected <FictionBook>")
+                throw BookParseException("Root element is <${xml.name}>, expected <FictionBook>")
             }
             return PlainFootnotes.link(LineSplitParagraphs.join(Session(xml, options).readFictionBook()))
         } catch (e: XmlPullParserException) {
-            throw Fb2ParseException("Malformed FB2: ${e.message}", e)
+            throw BookParseException("Malformed FB2: ${e.message}", e)
         } catch (e: IOException) {
-            throw Fb2ParseException("Cannot read FB2: ${e.message}", e)
+            throw BookParseException("Cannot read FB2: ${e.message}", e)
         }
     }
 
@@ -78,22 +92,22 @@ class PullFb2Parser(
     }
 
     /** State of one parse run. */
-    private class Session(private val xml: XmlPullParser, private val options: Fb2ParseOptions) {
+    private class Session(private val xml: XmlPullParser, private val options: ParseOptions) {
         private var coverImageId: String? = null
 
-        fun readFictionBook(): Fb2Book {
+        fun readFictionBook(): Book {
             var description = Description(title = "")
             val bodies = mutableListOf<Body>()
-            val binaries = linkedMapOf<String, Binary>()
+            val images = linkedMapOf<String, BookImage>()
             forEachChild { tag ->
                 when (tag) {
                     "description" -> description = readDescription()
-                    "body" -> if (options.readBodies) bodies += readBody() else skip()
-                    "binary" -> readBinary()?.let { binaries[it.id] = it }
+                    "body" -> if (options.readText) bodies += readBody() else skip()
+                    "binary" -> readBinary()?.let { images[it.id] = it }
                     else -> skip()
                 }
             }
-            return Fb2Book(description, bodies, binaries)
+            return Book(description, bodies, images)
         }
 
         // ---- description ------------------------------------------------------------
@@ -135,7 +149,7 @@ class PullFb2Parser(
                     "lang" -> lang = readPlainText()
                     "annotation" -> annotation = readBlocks()
                     "coverpage" -> forEachChild { inner ->
-                        if (inner == "image" && coverImageId == null) coverImageId = readImage().binaryId else skip()
+                        if (inner == "image" && coverImageId == null) coverImageId = readImage().imageId else skip()
                     }
                     "sequence" -> {
                         if (sequence == null) {
@@ -177,6 +191,7 @@ class PullFb2Parser(
 
         private fun readBody(): Body {
             val name = attr("name")
+            val isNotes = name == "notes" || name == "comments"
             var image: Image? = null
             var title: Title? = null
             val epigraphs = mutableListOf<Epigraph>()
@@ -198,7 +213,7 @@ class PullFb2Parser(
                 }
             }
             flushLoose()
-            return Body(name, image, title, epigraphs, sections)
+            return Body(isNotes, image, title, epigraphs, sections)
         }
 
         private fun readSection(): Section {
@@ -343,18 +358,18 @@ class PullFb2Parser(
         }
 
         private fun readImage(): Image {
-            val image = Image(href = href().orEmpty(), alt = attr("alt"), title = attr("title"))
+            val image = Image(localImageId(), alt = attr("alt"), title = attr("title"))
             skip()
             return image
         }
 
-        private fun readBinary(): Binary? {
+        private fun readBinary(): BookImage? {
             val id = attr("id")
             val contentType = attr("content-type").orEmpty()
-            val wanted = id != null && when (options.binaries) {
-                BinaryPolicy.All -> true
-                BinaryPolicy.CoverOnly -> id == coverImageId
-                BinaryPolicy.None -> false
+            val wanted = id != null && when (options.images) {
+                ImagePolicy.All -> true
+                ImagePolicy.CoverOnly -> id == coverImageId
+                ImagePolicy.None -> false
             }
             if (!wanted) {
                 skip()
@@ -366,7 +381,7 @@ class PullFb2Parser(
             } catch (_: IllegalArgumentException) {
                 return null // corrupt image data must not break the book
             }
-            return Binary(id!!, contentType, data)
+            return BookImage(id!!, contentType) { data }
         }
 
         // ---- inline content ---------------------------------------------------------
@@ -388,11 +403,11 @@ class PullFb2Parser(
                     XmlPullParser.START_TAG -> when (val tag = xml.name) {
                         "a" -> {
                             val href = href().orEmpty()
-                            val type = attr("type")
-                            result += Link(href, type, readInlines())
+                            val isNote = attr("type") == "note"
+                            result += Link(href, isNote, readInlines())
                         }
                         "image" -> {
-                            result += InlineImage(href().orEmpty(), attr("alt"))
+                            result += InlineImage(localImageId(), attr("alt"))
                             skip()
                         }
                         else -> {
@@ -403,7 +418,7 @@ class PullFb2Parser(
                         }
                     }
                     XmlPullParser.END_TAG -> return result
-                    XmlPullParser.END_DOCUMENT -> throw Fb2ParseException("Unexpected end of document")
+                    XmlPullParser.END_DOCUMENT -> throw BookParseException("Unexpected end of document")
                 }
             }
         }
@@ -421,6 +436,9 @@ class PullFb2Parser(
             return null
         }
 
+        /** Id of the `<binary>` an `<image>` refers to (`#id`); null for external images. */
+        private fun localImageId(): String? = href()?.takeIf { it.startsWith("#") }?.substring(1)
+
         /**
          * Invokes [onStart] for each direct child START_TAG ([onStart] must consume the element)
          * and [onText] for text directly inside the current element.
@@ -429,7 +447,7 @@ class PullFb2Parser(
             val depth = xml.depth
             while (true) {
                 when (xml.next()) {
-                    XmlPullParser.END_DOCUMENT -> throw Fb2ParseException("Unexpected end of document")
+                    XmlPullParser.END_DOCUMENT -> throw BookParseException("Unexpected end of document")
                     XmlPullParser.END_TAG -> if (xml.depth == depth) return
                     XmlPullParser.START_TAG -> onStart(xml.name)
                     XmlPullParser.TEXT -> onText(xml.text)
@@ -462,7 +480,7 @@ class PullFb2Parser(
                 when (xml.next()) {
                     XmlPullParser.START_TAG -> depth++
                     XmlPullParser.END_TAG -> depth--
-                    XmlPullParser.END_DOCUMENT -> throw Fb2ParseException("Unexpected end of document")
+                    XmlPullParser.END_DOCUMENT -> throw BookParseException("Unexpected end of document")
                 }
             }
         }
@@ -488,49 +506,4 @@ class PullFb2Parser(
             "shy" to "­", "middot" to "·", "bull" to "•", "deg" to "°",
         )
     }
-}
-
-/**
- * Collapses XML whitespace (space, tab, CR, LF) inside a paragraph to single spaces — across
- * styled spans too — and trims the paragraph's start and end. Non-breaking spaces are kept
- * inside the text but trimmed at the paragraph's edges (lib.ru uses a leading NBSP as indent).
- * Empty text nodes and empty styled spans are dropped.
- */
-internal fun normalizeWhitespace(inlines: List<Inline>): List<Inline> {
-    var prevSpace = true // true at the start => leading whitespace is dropped
-    var atStart = true // nothing visible emitted yet => leading NBSPs are dropped too
-    fun collapse(list: List<Inline>): List<Inline> = list.mapNotNull { node ->
-        when (node) {
-            is Text -> {
-                val sb = StringBuilder(node.text.length)
-                for (c in node.text) {
-                    if (atStart && c == '\u00A0') continue
-                    if (c != ' ' && c != '\n' && c != '\t' && c != '\r') atStart = false
-                    if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
-                        if (!prevSpace) { sb.append(' '); prevSpace = true }
-                    } else {
-                        sb.append(c); prevSpace = false
-                    }
-                }
-                if (sb.isEmpty()) null else Text(sb.toString())
-            }
-            is Styled -> collapse(node.children).takeIf { it.isNotEmpty() }?.let { node.copy(children = it) }
-            is Link -> node.copy(children = collapse(node.children))
-            is InlineImage -> node.also { prevSpace = false; atStart = false }
-        }
-    }
-
-    /** Drops a trailing space at the very end of the paragraph (possibly nested in spans). */
-    fun trimEnd(list: List<Inline>): List<Inline> {
-        val last = list.lastOrNull() ?: return list
-        val trimmed: Inline? = when (last) {
-            is Text -> last.text.trimEnd(' ', '\u00A0').takeIf { it.isNotEmpty() }?.let(::Text)
-            is Styled -> trimEnd(last.children).takeIf { it.isNotEmpty() }?.let { last.copy(children = it) }
-            is Link -> last.copy(children = trimEnd(last.children))
-            is InlineImage -> last
-        }
-        return list.dropLast(1) + listOfNotNull(trimmed)
-    }
-
-    return trimEnd(collapse(inlines))
 }

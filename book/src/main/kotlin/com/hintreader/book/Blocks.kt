@@ -1,6 +1,6 @@
-package com.hintreader.fb2.model
+package com.hintreader.book
 
-/** Block-level FB2 elements. */
+/** Block-level elements. */
 sealed interface Block
 
 data class Section(
@@ -9,11 +9,13 @@ data class Section(
     val epigraphs: List<Epigraph>,
     val image: Image?,
     val annotation: List<Block>,
-    /** Either nested [Section]s or content blocks — FB2 allows one or the other. */
+    /** Content blocks and nested [Section]s, in reading order. */
     val content: List<Block>,
+    /** Name in the table of contents; null = the title. A section may have a name and no title. */
+    val contentsName: String? = null,
 ) : Block
 
-/** Title lines; an `<empty-line/>` inside a title is represented by a paragraph with no inlines. */
+/** Title lines; an empty line inside a title is a paragraph with no inlines. */
 data class Title(val paragraphs: List<Paragraph>) : Block
 
 data class Paragraph(val id: String?, val inlines: List<Inline>, val kind: Kind = Kind.Normal) : Block {
@@ -22,10 +24,8 @@ data class Paragraph(val id: String?, val inlines: List<Inline>, val kind: Kind 
 
 data object EmptyLine : Block
 
-data class Image(val href: String, val alt: String?, val title: String?) : Block {
-    /** Binary id with the leading '#' stripped (local references only). */
-    val binaryId: String? get() = href.takeIf { it.startsWith("#") }?.substring(1)
-}
+/** [imageId]: the key in [Book.images]; null = not in the book (an external address). */
+data class Image(val imageId: String?, val alt: String?, val title: String?) : Block
 
 data class Epigraph(val content: List<Block>, val textAuthors: List<Paragraph>) : Block
 
@@ -41,5 +41,5 @@ data class Poem(
 
 data class Stanza(val title: Title?, val subtitle: Paragraph?, val verses: List<Paragraph>)
 
-/** Parsed but not laid out in M1 (out of scope); cells are paragraphs. */
+/** Shown as plain paragraphs, cell by cell. */
 data class Table(val rows: List<List<Paragraph>>) : Block

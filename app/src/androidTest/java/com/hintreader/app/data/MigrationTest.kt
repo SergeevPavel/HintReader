@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +58,43 @@ class MigrationTest {
         helper.runMigrationsAndValidate(name, 5, true).use { db ->
             db.query("SELECT title FROM books WHERE id = 3").use { c -> c.moveToFirst(); assertEquals("Alice", c.getString(0)) }
             db.query("SELECT COUNT(*) FROM lookups").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        }
+    }
+
+    /** v5 → v6: genres, unknown for the books already there, so that they are read from the files. */
+    @Test
+    fun addsGenresNotReadYet() {
+        helper.createDatabase(name, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO books (id, title, authors, filePath, fileHash, fileSize, addedAt, positionOffset) " +
+                    "VALUES (3, 'Alice', 'Carroll', '/books/a.fb2', 'a', 1, 2, 500)",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 6, true).use { db ->
+            db.query("SELECT title, genres, positionOffset FROM books WHERE id = 3").use { c ->
+                c.moveToFirst()
+                assertEquals("Alice", c.getString(0))
+                assertTrue(c.isNull(1))
+                assertEquals(500, c.getInt(2))
+            }
+        }
+    }
+
+    /** v6 → v7: the number in the catalog, none for the books already there. */
+    @Test
+    fun addsCatalogNumber() {
+        helper.createDatabase(name, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO books (id, title, authors, filePath, fileHash, fileSize, addedAt, genres) " +
+                    "VALUES (3, 'Alice', 'Carroll', '/books/a.fb2', 'a', 1, 2, 'children')",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 7, true).use { db ->
+            db.query("SELECT genres, gutenbergId FROM books WHERE id = 3").use { c ->
+                c.moveToFirst()
+                assertEquals("children", c.getString(0))
+                assertTrue(c.isNull(1))
+            }
         }
     }
 }

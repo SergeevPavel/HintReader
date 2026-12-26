@@ -100,14 +100,15 @@ The images in `docs/images/` are emulator screenshots in device frames, never ta
 baseline tablet (its library and status bar are personal).
 - Books: copies of the Gutenberg corpus books with their covers embedded (cover images from
   the Gutenberg mirror, `<id>/<id>-h/images/cover.jpg`), named `br_show_*.fb2`, kept outside
-  the repo; imported with `scripts/device.sh import` into a cleared HintReader Dev.
+  the repo; imported with `scripts/device.sh import` into a cleared HintReader Dev. EPUB editions from the
+  mirror have their covers and need no preparation.
 - Phone: the Android 13 emulator with `adb shell wm size 1080x2424` (the Pixel 9 frame's
   screen) and gesture navigation (`cmd overlay enable
   com.android.internal.systemui.navbar.gestural`). Tablet: the tablet emulator as is
   (1600×2560, the Pixel Tablet frame's screen turned to portrait).
 - Clean status bar: System UI demo mode (`settings put global sysui_demo_allowed 1`, then
   `am broadcast -a com.android.systemui.demo -e command enter`, `clock -e hhmm 1000`,
-  `notifications -e visible false`, …).
+  `notifications -e visible false`, …); again after each change of size or density.
 - Framing: `scripts/frame-screenshots.py <shots> docs/images` with Android Studio's device
   art; it expects `phone-word`, `tablet-word` (hero), `phone-library`, `tablet-cover`,
-  `phone-page`.
+  `phone-find`.

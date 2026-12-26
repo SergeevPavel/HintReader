@@ -1,15 +1,16 @@
 package com.hintreader.fb2
 
-import com.hintreader.fb2.model.Block
-import com.hintreader.fb2.model.EmptyLine
-import com.hintreader.fb2.model.Inline
-import com.hintreader.fb2.model.InlineImage
-import com.hintreader.fb2.model.Link
-import com.hintreader.fb2.model.Paragraph
-import com.hintreader.fb2.model.Poem
-import com.hintreader.fb2.model.Stanza
-import com.hintreader.fb2.model.Styled
-import com.hintreader.fb2.model.Text
+import com.hintreader.book.Block
+import com.hintreader.book.EmptyLine
+import com.hintreader.book.Inline
+import com.hintreader.book.InlineImage
+import com.hintreader.book.Link
+import com.hintreader.book.Paragraph
+import com.hintreader.book.Poem
+import com.hintreader.book.Stanza
+import com.hintreader.book.Styled
+import com.hintreader.book.Text
+import com.hintreader.book.normalizeWhitespace
 
 /**
  * Recovers structure from "preformatted" paragraphs: plain-text editions (common on lib.ru)

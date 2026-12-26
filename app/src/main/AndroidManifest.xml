@@ -23,14 +23,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Open with" / "Share to" for FB2 files (M2 T12). File managers and messengers
-                 rarely know the FB2 types and send .fb2 as octet-stream and .fb2.zip as zip:
-                 those are accepted too; a file that is not FB2 gets the usual message. -->
+            <!-- "Open with" / "Share to" for books. File managers and messengers rarely know
+                 the FB2 types and send .fb2 as octet-stream and .fb2.zip as zip: those are
+                 accepted too; a file that is not a book gets the usual message. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
+                <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/x-fictionbook+xml" />
                 <data android:mimeType="application/x-fictionbook" />
                 <data android:mimeType="application/fb2" />
@@ -45,6 +46,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/x-fictionbook+xml" />
                 <data android:mimeType="application/x-fictionbook" />
                 <data android:mimeType="application/fb2" />
