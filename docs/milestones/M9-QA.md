@@ -41,7 +41,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F9 | A download stops if the system closes the app, and starts again from zero | C | Accepted by the PM (B-75: won't do) |
 | F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Fixed (T8): one colour scheme for the whole app; checked on the tablet and the phone, light and dark |
 | F11 | The library shows too many books, and too small | PM | Fixed (T9): the book being read and the few others that fit on the first tab, the rest under "All books"; plain lists of authors and genres |
-| F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | Must fix: [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing) (T10) |
+| F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | → backlog [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing): stays as it is for now |
 | F13 | Lists of the library could be seen through the area around the search field (new with T9) | PM | Fixed: one header for the library and "Find books" |
 | F14 | The first tab of the library scrolled by a part of a row | PM | Fixed: it holds only the rows that fit |
 | F15 | Books looked different in the library and in "Find books": size of the cover, height of the row | PM | Fixed: one row for both |

@@ -38,7 +38,7 @@ IDs are never reused. **Next free ID: B-80.**
 | B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
 | B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
 | B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | done | — |
-| B-78 | Find a free book while typing | improvement | planned | — |
+| B-78 | Find a free book while typing | improvement | open | — |
 | B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | proposed | — |
 
 ---
@@ -471,13 +471,15 @@ without a book is listed.
 
 ## B-78 · Find a free book while typing
 
-- **Status:** planned · **Type:** improvement · **Priority:** — · **Milestone:** M9
+- **Status:** open · **Type:** improvement · **Priority:** — · **Milestone:** —
 - **Origin:** PM verification of M9, 2026-12-25
 
 **Problem.** The search of "Find books" answers only after the search key is pressed, so the
 reader has to know the whole title or name and sees nothing until then.
 
-**Proposal.** Show matches while typing. Design proposal in the milestone doc.
+**Proposal.** Show matches while typing, from a list built into the app (1.8 MB): the site's terms do
+not allow a request for every few letters. Design proposal in [M9.md](milestones/M9.md), T10; the PM
+postponed it on 2026-12-26.
 
 **Done when.** On the tablet, "sherl" shows the Sherlock Holmes books without the search key, the
 most popular first; the site's terms are kept: one request per search.
