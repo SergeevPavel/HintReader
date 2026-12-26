@@ -39,7 +39,7 @@ IDs are never reused. **Next free ID: B-80.**
 | B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
 | B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | done | — |
 | B-78 | Find a free book while typing | improvement | open | — |
-| B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | proposed | — |
+| B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | open | — |
 
 ---
 
@@ -486,8 +486,8 @@ most popular first; the site's terms are kept: one request per search.
 
 ## B-79 · Keep "Find books" working after the site's XML feed ends
 
-- **Status:** proposed · **Type:** tech debt · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, during M9 T10, 2026-12-25
+- **Status:** open · **Type:** tech debt · **Priority:** — · **Milestone:** —
+- **Origin:** Claude, during M9 T10, 2026-12-25 (agreed by the PM, 2026-12-26)
 
 **Problem.** The catalog reads Project Gutenberg's XML feed (OPDS). The site expects to shut it down
 in 2027 and offers a JSON feed (OPDS 2) for testing, with access on request
