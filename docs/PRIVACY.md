@@ -1,6 +1,6 @@
 # HintReader privacy policy
 
-Effective 25 December 2026. This policy covers the Android app HintReader
+Effective 26 December 2026. This policy covers the Android app HintReader
 (`com.hintreader.app`), published by Pavel Sergeev.
 
 **In short: HintReader has no accounts, ads, analytics or tracking, and its developer receives
