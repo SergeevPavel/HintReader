@@ -182,7 +182,8 @@ internal fun BookRow(book: BookEntity, actions: BookActions, isWide: Boolean) {
         BookRowLayout(
             book.title,
             listOfNotNull(book.authors.ifEmpty { null }, series),
-            cover = { BookCover(book, if (isWide) 72.dp else 60.dp) },
+            isWide,
+            cover = { width -> BookCover(book, width) },
             note = { ReadingProgress(book.readingProgress, Modifier.padding(top = 3.dp).widthIn(max = 220.dp).fillMaxWidth()) },
         )
     }

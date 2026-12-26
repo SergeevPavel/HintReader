@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hintreader.app.R
@@ -78,11 +79,21 @@ private fun Modifier.sidePadding(contentPadding: PaddingValues): Modifier {
     return padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction))
 }
 
-/** A book in a list: [cover], title, [lines] about it and, under them, [note]. */
+/**
+ * A book in a list, of the library and of the catalog alike: [cover] in the width it is given,
+ * title, [lines] about it and, under them, [note].
+ */
 @Composable
-internal fun BookRowLayout(title: String, lines: List<String>, modifier: Modifier = Modifier, cover: @Composable () -> Unit, note: @Composable () -> Unit) {
-    Row(modifier.fillMaxWidth().padding(horizontal = SideMargin, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        cover()
+internal fun BookRowLayout(
+    title: String,
+    lines: List<String>,
+    isWide: Boolean,
+    modifier: Modifier = Modifier,
+    cover: @Composable (width: Dp) -> Unit,
+    note: @Composable () -> Unit,
+) {
+    Row(modifier.fillMaxWidth().padding(horizontal = SideMargin, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        cover(if (isWide) 66.dp else 60.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

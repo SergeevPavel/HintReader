@@ -43,6 +43,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F11 | The library shows too many books, and too small | PM | Fixed (T9): nine books on the first tab, the others under "All books"; plain lists of authors and genres |
 | F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | Must fix: [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing) (T10) |
 | F13 | Lists of the library could be seen through the area around the search field (new with T9) | PM | Fixed: one header for the library and "Find books" |
+| F15 | Books looked different in the library and in "Find books": size of the cover, height of the row | PM | Fixed: one row for both |
 
 ## PM checklist
 

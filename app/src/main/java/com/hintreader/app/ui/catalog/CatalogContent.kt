@@ -69,8 +69,8 @@ internal fun CatalogBooks(
             more()
         }
     }
-    RowsGrid(contentPadding, gridState) {
-        items(state.books, key = { it.id }) { book -> CatalogRow(book, book.id in downloaded, onClick = { onBook(book.id) }) }
+    RowsGrid(contentPadding, gridState) { isWide ->
+        items(state.books, key = { it.id }) { book -> CatalogRow(book, book.id in downloaded, isWide, onClick = { onBook(book.id) }) }
         // Another key once there are books: the list holds on to the item at its top, and would
         // follow the first progress sign to the end (and so ask for the next part).
         wideItem(if (state.books.isEmpty()) "start" else "end") {
@@ -102,12 +102,13 @@ internal fun CatalogEntries(
 }
 
 @Composable
-private fun CatalogRow(book: CatalogBook, inLibrary: Boolean, onClick: () -> Unit) {
+private fun CatalogRow(book: CatalogBook, inLibrary: Boolean, isWide: Boolean, onClick: () -> Unit) {
     BookRowLayout(
         book.title,
         listOfNotNull(book.authors.ifEmpty { null }),
+        isWide,
         Modifier.clickable(role = Role.Button, onClick = onClick),
-        cover = { CatalogCover(book.id, book.title, book.authors, 52.dp) },
+        cover = { width -> CatalogCover(book.id, book.title, book.authors, width) },
     ) {
         if (inLibrary) {
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
