@@ -42,6 +42,7 @@ By: C = found by Claude, PM = reported by the PM.
 | F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Fixed (T8): one colour scheme for the whole app; checked on the tablet and the phone, light and dark |
 | F11 | The library shows too many books, and too small | PM | Fixed (T9): nine books on the first tab, the others under "All books"; plain lists of authors and genres |
 | F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | Must fix: [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing) (T10) |
+| F13 | Lists of the library could be seen through the area around the search field (new with T9) | PM | Fixed: one header for the library and "Find books" |
 
 ## PM checklist
 

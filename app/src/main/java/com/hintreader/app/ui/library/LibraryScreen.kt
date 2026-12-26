@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -12,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,7 +23,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,9 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,7 +41,6 @@ import com.hintreader.app.R
 import com.hintreader.app.data.BookEntity
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     onOpenBook: (Long) -> Unit,
@@ -100,23 +93,15 @@ fun LibraryScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = bottomBar,
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.library_title), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
-                            modifier = Modifier.padding(start = 4.dp), // level with the covers
-                        )
-                    },
-                    actions = {
-                        if (hasBooks) {
-                            IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
-                        }
-                        IconButton(onClick = onSettings) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
-                        }
-                    },
-                )
+            PageHeader(
+                stringResource(R.string.library_title),
+                actions = {
+                    if (hasBooks) {
+                        IconButton(onClick = pickFile) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_book)) }
+                    }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) }
+                },
+            ) {
                 if (hasBooks) {
                     SearchButton(stringResource(R.string.search_hint), onSearch)
                     PageTabs(LibraryTab.entries.map { stringResource(it.title) }, tab.ordinal, onSelect = { tab = LibraryTab.entries[it] })

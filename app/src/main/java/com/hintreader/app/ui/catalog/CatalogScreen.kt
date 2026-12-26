@@ -1,19 +1,13 @@
 package com.hintreader.app.ui.catalog
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,13 +15,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hintreader.app.HintReaderApplication
@@ -36,12 +25,12 @@ import com.hintreader.app.catalog.FICTION_CATEGORIES
 import com.hintreader.app.catalog.OTHER_CATEGORIES
 import com.hintreader.app.catalog.POPULAR_AUTHORS
 import com.hintreader.app.ui.library.BackBar
+import com.hintreader.app.ui.library.PageHeader
 import com.hintreader.app.ui.library.PageTabs
 import com.hintreader.app.ui.library.SearchButton
 import com.hintreader.app.ui.library.SearchField
 
 /** "Find books": the free books of Project Gutenberg, by popularity, author or genre. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogScreen(
     onBook: (Int) -> Unit,
@@ -60,18 +49,10 @@ fun CatalogScreen(
     Scaffold(
         bottomBar = bottomBar,
         topBar = {
-            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.find_books), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                    },
-                    actions = {
-                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) }
-                    },
-                )
+            PageHeader(
+                stringResource(R.string.find_books),
+                actions = { IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) } },
+            ) {
                 SearchButton(stringResource(R.string.catalog_search_hint), onSearch)
                 PageTabs(listOf(R.string.tab_popular, R.string.tab_authors, R.string.tab_genres).map { stringResource(it) }, tab, onSelect = { tab = it })
             }
@@ -94,7 +75,6 @@ fun CatalogScreen(
 }
 
 /** The books of an author or of a category. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogListScreen(
     query: CatalogQuery,
