@@ -17,7 +17,6 @@ IDs are never reused. **Next free ID: B-80.**
 | B-6 | "Back to page N" after a table-of-contents jump | feature | open | — |
 | B-16 | Bookmarks | feature | open | — |
 | B-22 | Turn pages by tapping the page edges | feature | open | — |
-| B-23 | Search, sort and group the library | feature | done | — |
 | B-24 | Reopen books without parsing the file again | improvement | open | — |
 | B-26 | Choose among several reading colour schemes for each theme | feature | open | — |
 | B-27 | Read with fonts installed on the device | feature | open | — |
@@ -27,17 +26,10 @@ IDs are never reused. **Next free ID: B-80.**
 | B-49 | Easier-to-read dictionary articles | improvement | open | — |
 | B-55 | Justified text on phones whose system ignores justification | bug | open | low |
 | B-62 | Keep the pressed word highlighted while the book finishes paginating | bug | open | — |
-| B-63 | Read EPUB books | feature | done | — |
-| B-64 | Find and download free books from Project Gutenberg | feature | done | — |
 | B-65 | Always open a dictionary article at its marked entry | bug | open | — |
 | B-66 | Open a word at its own article, not at its verb | bug | open | — |
 | B-67 | Fewer wrong expressions around a pressed word | improvement | open | — |
 | B-70 | Interface in Russian | feature | open | — |
-| B-73 | Give the library a look of its own | improvement | done | — |
-| B-74 | One book model for all formats | tech debt | done | — |
-| B-75 | Finish a download after the reader leaves the app | improvement | won't do | — |
-| B-76 | Give Settings and the sheets the colours of the library | improvement | done | — |
-| B-77 | Make a large library calm: recent books first, plain lists of authors and genres | improvement | done | — |
 | B-78 | Find a free book while typing | improvement | open | — |
 | B-79 | Keep "Find books" working after the site's XML feed ends | tech debt | open | — |
 
@@ -85,22 +77,6 @@ optionally, volume keys. Must be designed together with tap-to-translate (M3): t
 will be needed for translation.
 
 **Done when.** On the tablet, taps on the edges turn pages and do not conflict with word taps.
-
-## B-23 · Search, sort and group the library
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
-- **Origin:** Claude, M2 planning, 2026-11-21 (agreed by the PM, 2026-11-21); grouping: PM request, M9 planning, 2026-12-25
-
-**Problem.** With many books the library is a single list ordered by last opened; there is no
-way to find a book by title or author, or to see the books of one author or genre together.
-
-**Proposal.** A search field (title, author, series), sort options (recent, title, author,
-series) and views grouped by author and by genre, the same for files added from the device and
-for downloaded books. The genres of all sources are mapped to one short list.
-
-**Done when.** With 50+ books, searching a part of a title or author finds them; sorting
-changes the order and is remembered; an FB2 file, an EPUB file and a downloaded book of the same
-author and genre stand together in both grouped views.
 
 ## B-24 · Reopen books without parsing the file again
 
@@ -261,44 +237,6 @@ rather than a page index, and find its page in the current pagination.
 **Done when.** On the tablet, a word pressed right after opening a book that is not paginated
 yet stays highlighted until its sheet closes.
 
-## B-63 · Read EPUB books
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
-- **Origin:** PM request (Gutenberg integration), 2026-11-30
-
-**Problem.** The app reads only FB2. Most free and bought books outside the Russian-speaking
-world are EPUB, and Project Gutenberg offers no FB2 at all, so a Gutenberg catalog
-([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)) needs another format.
-
-**Proposal.** An EPUB parser (container, OPF spine, XHTML chapters, NCX/nav table of contents,
-cover, footnotes) that produces the shared book model ([B-74](#b-74--one-book-model-for-all-formats)), so styling,
-pagination and word lookup work unchanged. Import, open-from-other-apps and storage accept
-`.epub`. Preferred over converting Gutenberg's files to FB2 on download, which would cover
-only Gutenberg. Any EPUB without DRM is read, not only Gutenberg's.
-
-**Done when.** On the tablet, EPUB books from Gutenberg and from at least one other source
-import, open with chapters, table of contents, cover and footnotes, and words can be looked
-up; parser unit tests cover the EPUB structures, and a corpus of EPUBs loses no text.
-
-## B-64 · Find and download free books from Project Gutenberg
-
-- **Status:** done · **Type:** feature · **Priority:** — · **Milestone:** M9
-- **Origin:** PM request, 2026-11-30
-
-**Problem.** A reader learning English has to find, download and import books by hand;
-Project Gutenberg's ~75,000 public-domain books (mostly English) would fit the app well.
-
-**Proposal.** A catalog screen backed by Gutenberg's official OPDS feed (search, language
-filter, popular books), not a third-party API. One download per tap, never bulk or pre-fetch
-(Gutenberg blocks automated crawling); no suggestion of affiliation with Project Gutenberg.
-Downloads take the EPUB edition, so this depends on [B-63](#b-63--read-epub-books). A general
-OPDS client would let other free catalogs be added later. The network is then used beyond the
-AI assistant: ARCHITECTURE and the README's privacy wording are updated. The PM's decisions and
-the design are in [M9](milestones/M9.md).
-
-**Done when.** On the tablet, the reader searches the catalog, downloads a book with one tap,
-and it appears in the library and opens; nothing goes online until the catalog is opened.
-
 ## B-65 · Always open a dictionary article at its marked entry
 
 - **Status:** open · **Type:** bug · **Priority:** — · **Milestone:** —
@@ -384,90 +322,6 @@ planning. Names of the app, fonts and licences stay as they are.
 **Done when.** On the tablet set to Russian, every screen, dialog and error message is in
 Russian, with no text cut off and correct plurals (1, 2, 5, 21 lookups); set to English,
 nothing changes. A check fails the build when a string has no Russian translation.
-
-## B-73 · Give the library a look of its own
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
-- **Origin:** PM request, M9 planning, 2026-12-25
-
-**Problem.** The library is a plain Material list with small covers. It does not match the
-reader's look, the book being read does not stand out, and the list will get long once books can
-be downloaded from a catalog ([B-64](#b-64--find-and-download-free-books-from-project-gutenberg)).
-
-**Proposal.** Redesign the library screen: the current book on top, the others by their covers,
-drawn covers for books without one, the reader's colours, and an empty library that shows how to
-add a book. The design leaves room for search and sort
-([B-23](#b-23--search-sort-and-group-the-library)) and for the way into the catalog. Mockups for
-the PM come first.
-
-**Done when.** The PM approves the mockups, and on the tablet and a phone the library matches
-them in light and dark themes, with books with and without covers and with an empty library.
-
-## B-74 · One book model for all formats
-
-- **Status:** done · **Type:** tech debt · **Priority:** — · **Milestone:** M9
-- **Origin:** PM suggestion, M9 planning, 2026-12-25
-
-**Problem.** The document model lives in the FB2 module and carries its names and habits
-(`Fb2Book`, notes recognised by body name, all images held in memory). A second format would
-either depend on the FB2 module or repeat the model.
-
-**Proposal.** Move the model to its own JVM module without FB2 specifics, with a common parser
-interface; the FB2 parser becomes its first implementation and EPUB
-([B-63](#b-63--read-epub-books)) the second. Images are read from the file when needed.
-
-**Done when.** `:app` uses no FB2 types except where a parser is chosen; `CorpusTest` gives the
-same result as before; on the tablet, books opened before the change keep their positions.
-
-## B-75 · Finish a download after the reader leaves the app
-
-- **Status:** won't do · **Type:** improvement · **Priority:** — · **Milestone:** —
-- **Origin:** Claude, during M9 T5, 2026-12-25; the PM, 2026-12-25: a download may end when the system
-  closes the app
-
-**Problem.** A download from the catalog goes on while the reader uses the app, but stops if they
-switch to another app and the system closes HintReader, or if the connection breaks. It then
-starts again from zero, which hurts with large books (*The Count of Monte Cristo*: 81 MB with
-pictures) on a slow connection.
-
-**Proposal.** Continue an interrupted file from where it stopped (the site supports it), and hand
-the download to the system so that it survives leaving the app, with a notification. This
-revisits the M9 decision to keep downloads inside the app; a notification needs one more
-permission on Android 13+.
-
-**Done when.** On the tablet, an 80 MB download finishes with the app in the background, and after
-a break in the connection it continues without loading the first part again.
-
-## B-76 · Give Settings and the sheets the colours of the library
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
-- **Origin:** M9 QA finding F10 (agreed by the PM, 2026-12-25)
-
-**Problem.** The library, the catalog and the reading page have warm colours of their own;
-Settings with its screens, the lookup history and the dictionary and note sheets keep the cold
-colours of the system, which stand out next to them.
-
-**Proposal.** One colour scheme for the whole app, the library's, light and dark.
-
-**Done when.** On the tablet and a phone, in light and dark themes, every screen, sheet, menu and
-dialog has the library's colours, and all text stays readable.
-
-## B-77 · Make a large library calm: recent books first, plain lists of authors and genres
-
-- **Status:** done · **Type:** improvement · **Priority:** — · **Milestone:** M9
-- **Origin:** PM verification of M9, 2026-12-25
-
-**Problem.** With 40 books the first page of the library shows a wall of small covers: about 15 at
-once on the tablet, five in a row. The PM likes the pages of "Find books" better.
-
-**Proposal.** The library built like "Find books": a search field, three tabs, books as rows with
-a cover, authors and genres as plain lists with only those that have a book. The first tab holds
-the book being read and the last few others; all books are one tap away. Design proposal in the
-milestone doc. Revisits the cover grid and the shelves of covers.
-
-**Done when.** On the tablet and a phone with 30 or more books, the first page shows only the
-books that fit without scrolling; any book is found in two taps or by search; no author or genre
-without a book is listed.
 
 ## B-78 · Find a free book while typing
 
