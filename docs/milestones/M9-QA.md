@@ -23,7 +23,7 @@ Devices: HUAWEI MatePad 10.4 (Android 10), baseline · Android 13 phone emulator
 | "Translate" with a real AI service | PM checklist |
 | Downloads from inside Russia | PM checklist |
 | Release build 0.9.0 over the published 0.8.0 on the phone emulator: books, page, progress, font and history kept; genres of the old books found; a book found, downloaded and opened | ✅ |
-| Release 0.9.0 over 0.8.0 on the tablet | with the release |
+| Release 0.9.0 (built by GitHub Actions) over 0.8.0 on the tablet: 11 books and their progress, the page being read, settings, 931 lookups | ✅ |
 
 ## Findings
 
