@@ -117,7 +117,7 @@ fun LibraryScreen(
         }
         WithBookActions(viewModel, onOpenBook, onDetails) { actions ->
             when (tab) {
-                LibraryTab.Recent -> RecentView(library, actions, onAllBooks, padding, scroll.getValue(tab))
+                LibraryTab.Recent -> RecentView(library, actions, onAllBooks, padding)
                 LibraryTab.Authors -> ShelvesView(library.authors, { onShelf(ShelfKind.Author, it.key) }, padding, scroll.getValue(tab))
                 LibraryTab.Genres -> ShelvesView(library.genres, { onShelf(ShelfKind.Genre, it.key) }, padding, scroll.getValue(tab))
             }

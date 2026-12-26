@@ -40,16 +40,17 @@ By: C = found by Claude, PM = reported by the PM.
 | F8 | The progress of laying out a book could step back by a few percent (older than M9) | C | Fixed |
 | F9 | A download stops if the system closes the app, and starts again from zero | C | Accepted by the PM (B-75: won't do) |
 | F10 | Settings and the dictionary sheet keep their old cold colours next to the warm library | C | Fixed (T8): one colour scheme for the whole app; checked on the tablet and the phone, light and dark |
-| F11 | The library shows too many books, and too small | PM | Fixed (T9): nine books on the first tab, the others under "All books"; plain lists of authors and genres |
+| F11 | The library shows too many books, and too small | PM | Fixed (T9): the book being read and the few others that fit on the first tab, the rest under "All books"; plain lists of authors and genres |
 | F12 | The search of "Find books" is hard to use: nothing is shown while typing | PM | Must fix: [B-78](../BACKLOG.md#b-78--find-a-free-book-while-typing) (T10) |
 | F13 | Lists of the library could be seen through the area around the search field (new with T9) | PM | Fixed: one header for the library and "Find books" |
+| F14 | The first tab of the library scrolled by a part of a row | PM | Fixed: it holds only the rows that fit |
 | F15 | Books looked different in the library and in "Find books": size of the cover, height of the row | PM | Fixed: one row for both |
 
 ## PM checklist
 
 In HintReader Dev on the tablet (test books):
 
-1. Library: the look, the tabs, the order of the books, covers or a list, search.
+1. Library: the look, the tabs, "All books" and their order, search.
 2. Find books: pick a book by genre or by search, download it, read it.
 3. Without a VPN, from Russia if possible: do the lists open, does a book download?
 4. "Translate" in the dictionary sheet with your AI service.

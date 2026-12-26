@@ -52,9 +52,9 @@ class ShelvesTest {
         val added = book("Added").copy(addedAt = 995)
         val recent = recentBooks(opened + added + book("Old"))
         assertEquals("Opened 0", recent.current?.title)
-        assertEquals(listOf("Opened 1", "Opened 2", "Opened 3", "Opened 4", "Opened 5", "Added", "Opened 6", "Opened 7"), recent.others.titles())
-        assertEquals(9, recentBooks(List(12) { book("New $it") }).size)
-        assertEquals(0, recentBooks(emptyList()).size)
+        assertEquals(listOf("Opened 1", "Opened 2", "Opened 3", "Opened 4", "Opened 5", "Added", "Opened 6", "Opened 7"), recent.others.titles().take(8))
+        assertEquals(13, recent.others.size)
+        assertEquals(RecentBooks(null, emptyList()), recentBooks(emptyList()))
     }
 
     @Test

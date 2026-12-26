@@ -465,8 +465,9 @@ a cover, authors and genres as plain lists with only those that have a book. The
 the book being read and the last few others; all books are one tap away. Design proposal in the
 milestone doc. Revisits the cover grid and the shelves of covers.
 
-**Done when.** On the tablet and a phone with 30 or more books, the first page shows at most nine;
-any book is found in two taps or by search; no author or genre without a book is listed.
+**Done when.** On the tablet and a phone with 30 or more books, the first page shows only the
+books that fit without scrolling; any book is found in two taps or by search; no author or genre
+without a book is listed.
 
 ## B-78 · Find a free book while typing
 

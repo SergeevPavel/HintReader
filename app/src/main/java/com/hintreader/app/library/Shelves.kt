@@ -21,15 +21,13 @@ enum class LibrarySort {
 /** Books of one author or genre. [title] is null for books without an author. */
 data class Shelf(val key: String, val title: String?, val books: List<BookEntity>)
 
-/** The first page of the library: the book to continue, and the few others opened or added last. */
-data class RecentBooks(val current: BookEntity?, val others: List<BookEntity>) {
-    val size get() = others.size + if (current == null) 0 else 1
-}
+/** For the first page of the library: the book to continue, and the others, opened or added last first. */
+data class RecentBooks(val current: BookEntity?, val others: List<BookEntity>)
 
 fun recentBooks(books: List<BookEntity>): RecentBooks {
     val current = books.filter { it.lastOpenedAt != null }.maxByOrNull { it.lastOpenedAt!! }
     val others = books.filter { it != current }.sortedByDescending { maxOf(it.lastOpenedAt ?: 0, it.addedAt) }
-    return RecentBooks(current, others.take(RECENT_BOOKS - if (current == null) 0 else 1))
+    return RecentBooks(current, others)
 }
 
 /** What a search finds: books, and authors to open all their books. */
@@ -109,9 +107,6 @@ private fun titleKey(title: String): String {
 
 private fun plain(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase().replace(APOSTROPHES, "'").replace(SPACES, " ")
-
-/** With the current one. */
-private const val RECENT_BOOKS = 9
 
 private val SUFFIXES = setOf("jr", "sr", "ii", "iii", "iv")
 private val ARTICLE = Regex("^(?:the|an|a)\\s+", RegexOption.IGNORE_CASE)

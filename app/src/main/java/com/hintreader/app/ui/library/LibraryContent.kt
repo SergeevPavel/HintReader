@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,6 +56,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,35 +80,95 @@ import com.hintreader.app.library.Shelf
 /** What can be done with a book of the library: a tap opens it, a long press offers the rest. */
 internal class BookActions(val open: (BookEntity) -> Unit, val details: (BookEntity) -> Unit, val delete: (BookEntity) -> Unit)
 
-/** The first tab: the book being read on top, then the few others opened or added last. */
+/** The first tab: the book being read on top, then as many of the others, opened or added last first, as the screen holds. */
 @Composable
-internal fun RecentView(
-    state: LibraryState,
-    actions: BookActions,
-    onAllBooks: () -> Unit,
-    contentPadding: PaddingValues,
-    gridState: LazyGridState = rememberLazyGridState(),
-) {
+internal fun RecentView(state: LibraryState, actions: BookActions, onAllBooks: () -> Unit, contentPadding: PaddingValues) {
     val (current, others) = state.recent
-    // The list holds on to the row at its top, which would hide a book that comes above it.
+    val scroll = rememberScrollState()
     // Saved: a book is opened on another screen.
     val top = (current ?: others.firstOrNull())?.id
     var shown by rememberSaveable { mutableStateOf(top) }
     LaunchedEffect(top) {
-        if (shown != top) gridState.scrollToItem(0)
+        if (shown != top) scroll.scrollTo(0)
         shown = top
     }
-    RowsGrid(contentPadding, gridState) { isWide ->
-        if (current != null) wideItem("current") { CurrentBook(current, actions, if (isWide) 96.dp else 84.dp) }
-        if (state.books.size > state.recent.size) wideItem("all") { AllBooksRow(state.books.size, onAllBooks) }
-        items(others, key = { it.id }) { book -> BookRow(book, actions, isWide) }
+    val bottom = contentPadding.calculateBottomPadding()
+    BoxWithConstraints(Modifier.fillMaxSize().sidePadding(contentPadding).padding(top = contentPadding.calculateTopPadding())) {
+        val isWide = maxWidth >= WideScreen
+        FittingRows(
+            others,
+            columns = if (isWide) 2 else 1,
+            space = constraints.maxHeight - with(LocalDensity.current) { bottom.roundToPx() },
+            top = { if (current != null) CurrentBook(current, actions, if (isWide) 88.dp else 84.dp) },
+            more = { AllBooksRow(state.books.size, onAllBooks) },
+            modifier = Modifier.verticalScroll(scroll).padding(bottom = bottom),
+        ) { book -> BookRow(book, actions, isWide) }
     }
 }
+
+/**
+ * [top] and, under it, whole rows of [books], as many as fit in the height [space]: a page that
+ * does not scroll. [more] stands between them if books are left out. Where not even one row fits
+ * (a phone on its side, a very large font), there are a few rows all the same, to be scrolled.
+ */
+@Composable
+private fun FittingRows(
+    books: List<BookEntity>,
+    columns: Int,
+    space: Int,
+    top: @Composable () -> Unit,
+    more: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    row: @Composable (BookEntity) -> Unit,
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val width = constraints.maxWidth
+        val margin = 8.dp.roundToPx()
+        val lines = books.chunked(columns)
+        val measured = mutableListOf<List<Placeable>>()
+        /** Measures no more rows than are asked for. */
+        fun line(index: Int): List<Placeable> {
+            while (measured.size <= index) {
+                measured += lines[measured.size].map { book -> subcompose(book.id) { row(book) }.single().measure(Constraints.fixedWidth(width / columns)) }
+            }
+            return measured[index]
+        }
+        fun countIn(height: Int): Int {
+            var left = height
+            return lines.indices.takeWhile { index -> left -= line(index).height(); left >= 0 }.size
+        }
+
+        val head = subcompose("top", top).map { it.measure(Constraints.fixedWidth(width)) }.toMutableList()
+        val free = space - 2 * margin - head.sumOf { it.height }
+        var count = countIn(free)
+        if (count < lines.size) {
+            val bar = subcompose("more", more).map { it.measure(Constraints.fixedWidth(width)) }
+            head += bar
+            count = countIn(free - bar.height()).takeIf { it > 0 } ?: minOf(ROWS_TO_SCROLL, lines.size)
+        }
+        val shown = List(count) { line(it) }
+        layout(width, 2 * margin + head.sumOf { it.height } + shown.sumOf { it.height() }) {
+            var y = margin
+            for (item in head) {
+                item.placeRelative(0, y)
+                y += item.height
+            }
+            for (items in shown) {
+                items.forEachIndexed { column, item -> item.placeRelative(column * (width / columns), y) }
+                y += items.height()
+            }
+        }
+    }
+}
+
+private fun List<Placeable>.height() = maxOfOrNull { it.height } ?: 0
+
+private const val ROWS_TO_SCROLL = 4
 
 @Composable
 private fun AllBooksRow(count: Int, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = SideMargin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.recent_books), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.recent_books), fontSize = 14.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         Row(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

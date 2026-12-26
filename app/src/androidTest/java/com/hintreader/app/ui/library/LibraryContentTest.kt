@@ -1,26 +1,40 @@
 package com.hintreader.app.ui.library
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hintreader.app.data.BookEntity
 import com.hintreader.app.library.byAuthor
 import com.hintreader.app.library.search
 import com.hintreader.app.ui.theme.HintReaderTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,10 +56,15 @@ class LibraryContentTest {
 
     private lateinit var state: MutableState<LibraryState>
 
-    private fun show(vararg books: BookEntity) {
+    private fun show(vararg books: BookEntity, height: Dp = 640.dp) {
         state = mutableStateOf(LibraryState(books.toList()))
-        compose.setContent { HintReaderTheme { RecentView(state.value, actions, { log += "all" }, PaddingValues()) } }
+        compose.setContent {
+            HintReaderTheme { Box(Modifier.width(360.dp).requiredHeight(height).testTag("page")) { RecentView(state.value, actions, { log += "all" }, PaddingValues()) } }
+        }
     }
+
+    private fun scrollRange() = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
 
     @Test
     fun lastOpenedBookIsOnTopAndTheOthersBelow() {
@@ -91,17 +110,42 @@ class LibraryContentTest {
     }
 
     @Test
-    fun onlyAFewBooksAreOnTheFirstTab() {
-        show(*Array(9) { book(it + 1L, "Book ${it + 1}") })
+    fun theFirstTabHoldsTheBooksThatFit() {
+        show(book(1, "Book 1", 0.5f), book(2, "Book 2"), book(3, "Book 3"))
+        compose.onNodeWithText("Book 2").assertIsDisplayed()
         compose.onNodeWithText("All books").assertDoesNotExist()
+
         state.value = LibraryState(List(12) { book(it + 1L, "Book ${it + 1}", if (it == 0) 0.5f else null) })
         compose.onNodeWithText("12", useUnmergedTree = true).assertIsDisplayed()
-        // Added last: 12 to 5, after the current one.
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Book 5"))
-        compose.onNodeWithText("Book 4").assertDoesNotExist()
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        val end = compose.onNodeWithTag("page").getUnclippedBoundsInRoot().bottom
+        val last = compose.onNodeWithText("Book 10").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("$last in $end", last.bottom <= end)
+        compose.onNodeWithText("Book 2").assertIsNotDisplayed()
+        assertEquals(0f, scrollRange())
         compose.onNodeWithText("All books").performClick()
         assertEquals(listOf("all"), log)
+    }
+
+    @Test
+    fun aLowScreenScrolls() {
+        show(*Array(12) { book(it + 1L, "Book ${it + 1}", if (it == 0) 0.5f else null) }, height = 200.dp)
+        assertTrue(scrollRange() > 0)
+        compose.onNodeWithText("Book 9").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsNotDisplayed()
+        // Another book is opened: it is in sight.
+        state.value = LibraryState(state.value.all.map { if (it.id == 3L) it.copy(lastOpenedAt = 1_000, readingProgress = 0.1f) else it })
+        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Book 3").assertIsDisplayed()
+    }
+
+    /** Lists scroll under the header: nothing of them may be seen through it. */
+    @Test
+    fun theHeaderIsOpaque() {
+        compose.setContent {
+            HintReaderTheme { Box(Modifier.background(Color.Red)) { PageHeader("Library", actions = {}) { SearchButton("Title", onClick = {}) } } }
+        }
+        val image = compose.onNodeWithText("Library").onParent().captureToImage().toPixelMap()
+        for (y in 0 until image.height step 4) for (x in 0 until image.width step 4) assertNotEquals("$x, $y", Color.Red, image[x, y])
     }
 
     @Test
@@ -146,20 +190,5 @@ class LibraryContentTest {
         compose.onNodeWithText("Nothing in your library", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Search Project Gutenberg").performClick()
         assertEquals("online xyz", log.last())
-    }
-
-    @Test
-    fun currentBookIsInSightWhenItAppears() {
-        val books = List(20) { book(it + 1L, "Book $it") }
-        show(*books.toTypedArray())
-        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertDoesNotExist()
-        // The first book is opened.
-        state.value = LibraryState(listOf(book(7, "Book 6", 0.1f)) + books.filter { it.id != 7L })
-        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsDisplayed()
-        // Another one, from the end of the list.
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(9)
-        state.value = LibraryState(listOf(book(3, "Book 2", 0.1f)) + books.filter { it.id != 3L })
-        compose.onNodeWithText("Continue reading", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Book 2").assertIsDisplayed()
     }
 }

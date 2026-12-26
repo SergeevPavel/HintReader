@@ -59,7 +59,7 @@ internal fun RowsGrid(
     content: LazyGridScope.(isWide: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().sidePadding(contentPadding)) {
-        val isWide = maxWidth >= 600.dp
+        val isWide = maxWidth >= WideScreen
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (isWide) 2 else 1),
             state = gridState,
@@ -74,7 +74,7 @@ internal fun LazyGridScope.wideItem(key: Any, content: @Composable () -> Unit) =
 
 /** The sides of [contentPadding]: room for a camera or the system's buttons when the screen is turned. */
 @Composable
-private fun Modifier.sidePadding(contentPadding: PaddingValues): Modifier {
+internal fun Modifier.sidePadding(contentPadding: PaddingValues): Modifier {
     val direction = LocalLayoutDirection.current
     return padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction))
 }
@@ -167,3 +167,6 @@ internal fun SearchButton(hint: String, onClick: () -> Unit) {
 }
 
 internal val SideMargin = 20.dp
+
+/** From this width on, lists have two columns. */
+internal val WideScreen = 600.dp
